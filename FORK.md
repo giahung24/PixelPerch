@@ -261,7 +261,7 @@ is done.
 - Done and tried: builds on GitHub with the notch and the look for updates
   off; the status items in a piece of their own; the glass and the corners.
 - **1. The look:** a shadow, motion between the two shapes, larger icons.
-  *(written, not built)*
+  *(built, tests green; not yet tried on the PC)*
 - **2. The left piece:** weather and the small player. It opens nothing
   until step 5.
 - **3. The bar's own height setting**, following the dock's height and icon
@@ -278,11 +278,12 @@ is done.
 
 ## Not proven yet
 
-- **Step 1 has never been compiled or run.** It leans on things nothing
-  else here uses: a nine-grid brush, a layered window the pointer goes
-  through that is as wide as the screen, a window region that follows the
-  dock in a window that never moves, an animation on a property set. Expect
-  the first build to need fixes, and try it on both screens.
+- **Step 1 compiles and its tests pass, but it has never run on a PC.** The
+  tests only cover what is worked out, not windows. It leans on things
+  nothing else here uses: a nine-grid brush, a layered window the pointer
+  goes through that is as wide as the screen, a window region that follows
+  the dock in a window that never moves, an animation on a property set.
+  Try it on both screens.
 - If the pointer ever stops reaching what is beside the floating dock,
   `shadow = 0` takes the shadow's window away, and `autohide = true` (or
   `width = "fit"`) gives the dock its small window back.
