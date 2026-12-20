@@ -890,6 +890,7 @@ impl Host {
                 log::debug(&format!("taskbar side piece failed: {e}"));
             }
             if self.bars[i].hidden() {
+                self.make_room(i);
                 return;
             }
         }
@@ -897,7 +898,9 @@ impl Host {
         if self.main_bar().map(|m| self.status_holder(m)) == Some(i) {
             self.publish_tray_rects_for(Some(i));
         }
-        if !self.bars[i].piece.is_side() {
+        if self.bars[i].piece.is_side() {
+            self.make_room(i);
+        } else {
             self.note_buttons();
         }
     }
@@ -1642,7 +1645,7 @@ mod tests {
     #[test]
     fn pins_redraw_but_size_shape_gap_and_edge_rebuild() {
         use crate::config::BarShape;
-        let base = TaskbarCfg::default();
+        let base = TaskbarCfg { shape: BarShape::Notch, ..TaskbarCfg::default() };
         assert!(same_bars(&base, &TaskbarCfg { pinned: Some(vec![]), ..base.clone() }));
         assert!(!same_bars(&base, &TaskbarCfg { height: 40.0, ..base.clone() }));
         assert!(!same_bars(&base, &TaskbarCfg { shape: BarShape::Island, gap: 0.0, ..base.clone() }));
@@ -1652,6 +1655,6 @@ mod tests {
         assert!(!same_bars(&island, &TaskbarCfg { gap: 0.0, ..island.clone() }));
         assert!(!same_bars(&base, &TaskbarCfg { edge: crate::config::BarEdge::Left, ..base.clone() }));
         // Turning auto-hide on or off moves windows, not the docks.
-        assert!(same_bars(&base, &TaskbarCfg { autohide: false, ..base.clone() }));
+        assert!(same_bars(&base, &TaskbarCfg { autohide: !base.autohide, ..base.clone() }));
     }
 }

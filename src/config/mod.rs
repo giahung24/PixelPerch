@@ -780,41 +780,54 @@ impl Default for TaskbarCfg {
             enabled: false,
             preview: false,
             monitors: BarMonitors::All,
-            shape: BarShape::Notch,
+            // From here on, where the original differs it is named: this
+            // fork starts as its owner has his dock (FORK.md, step 4c).
+            // The original: a notch.
+            shape: BarShape::Island,
             edge: BarEdge::Auto,
-            autohide: true,
+            // The original: true. This dock stays.
+            autohide: false,
             under: false,
             hide: BarHide::Maximized,
-            apps: BarApps::All,
+            // The original: all.
+            apps: BarApps::Screen,
             tray: BarMonitors::Primary,
             badges: true,
-            zoom: true,
+            // The original: true.
+            zoom: false,
             speed: BarSpeed::Normal,
             vertical_align: VerticalAlign::Centre,
-            desktop: false,
-            desktop_line: true,
-            search: true,
+            // The original: off, and with its line.
+            desktop: true,
+            desktop_line: false,
+            // The original: true.
+            search: false,
             mic: true,
             network: true,
             net_speed: false,
             sound: true,
             quick: QuickButton::Auto,
-            battery: BatteryOpens::Island,
-            language: true,
+            // The original: the island, which is off here.
+            battery: BatteryOpens::Windows,
+            // The original: true.
+            language: false,
             start_logo: StartLogo::Accent,
             start: true,
-            width: BarWidth::Fit,
+            // The original: fit. Flat under maximised windows.
+            width: BarWidth::Maximized,
             pieces: true,
             rim: 42.0,
             sheen: 42.0,
-            shadow: 42.0,
-            clock: false,
+            shadow: 30.0,
+            // The original: false.
+            clock: true,
             wheel_volume: false,
             height: 48.0,
             // Where Settings' slider stands for "by the dock's size".
             bar_height: BAR_AUTO,
-            gap: 8.0,
-            icons: 100.0,
+            // The original: 8, and icons at 100.
+            gap: 4.0,
+            icons: 120.0,
             pinned: None,
             windows_pins: None,
             tray_order: Vec::new(),
@@ -1169,24 +1182,27 @@ mod tests {
     }
 
     #[test]
-    fn an_island_dock_gap_defaults_to_8_and_is_clamped() {
+    fn an_island_dock_gap_defaults_to_4_and_is_clamped() {
         let island = TaskbarCfg { shape: BarShape::Island, ..TaskbarCfg::default() };
-        assert_eq!(island.gap_dip(), 8.0);
+        assert_eq!(island.gap_dip(), 4.0);
         assert_eq!(TaskbarCfg { gap: 99.0, ..island }.gap_dip(), 24.0);
     }
 
     #[test]
-    fn the_dock_hangs_flush_from_its_edge_by_default() {
+    fn the_dock_floats_by_default_and_a_notch_hangs_flush_from_its_edge() {
         let t = TaskbarCfg::default();
-        assert_eq!((t.shape, t.gap_dip()), (BarShape::Notch, 0.0));
+        assert_eq!((t.shape, t.gap_dip()), (BarShape::Island, 4.0));
+        let notch = parse("[taskbar]\nshape = \"notch\"\n").unwrap().taskbar;
+        assert_eq!((notch.shape, notch.gap_dip()), (BarShape::Notch, 0.0));
         assert_eq!(parse("[taskbar]\nshape = \"island\"\n").unwrap().taskbar.shape, BarShape::Island);
     }
 
     #[test]
-    fn the_dock_hides_over_maximised_windows_by_default() {
-        assert_eq!(TaskbarCfg::default().hiding(), BarHide::Maximized);
+    fn the_dock_stays_by_default_and_hides_over_maximised_windows_when_told_to_hide() {
+        assert_eq!(TaskbarCfg::default().hiding(), BarHide::Off);
         let hiding = |text: &str| parse(text).unwrap().taskbar.hiding();
-        assert_eq!(hiding("[taskbar]\nhide = \"always\"\n"), BarHide::Always);
+        assert_eq!(hiding("[taskbar]\nautohide = true\n"), BarHide::Maximized);
+        assert_eq!(hiding("[taskbar]\nautohide = true\nhide = \"always\"\n"), BarHide::Always);
         assert_eq!(hiding("[taskbar]\nautohide = false\nhide = \"always\"\n"), BarHide::Off);
     }
 
@@ -1197,20 +1213,20 @@ mod tests {
     }
 
     #[test]
-    fn the_dock_fits_its_apps_until_chosen_otherwise() {
-        assert_eq!(TaskbarCfg::default().width, BarWidth::Fit);
+    fn the_dock_goes_flat_under_maximised_windows_until_chosen_otherwise() {
+        assert_eq!(TaskbarCfg::default().width, BarWidth::Maximized);
         for (text, w) in [("fit", BarWidth::Fit), ("full", BarWidth::Full), ("maximized", BarWidth::Maximized)] {
             assert_eq!(parse(&format!("[taskbar]\nwidth = \"{text}\"\n")).unwrap().taskbar.width, w);
         }
     }
 
     #[test]
-    fn the_keyboard_language_shows_and_start_keeps_the_accent_until_chosen() {
+    fn the_keyboard_language_is_off_and_start_keeps_the_accent_until_chosen() {
         let t = TaskbarCfg::default();
-        assert!(t.language);
+        assert!(!t.language);
         assert_eq!(t.start_logo, StartLogo::Accent);
-        let c = parse("[taskbar]\nlanguage = false\nstart_logo = \"windows\"\n").unwrap();
-        assert!(!c.taskbar.language);
+        let c = parse("[taskbar]\nlanguage = true\nstart_logo = \"windows\"\n").unwrap();
+        assert!(c.taskbar.language);
         assert_eq!(c.taskbar.start_logo, StartLogo::Windows);
     }
 
@@ -1242,12 +1258,12 @@ tint = true
     #[test]
     fn the_docks_speed_and_show_desktop_are_read() {
         let d = TaskbarCfg::default();
-        assert_eq!((d.speed, d.desktop), (BarSpeed::Normal, false));
+        assert_eq!((d.speed, d.desktop), (BarSpeed::Normal, true));
         let c = parse("[taskbar]
 speed = \"calm\"
-desktop = true
+desktop = false
 ").unwrap();
-        assert_eq!((c.taskbar.speed, c.taskbar.desktop), (BarSpeed::Calm, true));
+        assert_eq!((c.taskbar.speed, c.taskbar.desktop), (BarSpeed::Calm, false));
         assert_eq!(parse("[taskbar]
 speed = \"quick\"
 ").unwrap().taskbar.speed, BarSpeed::Quick);
@@ -1277,25 +1293,27 @@ speed = \"quick\"
     #[test]
     fn the_new_dock_and_island_options_default_to_todays_look() {
         let d = parse("").unwrap();
-        assert!(d.taskbar.desktop_line, "Show desktop keeps its line");
+        assert!(!d.taskbar.desktop_line, "Show desktop has no line (this fork)");
         assert!(!d.taskbar.under, "maximised windows stop beside a dock that stays");
         assert!(!d.taskbar.wheel_volume, "the wheel over the dock does nothing");
         assert!(!d.island.music_line, "music shows on the closed island");
-        let c = parse("[taskbar]\ndesktop_line = false\nunder = true\nwheel_volume = true\n[island]\nmusic_line = true").unwrap();
-        assert!(!c.taskbar.desktop_line && c.taskbar.under && c.taskbar.wheel_volume && c.island.music_line);
+        let c = parse("[taskbar]\ndesktop_line = true\nunder = true\nwheel_volume = true\n[island]\nmusic_line = true").unwrap();
+        assert!(c.taskbar.desktop_line && c.taskbar.under && c.taskbar.wheel_volume && c.island.music_line);
     }
 
     #[test]
     fn only_a_dock_that_stays_and_is_not_floated_over_keeps_room() {
         let room = |toml: &str| parse(toml).unwrap().taskbar.keeps_room();
-        assert!(!room(""), "auto-hide gives windows the whole screen");
+        assert!(room(""), "the dock stays (this fork)");
+        assert!(!room("[taskbar]\nautohide = true"), "auto-hide gives windows the whole screen");
         assert!(room("[taskbar]\nautohide = false"));
         assert!(!room("[taskbar]\nautohide = false\nunder = true"));
     }
 
     #[test]
     fn the_battery_opens_the_island_unless_windows_is_chosen() {
-        assert_eq!(parse("").unwrap().taskbar.battery, BatteryOpens::Island);
+        assert_eq!(parse("").unwrap().taskbar.battery, BatteryOpens::Windows);
+        assert_eq!(parse("[taskbar]\nbattery = \"island\"").unwrap().taskbar.battery, BatteryOpens::Island);
         assert_eq!(parse("[taskbar]\nbattery = \"windows\"").unwrap().taskbar.battery, BatteryOpens::Windows);
     }
 

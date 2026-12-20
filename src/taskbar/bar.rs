@@ -339,6 +339,10 @@ pub struct Bar {
     /// icons are then (this fork, see `flat_sizes`).
     flat_thick: f32,
     flat_icons: f32,
+    /// What the pills beside a floating dock take at an end of the edge
+    /// (DIP, see `Host::make_room`): the dock is no longer than leaves
+    /// that at both.
+    beside: f32,
     gap: f32,
     /// The edge a notch dock hangs from; `None` for an island.
     hang: Option<Edge>,
@@ -494,9 +498,18 @@ impl Bar {
     pub fn of(dev: &RenderDevice, mon: &MonitorInfo, cfg: &TaskbarCfg, side: Side, piece: Piece) -> Result<Bar> {
         // A pill at an end of the edge: the status piece, or the left one.
         let status = piece.is_side();
-        let (thick, gap) = (cfg.height_dip(), cfg.gap_dip());
-        let (thick, gap) = if status { pieces::status_size(thick, gap, rest_swell()) } else { (thick, gap) };
         let notch = cfg.shape == BarShape::Notch;
+        let (set, gap) = (cfg.height_dip(), cfg.gap_dip());
+        // In pieces, the floating dock is no thicker than its icons need
+        // (`pieces::snug_thick`); the pills keep their size, on its middle
+        // line.
+        let apps_icons = icon_scale(cfg.icon_scale(), set, cfg.zoom);
+        let dock = if piece != Piece::Whole && !notch {
+            pieces::snug_thick(set + rest_swell(), HIGHLIGHT * apps_icons, cfg.zoom) - rest_swell()
+        } else {
+            set
+        };
+        let (thick, gap) = if status { pieces::status_size(set, gap, rest_swell(), dock + rest_swell()) } else { (dock, gap) };
         // The status piece floats, beside a hanging dock too.
         let hang = (notch && !status).then(|| edge_of(side));
         let wide = cfg.width == crate::config::BarWidth::Full;
@@ -521,7 +534,7 @@ impl Bar {
         if let Some(s) = &mut shadow {
             s.set_pace(cfg.speed.pace());
         }
-        let icons = icon_scale(cfg.icon_scale(), thick, cfg.zoom);
+        let icons = if status { icon_scale(cfg.icon_scale(), thick, cfg.zoom) } else { apps_icons };
         let (flat_thick, flat_icons) = flat_sizes(cfg, thick, icons, !notch && !status);
         // From here, Drop destroys the window.
         let mut bar = Bar {
@@ -553,6 +566,7 @@ impl Bar {
             icons,
             flat_thick,
             flat_icons,
+            beside: 0.0,
             gap,
             hang,
             full,
@@ -652,7 +666,28 @@ impl Bar {
     /// and the dock would be seen to jump half across the screen. The
     /// pointer is let onto the dock's own part of the window only (`clip`).
     fn room(&self) -> RectI {
-        geometry::bar_rect(self.monitor.rect, self.monitor.scale, self.thick + rest_swell() + BUMP + self.gap + ROOM_SPARE, self.side)
+        // The flat bar goes by the size that is set, and may be thicker
+        // than a dock that is snug round its icons.
+        let thick = (self.thick + rest_swell() + BUMP + self.gap).max(self.flat_thick);
+        geometry::bar_rect(self.monitor.rect, self.monitor.scale, thick + ROOM_SPARE, self.side)
+    }
+
+    /// How far from its end of the edge a pill reaches (DIP), with the
+    /// room to keep before the dock; nothing while it has nothing on it.
+    /// Gone into the flat dock it still counts, as long as it last was:
+    /// the dock comes back between the pills as it left.
+    pub fn reach(&self) -> f32 {
+        if self.empty || self.parts.len <= 0.0 { 0.0 } else { pieces::END_MARGIN + self.parts.len + pieces::APART }
+    }
+
+    /// Takes how much the pills beside it need at an end of the edge
+    /// (`reach`); whether that is new, and it is to be drawn again.
+    pub fn set_beside(&mut self, dip: f32) -> bool {
+        let new = (self.beside - dip).abs() > 0.5;
+        if new {
+            self.beside = dip;
+        }
+        new
     }
 
     /// Where the window is to everything outside. A roomy window takes the
@@ -1075,7 +1110,10 @@ impl Bar {
         };
         let swell = rest_swell() + bump(&self.lens);
         let thick = self.thick_now();
-        let parts = layout_dock(thick + swell, span, vertical, contents, button_len(self.icons_now(), thick + rest_swell()));
+        // Floating between the pills, it ends before them (4a); the apps
+        // that don't fit are under "more".
+        let most = if self.piece == Piece::Apps && !self.full { pieces::between(span, self.beside) } else { span };
+        let parts = layout_dock(thick + swell, most, vertical, contents, button_len(self.icons_now(), thick + rest_swell()));
         let parts = if self.full { stretch(&parts, span, vertical, self.top) } else { parts };
         let dock = self.dock_for(parts.len, swell);
         let rest = self.dock_for(parts.len, rest_swell());
@@ -1631,10 +1669,12 @@ fn icon_scale(chosen: f32, thick: f32, grows: bool) -> f32 {
 /// off: a hanging dock, a status piece; or one that is always flat) is as
 /// thick flat as it is anyway.
 fn flat_sizes(cfg: &TaskbarCfg, thick: f32, icons: f32, own: bool) -> (f32, f32) {
-    let drawn = thick + rest_swell();
     if !own || !pieces::fixed_strip(cfg.width) {
-        return (drawn, icons);
+        return (thick + rest_swell(), icons);
     }
+    // By the size that is set: `thick` may be less, of a dock that is snug
+    // round its icons (`pieces::snug_thick`).
+    let drawn = cfg.height_dip() + rest_swell();
     let bar = pieces::bar_thick(drawn, ICON * icons, cfg.bar_height);
     (bar, (pieces::bar_icon(bar, ICON * icons) / ICON).max(1.0))
 }

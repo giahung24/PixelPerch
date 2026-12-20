@@ -45,17 +45,41 @@ const STATUS_RATIO: f32 = 0.625;
 /// The clock's two lines still fit.
 const STATUS_LEAST: f32 = 32.0;
 
+/// The most between the floating dock's edge and the highlight behind its
+/// icons (DIP), while they don't grow under the pointer: the design's 8.
+pub const SNUG: f32 = 8.0;
+/// The least between the dock and a pill beside it (DIP).
+pub const APART: f32 = 12.0;
+
+/// How thick the dock with the apps is drawn while it floats (DIP), set to
+/// be `dock` thick with a highlight `highlight` across behind its icons.
+/// Icons that don't grow under the pointer (`grows` off) need no room for
+/// growing, which is then only padding above and below them: the dock is
+/// no thicker than the highlight with `SNUG` on each side. The pills and
+/// the flat bar still go by the size that is set.
+pub fn snug_thick(dock: f32, highlight: f32, grows: bool) -> f32 {
+    if grows { dock } else { dock.min((highlight + 2.0 * SNUG).ceil()) }
+}
+
+/// The most a floating dock is long (DIP) on an edge `span` long where the
+/// pills take `beside` at an end: it is in the middle, so it leaves as
+/// much at both ends as the longer pill needs.
+pub fn between(span: f32, beside: f32) -> f32 {
+    (span - 2.0 * beside.max(0.0)).max(0.0)
+}
+
 /// The pieces a screen's dock is made of, the one with the apps first.
 pub fn pieces(split: bool) -> &'static [Piece] {
     if split { &[Piece::Apps, Piece::Status, Piece::Left] } else { &[Piece::Whole] }
 }
 
-/// The status piece beside a dock `thick` thick and `gap` from its edge,
-/// `swell` being how much thicker than set every dock is: its own thickness
-/// and gap (DIP). It is thinner, and sits on the dock's middle line.
-pub fn status_size(thick: f32, gap: f32, swell: f32) -> (f32, f32) {
-    let dock = thick + swell;
-    let seen = (dock * STATUS_RATIO).round().max(STATUS_LEAST).min(dock);
+/// The status piece beside a dock set `thick` thick and `gap` from its
+/// edge, `swell` being how much thicker than set every dock is, and `dock`
+/// how thick that dock is drawn (less than set when it is snug round its
+/// icons, see `snug_thick`): its own thickness and gap (DIP). It is
+/// thinner, by the size that is set, and sits on the dock's middle line.
+pub fn status_size(thick: f32, gap: f32, swell: f32, dock: f32) -> (f32, f32) {
+    let seen = ((thick + swell) * STATUS_RATIO).round().max(STATUS_LEAST).min(dock);
     (seen - swell, gap + (dock - seen) / 2.0)
 }
 
@@ -286,6 +310,20 @@ impl Host {
             .unwrap_or_else(|| self.lead_of(i))
     }
 
+    /// The dock on `i`'s screen keeps clear of the pills beside it (4a):
+    /// after pill `i` was drawn or hidden, the dock is told how far the
+    /// longer one reaches, and drawn again when that is new.
+    pub(super) fn make_room(&mut self, i: usize) {
+        let dock = self.lead_of(i);
+        if dock == i || self.bars[dock].piece.is_side() {
+            return;
+        }
+        let reach = self.pieces_of(i).into_iter().filter(|&k| self.bars[k].piece.is_side()).map(|k| self.bars[k].reach()).fold(0.0, f32::max);
+        if self.bars[dock].set_beside(reach) {
+            self.redraw(dock);
+        }
+    }
+
     /// How many screens have a dock, however many pieces each is in.
     pub(super) fn docks(&self) -> usize {
         self.bars.iter().filter(|b| !b.piece.is_side()).count()
@@ -357,14 +395,38 @@ mod tests {
     fn the_status_piece_is_thinner_and_on_the_docks_middle_line() {
         for (thick, gap) in [(32.0, 0.0), (48.0, 8.0), (64.0, 4.0), (72.0, 24.0)] {
             let swell = 10.0;
-            let (t, g) = status_size(thick, gap, swell);
+            let (t, g) = status_size(thick, gap, swell, thick + swell);
             let (dock, seen) = (thick + swell, t + swell);
             assert!((32.0..=dock).contains(&seen), "{thick}: {seen}");
             assert_eq!(g + seen / 2.0, gap + dock / 2.0, "{thick}");
             // Both keep the same strip along the edge.
             assert_eq!(seen + 2.0 * g, dock + 2.0 * gap, "{thick}");
         }
-        assert_eq!(status_size(64.0, 4.0, 10.0), (36.0, 18.0));
+        assert_eq!(status_size(64.0, 4.0, 10.0, 74.0), (36.0, 18.0));
+        // Beside a dock made snug round its icons it keeps its thickness,
+        // and is on that dock's middle line.
+        assert_eq!(status_size(48.0, 4.0, 10.0, 58.0), (26.0, 15.0));
+        assert_eq!(status_size(48.0, 4.0, 10.0, 50.0), (26.0, 11.0));
+        // Never thicker than the dock.
+        assert_eq!(status_size(72.0, 4.0, 10.0, 44.0), (34.0, 4.0));
+    }
+
+    #[test]
+    fn a_dock_whose_icons_do_not_grow_is_snug_round_their_highlight() {
+        // Set 48, drawn 58, icons at 120%: 8 above and below the highlight.
+        assert_eq!(snug_thick(58.0, 33.6, false), 50.0);
+        // Icons that fill the dock leave nothing to take off.
+        assert_eq!(snug_thick(64.0, 56.0, false), 64.0);
+        // Icons that grow keep their room.
+        assert_eq!(snug_thick(58.0, 33.6, true), 58.0);
+    }
+
+    #[test]
+    fn a_floating_dock_ends_before_the_pills() {
+        // In the middle of 1280 with a pill reaching 350 from one end.
+        assert_eq!(between(1280.0, 350.0), 580.0);
+        assert_eq!(between(1280.0, 0.0), 1280.0);
+        assert_eq!(between(600.0, 350.0), 0.0);
     }
 
     #[test]

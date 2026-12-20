@@ -75,21 +75,27 @@ tell them apart.
 - Hiding goes by the dock with the apps and the pointer on any piece, so the
   pieces leave and come back together.
 
-The settings the design is meant for, since the defaults are still the
-original's:
+The dock's defaults are the owner's own settings (step 4c, `impl Default
+for TaskbarCfg`, each one that differs from the original's named there):
+an island that stays, flat under maximised windows, with the clock and
+Show desktop, without search, language or icon zoom, icons at 120, 4 from
+the edge. Only `enabled` is still off: a first start never takes Windows'
+taskbar away unasked. One line turns the dock on:
 
 ```toml
 [taskbar]
 enabled = true
-shape = "island"
-autohide = false
-width = "maximized"
-clock = true
 ```
 
-Not done yet: the apps don't make room when they would reach the status
-piece (some thirty of them on a 1920 screen), and the status piece has no
-switch in Settings.
+**The dock keeps clear of the pills** (step 4a). It is in the middle, so
+it is no longer than leaves at both ends what the longer pill takes: that
+pill's length, its 16 from the corner and 12 before the dock
+(`Bar::reach`, `Host::make_room` after a pill was drawn or hidden,
+`pieces::between` in `Bar::lay_out`). Apps that don't fit are under
+"more", as on any dock that is full. A pill gone into the flat dock still
+counts as long as it last was, so the dock comes back as it left.
+
+Not done yet: the status piece has no switch in Settings (step 7).
 
 ## The design that is decided
 
@@ -131,6 +137,14 @@ is automatic, the default). `pieces::bar_thick` and `bar_icon` work it out,
 - icons on the bar = the smaller of the floating icon and the bar less 12;
 - no gap from the edge;
 - the outer pills keep the design's 40 to 64 proportion, never under 32.
+- the floating dock itself is snug round its icons while they don't grow
+  under the pointer (`zoom = false`): no thicker than their highlight with
+  8 above and below (`pieces::snug_thick`, `SNUG`). Set 48 with icons at
+  120 it is drawn 50, not 58. The room the original keeps for growing is
+  then only padding. The pills and the bar still go by the size that is
+  set, and the pills sit on the snug dock's middle line. So "Size" sets
+  the pills and the bar, and the dock too only where it is less than the
+  icons would take.
 
 If the bar's icon would be under two thirds of the floating one, the bar
 grows. A size set by hand is never thicker than the dock either. The strip
@@ -332,8 +346,9 @@ is done.
   and a clock cell as long as its text.)*
 - **3. The bar's own height setting**, following the dock's height and icon
   size. *(built; to be tried)*
-- **4. Tidying:** apps make room before the status piece; a switch for the
-  pieces in Settings; the fork's defaults as the design wants them.
+- **4. Tidying:** apps make room before the pills (4a) and the fork's
+  defaults are the owner's settings (4c): *written, not yet built*. The
+  switch for the pieces in Settings (4b) goes with step 7.
 - **5. Popups of our own**, in the dock's glass instead of Windows' panels:
   first one that can be clicked, dragged and scrolled, with the sound
   (level, output device); then the calendar from the clock, with the lunar
