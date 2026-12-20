@@ -31,6 +31,7 @@ pub mod lens;
 pub mod numkeys;
 pub mod peek;
 mod peekbar;
+pub mod pieces;
 mod quick;
 pub mod pins;
 mod relaunch;
@@ -82,6 +83,7 @@ use crate::ui::painter::TextCache;
 use bar::{Bar, BarHit, BarScene, Mic, Net, Sound};
 use geometry::Side;
 use hide::Place;
+use pieces::Piece;
 use tasks::{ShellEvent, TaskList};
 use explorer::Marker;
 use watchdog::Watchdog;
@@ -153,7 +155,7 @@ fn mode_of(t: &TaskbarCfg) -> Option<Mode> {
 
 /// Whether a config change needs the bars re-created (rather than redrawn).
 fn same_bars(a: &TaskbarCfg, b: &TaskbarCfg) -> bool {
-    a.monitors == b.monitors && a.shape == b.shape && a.edge == b.edge && a.vertical_align == b.vertical_align && a.height_dip() == b.height_dip() && a.gap_dip() == b.gap_dip() && a.icon_scale() == b.icon_scale()
+    a.monitors == b.monitors && a.shape == b.shape && a.edge == b.edge && a.vertical_align == b.vertical_align && a.height_dip() == b.height_dip() && a.gap_dip() == b.gap_dip() && a.icon_scale() == b.icon_scale() && a.pieces == b.pieces
 }
 
 /// Work queued while the host was busy.
@@ -655,14 +657,21 @@ impl Host {
 
     fn add_bars(&mut self, mons: Vec<MonitorInfo>) {
         for m in mons {
-            match Bar::new(&self.dev, &m, &self.cfg, self.side) {
-                Ok(mut b) => {
-                    if let Err(e) = b.visual.set_theme(&self.theme) {
-                        log::debug(&format!("taskbar theme failed: {e}"));
+            // The piece with the apps first: it is its screen's dock to
+            // everything that asks for one (see `pieces`).
+            for piece in pieces::pieces(self.cfg.pieces) {
+                match Bar::of(&self.dev, &m, &self.cfg, self.side, *piece) {
+                    Ok(mut b) => {
+                        if let Err(e) = b.visual.set_theme(&self.theme) {
+                            log::debug(&format!("taskbar theme failed: {e}"));
+                        }
+                        self.bars.push(b);
                     }
-                    self.bars.push(b);
+                    Err(e) => {
+                        log::debug(&format!("taskbar bar for {} failed: {e}", m.id));
+                        break;
+                    }
                 }
-                Err(e) => log::debug(&format!("taskbar bar for {} failed: {e}", m.id)),
             }
         }
     }
@@ -676,11 +685,13 @@ impl Host {
         let stays = self.cfg.keeps_room();
         // Windows keeps a staying dock's strip itself; only if it refuses
         // do we set the work area for that dock (issue #11's flicker).
+        // A status piece is inside its dock's strip: it keeps none itself.
         for b in &mut self.bars {
-            b.appbar = appbar::apply(b.hwnd, b.side, b.appbar, stays.then_some(b.area));
+            let holds = stays && b.piece != Piece::Status;
+            b.appbar = appbar::apply(b.hwnd, b.side, b.appbar, holds.then_some(b.area));
         }
         let ours: Vec<RectI> = self.bars.iter().filter_map(|b| b.appbar).collect();
-        let here: Vec<RectI> = self.bars.iter().filter(|b| stays && b.appbar.is_none()).map(|b| b.area).collect();
+        let here: Vec<RectI> = self.bars.iter().filter(|b| stays && b.appbar.is_none() && b.piece != Piece::Status).map(|b| b.area).collect();
         let mut gone = explorer::hidden_tray_rects();
         gone.append(&mut self.held);
         let now = buttons::now_ms();
@@ -780,7 +791,7 @@ impl Host {
         let hwnd = self.bars[i].hwnd;
         let tasks = self.task_cells(i);
         let (tray, chevron) = self.tray_scene(i);
-        BarScene {
+        let scene = BarScene {
             clock: self.cfg.clock.then(|| if self.side.is_vertical() { clock::clock_text_short() } else { clock::clock_text() }),
             accent: self.theme.accent,
             hover: self.hover.filter(|(h, _)| *h == hwnd.0 as isize).map(|(_, p)| p),
@@ -799,7 +810,8 @@ impl Host {
             chevron,
             desktop: self.cfg.desktop,
             desktop_line: self.cfg.desktop_line,
-        }.with_tray(self.bar_has_tray(i))
+        }.with_tray(self.bar_has_tray(i));
+        pieces::piece_scene(scene, self.bars[i].piece, self.bars[i].full)
     }
 
     /// Draws dock `i`; one that is tucked away is drawn when it comes out.
@@ -808,8 +820,17 @@ impl Host {
             return;
         }
         let scene = self.scene(i);
+        if self.bars[i].piece == Piece::Status {
+            // With nothing on it, or gone into its dock, it isn't drawn.
+            if let Err(e) = self.bars[i].set_empty(!pieces::has_status(&scene)) {
+                log::debug(&format!("taskbar status piece failed: {e}"));
+            }
+            if self.bars[i].hidden() {
+                return;
+            }
+        }
         self.bars[i].draw(&self.dev, &self.text, &self.theme, scene);
-        if self.main_bar() == Some(i) {
+        if self.main_bar().map(|m| self.status_holder(m)) == Some(i) {
             self.publish_tray_rects_for(Some(i));
         }
     }
@@ -1065,7 +1086,8 @@ impl Host {
     /// grow or shrink.
     fn move_lens(&mut self, i: usize, at: Option<i32>) {
         let b = &mut self.bars[i];
-        if b.hiding.place() != Place::Out {
+        // Nothing grows on the status piece.
+        if b.hiding.place() != Place::Out || b.piece == Piece::Status {
             return;
         }
         let next = match at {

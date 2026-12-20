@@ -697,6 +697,10 @@ pub struct TaskbarCfg {
     pub start: bool,
     /// Fitted to its contents, or the screen's whole width (#21).
     pub width: BarWidth,
+    /// The status items in a smaller pill of their own at the end of the
+    /// edge, while the dock is fitted (this fork, see FORK.md). Off: one
+    /// dock with everything on it, as in the original.
+    pub pieces: bool,
     /// The time and date on the dock too (the notch shows them when idle).
     pub clock: bool,
     /// The mouse wheel over the dock turns the volume.
@@ -749,6 +753,7 @@ impl Default for TaskbarCfg {
             start_logo: StartLogo::Accent,
             start: true,
             width: BarWidth::Fit,
+            pieces: true,
             clock: false,
             wheel_volume: false,
             height: 48.0,

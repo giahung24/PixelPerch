@@ -87,6 +87,8 @@ pub struct Contents {
     pub battery: bool,
     pub clock: bool,
     pub desktop: bool,
+    /// The status items alone, with no apps before them: no line between.
+    pub no_divider: bool,
     pub status_order: [StatusItem; 8],
 }
 
@@ -94,7 +96,7 @@ impl Contents {
     const EMPTY: Self = Self {
         no_start: false, search: false, tasks: 0, tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
-        quick: false, battery: false, clock: false, desktop: false,
+        quick: false, battery: false, clock: false, desktop: false, no_divider: false,
         status_order: DEFAULT_STATUS_ORDER,
     };
 }
@@ -108,7 +110,7 @@ impl Default for Contents {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, status_order } = contents;
+    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, no_divider, status_order } = contents;
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
@@ -116,7 +118,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let battery_len = if battery { battery_len } else { 0.0 };
     let clock_len = if clock { clock_len } else { 0.0 };
     // With nothing after it, there is nothing to divide.
-    let divider_len = if tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop { DIVIDER } else { 0.0 };
+    let divider_len = if !no_divider && (tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop) { DIVIDER } else { 0.0 };
     let desktop_len = if desktop { DESKTOP_W } else { 0.0 };
     let mic_len = if mic { TRAY_W } else { 0.0 };
     let net_len = match (net, net_speed, vertical) {
@@ -546,5 +548,15 @@ mod tests {
     #[test]
     fn zero_tasks_still_place_the_start_button() {
         assert_eq!(layout_dock(48.0, 1536.0, false, ENDS, BUTTON_W).start.w, 36.0);
+    }
+
+    #[test]
+    fn the_status_items_alone_start_at_the_pad_with_no_divider() {
+        let alone = Contents { no_start: true, no_divider: true, chevron: true, tray: 1, ..ENDS };
+        let p = layout_dock(46.0, 900.0, false, alone, BUTTON_W);
+        assert_eq!((p.start.w, p.divider.w), (0.0, 0.0));
+        assert_eq!(p.chevron.unwrap().x, DOCK_PAD);
+        // "^", one icon, the battery and the clock, between two pads.
+        assert_eq!(p.len, DOCK_PAD + CHEVRON_W + TRAY_W + BATTERY_LEN + CLOCK_LEN + DOCK_PAD);
     }
 }

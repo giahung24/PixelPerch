@@ -146,7 +146,8 @@ impl Host {
 
     /// Whether dock `i` shows the tray icons and "^" button.
     pub(super) fn bar_has_tray(&self, i: usize) -> bool {
-        bar_shows_tray(self.cfg.tray, self.main_bar(), i)
+        // Every piece of a screen's dock, by the first of them.
+        bar_shows_tray(self.cfg.tray, self.main_bar(), self.lead_of(i))
     }
 
     /// Redraws every dock that shows the tray.
@@ -177,7 +178,8 @@ impl Host {
     pub(super) fn publish_tray_rects_for(&self, bar: Option<usize>) {
         let Some(t) = &self.tray else { return };
         let mut rects = Vec::new();
-        let target = bar.filter(|&i| i < self.bars.len() && self.bar_has_tray(i)).or_else(|| self.main_bar());
+        // On the piece that shows them now.
+        let target = bar.filter(|&i| i < self.bars.len() && self.bar_has_tray(i)).or_else(|| self.main_bar()).map(|i| self.status_holder(i));
         if let Some(i) = target {
             for (k, ic) in self.tray_view.shown.iter().enumerate() {
                 rects.extend(self.bars[i].part_on_screen(BarHit::Tray(k)).map(|r| (ic.id, r)));

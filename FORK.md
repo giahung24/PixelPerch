@@ -26,10 +26,48 @@ this file says what the fork changes and what is decided. Keep it true.
 |---|---|---|
 | The notch | off unless `[island] enabled = true` | `config/mod.rs`, `App::new`, `reload_config` |
 | Looking for updates | off unless `[general] updates = true`: the releases it finds are the original's | `config/mod.rs` |
+| The dock | in pieces unless `[taskbar] pieces = false` | `taskbar/pieces.rs`, and where `Piece` is asked for in `bar.rs`, `mod.rs`, `tuck.rs`, `traybar.rs` |
 | Building | GitHub Actions | `.github/workflows/build.yml` |
 
 With the notch off, its tabs can't be opened. "Show notch" on the dock's or
 the tray icon's menu brings it back until the next start.
+
+## How the pieces work
+
+Each piece is a `Bar` with a window and glass of its own (`Piece` in
+`taskbar/pieces.rs`). A screen's dock is `Apps` then `Status`, in that order
+in `Host::bars`: the first bar found for a screen is always the one with the
+apps, so the original's code that asks for "the dock on this screen" still
+gets it. `lead_of`, `pieces_of` and `status_holder` are for code that must
+tell them apart.
+
+- The status piece is thinner (`status_size`), sits on the dock's middle
+  line at the end of the edge (`end_rect`), and is a pill.
+- It keeps no strip for itself: it is inside the dock's.
+- Nothing grows under the pointer on it.
+- While the dock runs along the whole edge (`width = "full"`, or
+  `"maximized"` with a maximised window on that screen) the status piece
+  hides and the dock shows everything, as the original does. That is the
+  attached shape, and the original already had it.
+- With nothing to show (no clock, and the tray on another screen) it hides.
+- Hiding goes by the dock with the apps and the pointer on any piece, so the
+  pieces leave and come back together.
+
+The settings the design is meant for, since the defaults are still the
+original's:
+
+```toml
+[taskbar]
+enabled = true
+shape = "island"
+autohide = false
+width = "maximized"
+clock = true
+```
+
+Not done yet: the apps don't make room when they would reach the status
+piece (some thirty of them on a 1920 screen), and the status piece has no
+switch in Settings.
 
 ## The design that is decided
 
@@ -83,9 +121,11 @@ notifications.
 ## Milestones
 
 1. Builds on GitHub; the notch and the look for updates are off. *(done)*
-2. The dock in three pieces, floating.
+2. The status items in a piece of their own, floating. *(built; to be tried)*
 3. The left piece: weather and the small player.
-4. Attached shape and the fixed strip; the bar's own height setting.
+4. The strip that stays the same in both shapes; the bar's own height
+   setting. (The attached shape itself is the original's
+   `width = "maximized"`.)
 5. Music and Calendar as panels of the dock; the lunar date.
 6. Clipboard and Tools reachable from the dock.
 

@@ -14,6 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, w};
 
 use super::hide::{Hiding, Place, Seen, cover_of};
+use super::pieces::Piece;
 use super::{Host, winwatch};
 use crate::config::BarWidth;
 use crate::layout::RectI;
@@ -151,15 +152,21 @@ impl Host {
         let game = monitors::game_holds_screen();
         let mut reshaped = false;
         for i in 0..self.bars.len() {
-            let Some(dock) = self.bars[i].dock() else { continue };
+            // The pieces of a dock go and come together: by the one with
+            // the apps, and while the pointer is on any of them.
+            let Some(dock) = self.bars[self.lead_of(i)].dock() else { continue };
             let screen = &self.bars[i].monitor;
             // The desktop is one window over all screens.
             let here: Vec<Seen> = windows.iter().filter(|(id, s)| *id == screen.id || monitors::is_desktop(&s.class)).map(|(_, s)| s.clone()).collect();
             let cover = cover_of(&here, screen.rect, dock, self.cfg.hiding(), game);
-            let busy = self.in_use(i);
+            let busy = self.screen_in_use(i);
             let next = self.bars[i].hiding.set_cover(cover, busy).set_panel(panel_here(&screen.id), busy);
             self.apply_hiding(i, next);
             let full = wants_full(self.cfg.width, here.iter().any(|s| s.maximised));
+            if self.bars[i].piece == Piece::Status {
+                self.merge_status(i, full);
+                continue;
+            }
             if self.bars[i].full != full {
                 self.bars[i].full = full;
                 // Flat on the edge it keeps a thinner strip (#37).
@@ -199,6 +206,11 @@ impl Host {
             || self.flyout.as_ref().is_some_and(|f| f.bar == i)
             || self.peek.as_ref().is_some_and(|p| p.bar == i)
             || (out && menu_against(b.rect, b.monitor.rect))
+    }
+
+    /// Whether any piece of the dock on `i`'s screen is in use.
+    fn screen_in_use(&self, i: usize) -> bool {
+        self.pieces_of(i).into_iter().any(|k| self.in_use(k))
     }
 
     fn apply_hiding(&mut self, i: usize, next: Hiding) {
@@ -252,7 +264,9 @@ impl Host {
         }
         self.bars[i].edge_touched = false;
         if pointer_in(self.bars[i].strip()) {
-            self.call_out(i);
+            for k in self.pieces_of(i) {
+                self.call_out(k);
+            }
         }
     }
 
@@ -263,7 +277,7 @@ impl Host {
     }
 
     pub(super) fn on_away_timer(&mut self, i: usize) {
-        let next = self.bars[i].hiding.look(self.in_use(i));
+        let next = self.bars[i].hiding.look(self.screen_in_use(i));
         self.apply_hiding(i, next);
     }
 }

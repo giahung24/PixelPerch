@@ -31,6 +31,7 @@ use super::hide::{self, Hiding, Place};
 use super::drop;
 use super::layout::{BUTTON_W, Contents, DOCK_PAD, DockParts, TRAY_W, layout_dock, stretch};
 use super::lens::{GROWTH, Lens};
+use super::pieces::{self, Piece};
 use crate::config::{BarShape, Rgba, StartLogo, StatusItem, TaskbarCfg, Theme, VerticalAlign, resolved_status_order};
 use crate::controls::panel::{battery_color, battery_glyph};
 use crate::layout::{RectF, RectI};
@@ -315,6 +316,12 @@ pub struct Bar {
     /// Down a side: icons start at the top rather than being centred.
     top: bool,
     status_order: [StatusItem; 8],
+    /// Which part of its screen's dock this is (see `pieces`).
+    pub piece: Piece,
+    /// A status piece gone into its dock, which runs along the whole edge.
+    merged: bool,
+    /// A status piece with nothing to show.
+    empty: bool,
 }
 
 fn register_class() {
@@ -427,10 +434,19 @@ fn region_in(dock: RectI, window: RectI) -> RectI {
 impl Bar {
     /// A dock on `side` of `mon`. It shows on its first draw.
     pub fn new(dev: &RenderDevice, mon: &MonitorInfo, cfg: &TaskbarCfg, side: Side) -> Result<Bar> {
+        Self::of(dev, mon, cfg, side, Piece::Whole)
+    }
+
+    /// One piece of the dock on `side` of `mon` (see `pieces`).
+    pub fn of(dev: &RenderDevice, mon: &MonitorInfo, cfg: &TaskbarCfg, side: Side, piece: Piece) -> Result<Bar> {
+        let status = piece == Piece::Status;
         let (thick, gap) = (cfg.height_dip(), cfg.gap_dip());
+        let (thick, gap) = if status { pieces::status_size(thick, gap, rest_swell()) } else { (thick, gap) };
         let notch = cfg.shape == BarShape::Notch;
-        let hang = notch.then(|| edge_of(side));
-        let full = cfg.width == crate::config::BarWidth::Full;
+        // The status piece floats, beside a hanging dock too.
+        let hang = (notch && !status).then(|| edge_of(side));
+        let wide = cfg.width == crate::config::BarWidth::Full;
+        let full = wide && !status;
         let top = cfg.vertical_align == VerticalAlign::Top;
         let (edge, _) = flat(full, gap);
         let area = geometry::reserve_rect(mon.rect, mon.scale, thick + rest_swell(), edge, side);
@@ -476,6 +492,9 @@ impl Bar {
             full,
             top,
             status_order: resolved_status_order(&cfg.status_order),
+            piece,
+            merged: status && wide,
+            empty: false,
         };
         bar.place(dev)?;
         drop::accept(hwnd);
@@ -502,7 +521,44 @@ impl Bar {
 
     /// Where a dock with contents `len` long goes, swollen by `swell` (DIP).
     fn dock_for(&self, len: f32, swell: f32) -> RectI {
-        geometry::dock_rect(self.area, self.monitor.scale, self.thick + swell, self.edge_gap(), self.dock_len(len), self.side, self.top)
+        let (thick, gap, len) = (self.thick + swell, self.edge_gap(), self.dock_len(len));
+        if self.piece == Piece::Status {
+            return pieces::end_rect(self.area, self.monitor.scale, thick, gap, len, self.side, pieces::END_MARGIN);
+        }
+        geometry::dock_rect(self.area, self.monitor.scale, thick, gap, len, self.side, self.top)
+    }
+
+    /// A status piece that isn't there: gone into its dock, or empty.
+    pub fn hidden(&self) -> bool {
+        self.merged || self.empty
+    }
+
+    pub fn is_merged(&self) -> bool {
+        self.merged
+    }
+
+    /// A status piece goes into its dock while that runs along the whole
+    /// edge, and comes out again when it doesn't.
+    pub fn set_merged(&mut self, merged: bool) -> Result<()> {
+        if self.merged == merged {
+            return Ok(());
+        }
+        self.merged = merged;
+        self.show_or_hide()
+    }
+
+    /// A status piece with nothing on it doesn't show.
+    pub fn set_empty(&mut self, empty: bool) -> Result<()> {
+        if self.empty == empty {
+            return Ok(());
+        }
+        self.empty = empty;
+        self.show_or_hide()
+    }
+
+    /// Its place stays; `set_window` shows it there or hides it.
+    fn show_or_hide(&mut self) -> Result<()> {
+        self.dock.map_or(Ok(()), |d| self.jump_to(d))
     }
 
     /// Between the dock and the screen's edge (DIP): none while full width.
@@ -511,7 +567,8 @@ impl Bar {
     }
 
     fn radius_dip(&self) -> f32 {
-        flat(self.full, self.gap).1
+        // The status piece is a pill: its ends are half circles.
+        if self.piece == Piece::Status { (self.thick + rest_swell()) / 2.0 } else { flat(self.full, self.gap).1 }
     }
 
     fn radius_px(&self) -> f32 {
@@ -544,7 +601,7 @@ impl Bar {
         let place = self.hiding.place();
         let r = if place == Place::Tucked { hide::strip_rect(r, self.monitor.rect, STRIP_PX, self.side) } else { r };
         self.rect = r;
-        let show = if place == Place::Gone { SWP_HIDEWINDOW } else { SWP_SHOWWINDOW };
+        let show = if place == Place::Gone || self.hidden() { SWP_HIDEWINDOW } else { SWP_SHOWWINDOW };
         unsafe { SetWindowPos(self.hwnd, Some(HWND_TOPMOST), r.left, r.top, r.width(), r.height(), SWP_NOACTIVATE | show)? };
         self.clip(None);
         Ok(())
@@ -739,6 +796,7 @@ impl Bar {
             battery: scene.battery.is_some(),
             clock: scene.clock.is_some(),
             desktop: scene.desktop,
+            no_divider: self.piece == Piece::Status,
             status_order: self.status_order,
         };
         let swell = rest_swell() + bump(&self.lens);

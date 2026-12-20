@@ -402,7 +402,7 @@ impl Host {
 
     /// Whether each dock shows only its own screen's windows.
     pub(super) fn apart(&self) -> bool {
-        self.cfg.apps == BarApps::Screen && self.bars.len() > 1
+        self.cfg.apps == BarApps::Screen && self.docks() > 1
     }
 
     /// The apps dock `i` shows, in order (a button's number is its index).
