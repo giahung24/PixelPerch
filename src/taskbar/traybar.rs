@@ -11,6 +11,7 @@ use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetForegroundWindow,
 use super::bar::{BarHit, TRAY_ICON, centred};
 use super::buttons::OpenFlyout;
 use super::flyout::{self, Flyout, FlyoutKind};
+use super::pieces::Grid;
 use super::tray::click::{TrayClick, post_click};
 use super::tray::host::Icon;
 use super::tray::parse::TrayId;
@@ -271,13 +272,23 @@ impl Host {
         let Some(anchor) = self.bars[i].part_on_screen(BarHit::Chevron) else { return };
         self.tip.hide();
         let icons = self.tray_view.more.clone();
+        // Over a status piece they are a pill as thick as it; else the
+        // original's grid.
+        let b = &self.bars[i];
+        let pill = b.piece == super::pieces::Piece::Status && !self.side.is_vertical();
+        let grid = if pill { Grid::pill(b.drawn_thick()) } else { Grid::SQUARE };
         // In one row while there is room from "^" to the dock's end.
-        let m = &self.bars[i].monitor;
-        let room = if self.side.is_vertical() { 0.0 } else { (m.rect.right - anchor.left) as f32 / m.scale + flyout::PAD - super::pieces::END_MARGIN };
-        let size = super::pieces::overflow_size_in(icons.len(), super::pieces::overflow_row(icons.len(), room));
+        let m = &b.monitor;
+        let room = if self.side.is_vertical() { 0.0 } else { (m.rect.right - anchor.left) as f32 / m.scale + grid.pad.0 - super::pieces::END_MARGIN };
+        let size = grid.size(icons.len(), grid.row(icons.len(), room));
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
-            Ok(f) => {
-                let open = OpenFlyout::tray(f, i, anchor, icons);
+            Ok(mut f) => {
+                if let Some(r) = grid.radius()
+                    && let Err(e) = f.set_radius(r)
+                {
+                    log::debug(&format!("taskbar tray flyout corners failed: {e}"));
+                }
+                let open = OpenFlyout::tray(f, i, anchor, icons, grid);
                 self.draw_overflow(&open);
                 open.flyout.show();
                 self.replace_flyout(open);

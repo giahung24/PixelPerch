@@ -9,6 +9,7 @@ use super::Host;
 use super::bar::BarScene;
 use super::flyout::{OVERFLOW_CELL, OVERFLOW_COLS, PAD};
 use super::geometry::{self, Side};
+use super::layout::TRAY_W;
 use crate::config::{BarWidth, TaskbarCfg};
 use crate::layout::{RectF, RectI};
 use crate::log;
@@ -92,36 +93,67 @@ pub fn from_start(anchor: RectI, w: i32, h: i32, monitor: RectI, gap: i32, side:
     RectI { left, right: left + w, ..r }
 }
 
-/// How many of `n` hidden tray icons go in a row under "^" with `room`
-/// (DIP) for the flyout: all of them when they fit, and never fewer than
-/// the original's five.
-pub fn overflow_row(n: usize, room: f32) -> usize {
-    let fit = ((room - 2.0 * PAD) / OVERFLOW_CELL).floor().max(0.0) as usize;
-    n.min(fit.max(OVERFLOW_COLS)).max(1)
+/// Between a pill of hidden icons' edge and its cells, above and below
+/// (DIP): a cell's highlight is then as far from the edge as a button's is
+/// on the status piece.
+const PILL_PAD: f32 = 4.0;
+/// A cell is never lower than this: a tray icon and a little round it.
+const CELL_LEAST: f32 = 20.0;
+
+/// The hidden tray icons under "^": how long and high a cell is, and the
+/// padding round them all, along and across (DIP).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Grid {
+    pub cell: (f32, f32),
+    pub pad: (f32, f32),
 }
 
-/// How many icons a "^" flyout `width` wide (DIP) has in a row.
-pub fn overflow_cols(width: f32) -> usize {
-    (((width - 2.0 * PAD) / OVERFLOW_CELL).round().max(1.0)) as usize
-}
+impl Grid {
+    /// The original's square cells.
+    pub const SQUARE: Grid = Grid { cell: (OVERFLOW_CELL, OVERFLOW_CELL), pad: (PAD, PAD) };
 
-/// The cells of `n` icons under "^", `cols` to a row.
-pub fn overflow_cells_in(n: usize, cols: usize) -> Vec<RectF> {
-    let cols = cols.max(1);
-    (0..n)
-        .map(|i| {
-            let (col, row) = ((i % cols) as f32, (i / cols) as f32);
-            RectF { x: PAD + col * OVERFLOW_CELL, y: PAD + row * OVERFLOW_CELL, w: OVERFLOW_CELL, h: OVERFLOW_CELL }
-        })
-        .collect()
-}
+    /// Over a status piece drawn `thick` thick (DIP): one row is as thick
+    /// as the piece, and a cell as long as one of its tray buttons, so the
+    /// flyout is a second pill over the first.
+    pub fn pill(thick: f32) -> Grid {
+        Grid { cell: (TRAY_W, (thick - 2.0 * PILL_PAD).max(CELL_LEAST)), pad: (PAD, PILL_PAD) }
+    }
 
-/// The "^" flyout's size (DIP) for `n` icons, `cols` to a row.
-pub fn overflow_size_in(n: usize, cols: usize) -> (f32, f32) {
-    let cols = cols.max(1);
-    let across = n.clamp(1, cols) as f32;
-    let rows = n.div_ceil(cols).max(1) as f32;
-    (2.0 * PAD + across * OVERFLOW_CELL, 2.0 * PAD + rows * OVERFLOW_CELL)
+    /// A pill's corners (DIP): half a row. `None`: the flyouts' own.
+    pub fn radius(self) -> Option<f32> {
+        (self != Grid::SQUARE).then(|| self.cell.1 / 2.0 + self.pad.1)
+    }
+
+    /// How many of `n` icons go in a row with `room` (DIP) for the flyout:
+    /// all of them when they fit, and never fewer than the original's five.
+    pub fn row(self, n: usize, room: f32) -> usize {
+        let fit = ((room - 2.0 * self.pad.0) / self.cell.0).floor().max(0.0) as usize;
+        n.min(fit.max(OVERFLOW_COLS)).max(1)
+    }
+
+    /// How many icons a flyout `width` wide (DIP) has in a row.
+    pub fn cols(self, width: f32) -> usize {
+        (((width - 2.0 * self.pad.0) / self.cell.0).round().max(1.0)) as usize
+    }
+
+    /// The cells of `n` icons, `cols` to a row.
+    pub fn cells(self, n: usize, cols: usize) -> Vec<RectF> {
+        let cols = cols.max(1);
+        (0..n)
+            .map(|i| {
+                let (col, row) = ((i % cols) as f32, (i / cols) as f32);
+                RectF { x: self.pad.0 + col * self.cell.0, y: self.pad.1 + row * self.cell.1, w: self.cell.0, h: self.cell.1 }
+            })
+            .collect()
+    }
+
+    /// The flyout's size (DIP) for `n` icons, `cols` to a row.
+    pub fn size(self, n: usize, cols: usize) -> (f32, f32) {
+        let cols = cols.max(1);
+        let across = n.clamp(1, cols) as f32;
+        let rows = n.div_ceil(cols).max(1) as f32;
+        (2.0 * self.pad.0 + across * self.cell.0, 2.0 * self.pad.1 + rows * self.cell.1)
+    }
 }
 
 /// Whether a scene has anything for the status piece.
@@ -295,24 +327,41 @@ mod tests {
 
     #[test]
     fn hidden_icons_stand_in_one_row_while_there_is_room() {
-        assert_eq!(overflow_row(7, 400.0), 7);
-        assert_eq!(overflow_row(12, 400.0), 10);
+        let g = Grid::SQUARE;
+        assert_eq!(g.row(7, 400.0), 7);
+        assert_eq!(g.row(12, 400.0), 10);
         // With little room, the original's five to a row.
-        assert_eq!(overflow_row(12, 100.0), 5);
-        assert_eq!(overflow_row(3, 0.0), 3);
-        assert_eq!(overflow_row(0, 400.0), 1);
-        assert_eq!(overflow_size_in(7, 7), (264.0, 48.0));
-        assert_eq!(overflow_size_in(12, 10), (372.0, 84.0));
-        assert_eq!(overflow_cells_in(12, 10)[10], RectF { x: 6.0, y: 42.0, w: 36.0, h: 36.0 });
+        assert_eq!(g.row(12, 100.0), 5);
+        assert_eq!(g.row(3, 0.0), 3);
+        assert_eq!(g.row(0, 400.0), 1);
+        assert_eq!(g.size(7, 7), (264.0, 48.0));
+        assert_eq!(g.size(12, 10), (372.0, 84.0));
+        assert_eq!(g.cells(12, 10)[10], RectF { x: 6.0, y: 42.0, w: 36.0, h: 36.0 });
         // The flyout's width says how many are in a row.
-        for (n, cols) in [(1, 5), (3, 5), (7, 7), (12, 10), (12, 5)] {
-            assert_eq!(overflow_cols(overflow_size_in(n, cols).0), cols.min(n), "{n} in {cols}");
+        for grid in [Grid::SQUARE, Grid::pill(36.0), Grid::pill(40.0)] {
+            for (n, cols) in [(1, 5), (3, 5), (7, 7), (12, 10), (12, 5)] {
+                assert_eq!(grid.cols(grid.size(n, cols).0), cols.min(n), "{n} in {cols}");
+            }
         }
         // Five to a row is the original's grid.
         for n in 0..12 {
-            assert_eq!(overflow_size_in(n, OVERFLOW_COLS), crate::taskbar::flyout::overflow_size(n));
-            assert_eq!(overflow_cells_in(n, OVERFLOW_COLS), crate::taskbar::flyout::overflow_cells(n));
+            assert_eq!(g.size(n, OVERFLOW_COLS), crate::taskbar::flyout::overflow_size(n));
+            assert_eq!(g.cells(n, OVERFLOW_COLS), crate::taskbar::flyout::overflow_cells(n));
         }
+    }
+
+    #[test]
+    fn over_a_status_piece_the_hidden_icons_are_a_pill_as_thick_as_it() {
+        let pill = Grid::pill(36.0);
+        // One row is as thick as the piece, with a pill's corners.
+        assert_eq!((pill.size(8, 8), pill.radius()), ((252.0, 36.0), Some(18.0)));
+        assert_eq!(pill.cells(8, 8)[1], RectF { x: 36.0, y: 4.0, w: 30.0, h: 28.0 });
+        // A second row keeps those corners.
+        assert_eq!((pill.size(12, 8).1, pill.radius()), (64.0, Some(18.0)));
+        // The thinnest piece still has room for an icon.
+        assert_eq!(Grid::pill(20.0).cell.1, 20.0);
+        // The original's grid keeps the flyouts' own corners.
+        assert_eq!(Grid::SQUARE.radius(), None);
     }
 
     #[test]

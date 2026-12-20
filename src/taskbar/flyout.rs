@@ -280,6 +280,8 @@ pub struct Flyout {
     scale: f32,
     /// Its size (DIP).
     pub size: (f32, f32),
+    /// Its corners (DIP).
+    radius: f32,
     /// Where it grows from and shrinks back to (px, from its corner).
     origin: Vector2,
 }
@@ -334,7 +336,7 @@ impl Flyout {
             Ok(visual)
         })();
         match built {
-            Ok(visual) => Ok(Flyout { hwnd, kind, visual, scale: s, size: size_dip, origin: Vector2 { x: ox, y: oy } }),
+            Ok(visual) => Ok(Flyout { hwnd, kind, visual, scale: s, size: size_dip, radius: RADIUS, origin: Vector2 { x: ox, y: oy } }),
             Err(e) => {
                 unsafe {
                     let _ = DestroyWindow(hwnd);
@@ -344,6 +346,15 @@ impl Flyout {
         }
     }
 
+    /// Gives it other corners than the flyouts' own (DIP): the hidden icons
+    /// over a status piece are a pill (see `pieces::Grid`).
+    pub fn set_radius(&mut self, radius: f32) -> Result<()> {
+        self.radius = radius;
+        let s = self.scale;
+        let size = Vector2 { x: (self.size.0 * s).round(), y: (self.size.1 * s).round() };
+        self.visual.set_shape(size, Vector2 { x: 0.0, y: 0.0 }, radius * s, None, 0.0, false)
+    }
+
     /// Paints the content (DIP coordinates from the flyout's corner).
     pub fn draw(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme, f: impl FnOnce(&mut Painter)) -> Result<()> {
         // This fork's glass round it (see `glass`): the light under the
@@ -351,9 +362,9 @@ impl Flyout {
         let all = RectF { x: 0.0, y: 0.0, w: self.size.0, h: self.size.1 };
         let (hair, g) = (1.0 / self.scale, super::glass::now());
         draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, self.scale, |p| {
-            super::glass::sheen(p, all, RADIUS, g);
+            super::glass::sheen(p, all, self.radius, g);
             f(p);
-            super::glass::outline(p, all, RADIUS, hair, g);
+            super::glass::outline(p, all, self.radius, hair, g);
         })
     }
 
@@ -380,10 +391,13 @@ impl Flyout {
     /// Lights up `r` (DIP), or fades the light out.
     pub fn show_hover(&mut self, r: Option<RectF>, theme: &Theme) {
         let s = self.scale;
-        let px = r.map(|r| r.inset(HOVER_INSET)).map(|r| RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
+        let lit = r.map(|r| r.inset(HOVER_INSET));
+        // Never rounder than a low cell is high.
+        let round = lit.map_or(HOVER_RADIUS, |r| HOVER_RADIUS.min(r.w.min(r.h) / 2.0));
+        let px = lit.map(|r| RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
         let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
         // Like Windows' menus, the row lights up under the pointer at once.
-        if let Err(e) = self.visual.set_highlight_now(px, HOVER_RADIUS * s, c) {
+        if let Err(e) = self.visual.set_highlight_now(px, round * s, c) {
             crate::log::debug(&format!("taskbar flyout hover failed: {e}"));
         }
     }

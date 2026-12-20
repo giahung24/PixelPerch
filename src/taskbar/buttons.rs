@@ -18,7 +18,7 @@ use super::flyout::{self, Flyout, FlyoutKind, MenuOf, MenuRowKind, RowHit};
 use super::geometry;
 use super::jumplist::{self, JumpAction};
 use super::lens::GROWTH;
-use super::pieces::Piece;
+use super::pieces::{Grid, Piece};
 use super::pins::{self, PinTarget};
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
 use super::tray::host::Icon;
@@ -343,12 +343,14 @@ pub(super) struct OpenFlyout {
     pub tracking: bool,
     /// The "^" flyout's icons, one per cell.
     pub tray: Vec<Icon>,
+    /// How those cells are laid out.
+    pub grid: Grid,
 }
 
 impl OpenFlyout {
     /// The "^" flyout with `tray`'s icons.
-    pub fn tray(flyout: Flyout, bar: usize, anchor: RectI, tray: Vec<Icon>) -> OpenFlyout {
-        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray }
+    pub fn tray(flyout: Flyout, bar: usize, anchor: RectI, tray: Vec<Icon>, grid: Grid) -> OpenFlyout {
+        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray, grid }
     }
 
     fn is_menu(&self) -> bool {
@@ -357,7 +359,7 @@ impl OpenFlyout {
 
     /// The "^" flyout's cells: as many to a row as it was made wide for.
     pub(super) fn tray_cells(&self) -> Vec<RectF> {
-        super::pieces::overflow_cells_in(self.tray.len(), super::pieces::overflow_cols(self.flyout.size.0))
+        self.grid.cells(self.tray.len(), self.grid.cols(self.flyout.size.0))
     }
 
     pub(super) fn is_overflow(&self) -> bool {
@@ -745,7 +747,7 @@ impl Host {
         let (_, size) = flyout::menu_layout(&kinds, width);
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new() };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE };
                 self.draw_menu(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -931,7 +933,7 @@ impl Host {
         let kind = FlyoutKind::Windows(key.to_string());
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new() };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE };
                 self.draw_windows_flyout(&open);
                 open.flyout.show();
                 self.replace_flyout(open);

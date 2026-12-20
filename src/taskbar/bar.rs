@@ -1163,6 +1163,11 @@ impl Bar {
         Some(cell_on_screen(self.laid, *r, self.monitor.scale))
     }
 
+    /// How thick it is drawn while nothing grows on it (DIP).
+    pub fn drawn_thick(&self) -> f32 {
+        self.thick + rest_swell()
+    }
+
     /// How much larger than usual the app icons are drawn here.
     pub fn icons(&self) -> f32 {
         self.icons
