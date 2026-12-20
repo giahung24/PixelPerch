@@ -521,6 +521,8 @@ impl Panel for CalendarPanel {
         match e {
             AppEvent::ReminderDue => self.say_due(remind::now()),
             AppEvent::CalendarsChanged => true,
+            // Typed in the dock's calendar popup (this fork).
+            AppEvent::AddReminder { what, at } => self.reminders.add(what, *at),
             AppEvent::EventSoon { what, at } => {
                 self.popups.push(PopupKind::Reminder { what: what.clone(), when: when_text(*at, remind::now()) });
                 true

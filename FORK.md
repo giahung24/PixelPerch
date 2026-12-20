@@ -45,6 +45,7 @@ this file says what the fork changes and what is decided. Keep it true.
 | The title on the left piece | opens the dock's own music popup: the picture, the player's name, a line to seek on, the buttons | `taskbar/musicpop.rs`, `taskbar/musicbar.rs`, `FlyoutKind::Music`, `LAST_MEDIA` in `taskbar/mod.rs` |
 | The weather on the left piece | opens the dock's own weather popup: now, today's low and high, the days ahead | `taskbar/weatherpop.rs`, `taskbar/weatherbar.rs`, `FlyoutKind::Weather`, `weather::days_asked` |
 | The tabs button | a button in the status piece (`status_order` item `tabs`, before the clock) opens the island's own tabs in a popup over the dock: `[taskbar] tabs`, Clipboard and Tools unless told | `app/docktabs.rs` (the app owns it), `taskbar/tabsbar.rs`, `FlyoutKind::Tabs`, `AppEvent::DockTabs`, `WM_APP_TABS` |
+| Reminders from the dock | typed into the box at the bottom of the calendar popup's card; the Calendar tab keeps them | `taskbar/calpop.rs` (`Write`, `take_reminder`), `calbar.rs`, `AppEvent::AddReminder` |
 | Lunar dates | the Vietnamese lunar calendar, worked out in the program; `[calendar] lunar` (on), "Lunar dates" on Settings' Calendar page | `calendar/lunar.rs` |
 | An event's time | with the time it ends ("09:30 – 10:00"), in the popup and in the Calendar tab | `calendar/when.rs` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
@@ -413,9 +414,14 @@ is done.
     the Calendar tab's code fetches (`calendar::feeds`; the popup starts
     that if the tab hasn't). A `webcal://` link, as iCloud gives for a
     public calendar, was always taken as `https://`.
-  - **Reminders are only shown**: read from `data\reminders.json` when the
-    popup opens. Writing one needs the keyboard in a popup, which comes
-    with step 6; until then it is the Calendar tab's.
+  - **Reminders** are read from `data\reminders.json` when the popup
+    opens. A new one is typed into the box at the bottom of the card (6b),
+    in the Calendar tab's words ("Meeting 15:30", "tomorrow 6pm": the day
+    picked when none is named), with what is understood of it above the
+    box. Enter shows it at once and sends it to the Calendar tab
+    (`AppEvent::AddReminder`), which keeps them and says when one is due:
+    only it writes their file, so the two never write over each other.
+    With the Calendar tab switched off, it is lost (and logged).
   - The bell in the popup's title row opens Windows' notifications
     (Win+N), which a click on the clock did before; the dock has no bell
     of its own yet.
@@ -471,8 +477,8 @@ is done.
     the row on to five days ahead (`weather::days_after`); the first four
     stay Météo-France's. Should one of the two not answer, the other
     alone is shown. The row has as many columns as there are days.
-- **6. Clipboard and Tools** from the dock (6a: *written, not yet built*),
-  and reminders typed in the calendar popup (6b).
+- **6. Clipboard and Tools** from the dock (6a), and reminders typed in
+  the calendar popup (6b): *written, not yet built*.
 
   **The tabs popup** (6a) shows the island's own tabs, the same objects
   the notch shows, with the island's row of tabs at its top. A button in

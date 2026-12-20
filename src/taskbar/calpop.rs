@@ -4,16 +4,20 @@
 //! `calendar::lunar`), and the day that is picked has its events and
 //! reminders listed, with the times they begin and end.
 //!
-//! It only shows: a reminder is still written in the Calendar tab. What is
-//! where and what a press means is worked out here, in DIPs and without a
-//! window; the window is a `Flyout`, and the host's part is in `calbar.rs`.
+//! A reminder is typed into the box at the bottom of the day's card, as in
+//! the Calendar tab, with what is understood of it above it (step 6b): the
+//! Calendar tab keeps it (`AppEvent::AddReminder`). What is where and what
+//! a press means is worked out here, in DIPs and without a window; the
+//! window is a `Flyout`, and the host's part is in `calbar.rs`.
 
 use crate::calendar::dates::{CELLS, Day, Month, distance};
 use crate::calendar::lunar::{self, Lunar};
-use crate::calendar::remind::Reminder;
+use crate::calendar::remind::{Reminder, when_text};
+use crate::calendar::words::{self, Why};
 use crate::config::{Rgba, Theme};
 use crate::i18n::{tr, trf};
 use crate::layout::RectF;
+use crate::ui::field::Field;
 use crate::ui::painter::{Align, Painter, TextStyle};
 
 use super::flyout::{HOVER_INSET, HOVER_RADIUS};
@@ -48,6 +52,12 @@ const DOT_APART: f32 = 4.5;
 /// Sundays, as the design has them.
 const SUNDAY: Rgba = Rgba(0xFF, 0x6B, 0x6B, 0xFF);
 
+/// The box for a new reminder: its height, from the card's edge, and the
+/// line above it that says what is understood.
+const WRITE_H: f32 = 30.0;
+const WRITE_IN: f32 = 8.0;
+const UNDERSTOOD_H: f32 = 16.0;
+const GLYPH_ADD: char = '\u{E710}';
 const GLYPH_BELL: char = '\u{EA8F}';
 const GLYPH_BACK: char = '\u{E76B}';
 const GLYPH_ON: char = '\u{E76C}';
@@ -78,6 +88,55 @@ pub struct Line {
     pub what: String,
 }
 
+/// What is typed for a new reminder: a `Field`, here compared by its text
+/// and whether it is typed into.
+pub struct Write {
+    pub field: Field,
+    /// The first half of a character that comes in two (an emoji).
+    pub half: Option<u16>,
+}
+
+impl Default for Write {
+    fn default() -> Self {
+        Write { field: Field::default(), half: None }
+    }
+}
+
+impl Clone for Write {
+    fn clone(&self) -> Self {
+        let mut field = Field::default();
+        field.text = self.field.text.clone();
+        Write { field, half: self.half }
+    }
+}
+
+impl PartialEq for Write {
+    fn eq(&self, o: &Self) -> bool {
+        (&self.field.text, self.field.active()) == (&o.field.text, o.field.active())
+    }
+}
+
+impl std::fmt::Debug for Write {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Write({:?}, {})", self.field.text, self.field.active())
+    }
+}
+
+/// What typing `text` for day `picked` at `now` (minutes) gives: what and
+/// when, or why there is no reminder in it yet.
+pub fn understood(text: &str, picked: Day, now: i64) -> Option<Result<(String, i64), Why>> {
+    (!text.trim().is_empty()).then(|| words::read(text, picked, now))
+}
+
+/// What is understood, as the line above the box says it.
+pub fn understood_words(u: &Result<(String, i64), Why>, now: i64) -> (String, bool) {
+    match u {
+        Ok((_, at)) => (format!("{}  \u{00B7}  Enter", when_text(*at, now)), true),
+        Err(Why::NoTime) => (tr("Add a time, like 6pm or tomorrow").into(), false),
+        Err(Why::Past) => (tr("That time is over").into(), false),
+    }
+}
+
 /// What the popup shows, and what the pointer does on it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CalPop {
@@ -95,13 +154,32 @@ pub struct CalPop {
     /// For each day of the month on show, the dots under it.
     pub marks: Vec<Vec<Rgba>>,
     pub hover: Option<Hit>,
+    /// A new reminder being typed.
+    pub write: Write,
+    /// The time now (minutes, as reminders count it), for what is typed.
+    pub now: i64,
     /// What the wheel has turned that is not yet a whole notch.
     wheel: i32,
 }
 
 impl CalPop {
     pub fn new(today: Day, week_starts: u8, lunar: bool, reminders: Vec<Reminder>) -> CalPop {
-        CalPop { today, picked: today, month: Month::of(today), week_starts, lunar, reminders, lines: Vec::new(), marks: Vec::new(), hover: None, wheel: 0 }
+        CalPop { today, picked: today, month: Month::of(today), week_starts, lunar, reminders, lines: Vec::new(), marks: Vec::new(), hover: None, write: Write::default(), now: 0, wheel: 0 }
+    }
+
+    /// Enter: what is typed, understood, becomes a reminder kept here (the
+    /// Calendar tab keeps it for good), and its day shows. None while it
+    /// isn't understood or there are too many: the words stay.
+    pub fn take_reminder(&mut self) -> Option<(String, i64)> {
+        let (what, at) = understood(&self.write.field.text, self.picked, self.now)?.ok()?;
+        if self.reminders.len() >= crate::calendar::remind::MOST {
+            return None;
+        }
+        self.write.field.text.clear();
+        let place = self.reminders.partition_point(|r| r.at <= at);
+        self.reminders.insert(place, Reminder { what: what.clone(), at, said: false, seen: false });
+        self.pick(Day::from_number(at.div_euclid(crate::calendar::words::DAY_MIN)));
+        Some((what, at))
     }
 
     /// The days of the month on show, six weeks of them.
@@ -143,7 +221,7 @@ impl CalPop {
                 Some(d) => self.pick(*d),
                 None => return false,
             },
-            Hit::Bell => return false,
+            Hit::Bell | Hit::Write => return false,
         }
         true
     }
@@ -161,6 +239,8 @@ pub struct Parts {
     pub on: RectF,
     pub names: RectF,
     pub grid: RectF,
+    /// The box for a new reminder, at the bottom of the card.
+    pub write: RectF,
     pub size: (f32, f32),
 }
 
@@ -179,6 +259,7 @@ pub fn parts() -> Parts {
         on,
         names: RectF { x, y: EDGE + HEAD_H, w, h: NAMES_H },
         grid: RectF { x, y: EDGE + HEAD_H + NAMES_H, w, h: 6.0 * WEEK_H },
+        write: RectF { x: card.x + WRITE_IN, y: card.y + card.h - WRITE_IN - WRITE_H, w: card.w - 2.0 * WRITE_IN, h: WRITE_H },
         size: (WIDTH, h + 2.0 * EDGE),
     }
 }
@@ -200,10 +281,12 @@ pub enum Hit {
     On,
     /// A day of the grid, by its place.
     Day(usize),
+    /// The box for a new reminder.
+    Write,
 }
 
 pub fn hit(p: &Parts, x: f32, y: f32) -> Option<Hit> {
-    let parts = [(p.bell, Hit::Bell), (p.back, Hit::Back), (p.on, Hit::On), (p.title, Hit::Title)];
+    let parts = [(p.bell, Hit::Bell), (p.back, Hit::Back), (p.on, Hit::On), (p.title, Hit::Title), (p.write, Hit::Write)];
     if let Some((_, h)) = parts.iter().find(|(r, _)| r.contains(x, y)) {
         return Some(*h);
     }
@@ -222,6 +305,8 @@ pub fn lit(p: &Parts, h: Hit) -> Option<RectF> {
         Hit::Back => Some(p.back),
         Hit::On => Some(p.on),
         Hit::Day(i) => (i < CELLS).then(|| cell(p.grid, i)),
+        // The box lights up of itself while typed into.
+        Hit::Write => None,
     }
 }
 
@@ -270,13 +355,29 @@ fn faded(c: Rgba, by: u8) -> Rgba {
 
 /// Draws the popup's contents.
 pub fn paint(p: &mut Painter, parts: &Parts, s: &CalPop, theme: &Theme) {
-    paint_card(p, parts.card, s, theme);
+    paint_card(p, parts, s, theme);
+    paint_write(p, parts.write, s, theme);
     paint_month(p, parts, s, theme);
+}
+
+/// The box for a new reminder, and above it what is understood so far.
+fn paint_write(p: &mut Painter, r: RectF, s: &CalPop, theme: &Theme) {
+    let field = &s.write.field;
+    let faint = |a: u8| Rgba(theme.text.0, theme.text.1, theme.text.2, a);
+    p.round_rect(r, r.h / 2.0, faint(if field.active() { 0x2A } else { 0x17 }));
+    p.icon(GLYPH_ADD, RectF { x: r.x + 9.0, w: 14.0, ..r }, 10.0, theme.accent);
+    field.draw(p, RectF { x: r.x + 28.0, w: r.w - 38.0, ..r }, tr("Add a reminder, e.g. Meeting 15:30"), 12.0);
+    if let Some(u) = understood(&field.text, s.picked, s.now).filter(|_| field.active()) {
+        let (words, ok) = understood_words(&u, s.now);
+        let st = TextStyle { size: 10.5, weight: if ok { 600 } else { 400 }, color: if ok { theme.accent } else { theme.subtext }, align: Align::Left, ..TextStyle::default() };
+        p.text(&words, RectF { x: r.x + 10.0, y: r.y - UNDERSTOOD_H - 2.0, w: r.w - 10.0, h: UNDERSTOOD_H }, &st);
+    }
 }
 
 /// The picked day: its weekday, its number, its month, its lunar date and
 /// year, then its events and reminders, or how far it is.
-fn paint_card(p: &mut Painter, card: RectF, s: &CalPop, theme: &Theme) {
+fn paint_card(p: &mut Painter, parts: &Parts, s: &CalPop, theme: &Theme) {
+    let card = parts.card;
     let faint = |a: u8| Rgba(theme.text.0, theme.text.1, theme.text.2, a);
     p.round_rect(card, CARD_RADIUS, faint(CARD_ALPHA));
     let (x, w) = (card.x + CARD_PAD, card.w - 2.0 * CARD_PAD);
@@ -298,7 +399,8 @@ fn paint_card(p: &mut Painter, card: RectF, s: &CalPop, theme: &Theme) {
     }
     let sep = row(17.0);
     p.round_rect(RectF { y: sep.y + 8.0, h: 1.0, ..sep }, 0.0, faint(SEP_ALPHA));
-    let room = card.y + card.h - CARD_PAD - (sep.y + sep.h);
+    // Down to the line above the box for a new reminder.
+    let room = parts.write.y - UNDERSTOOD_H - 4.0 - (sep.y + sep.h);
     let rest = RectF { x, y: sep.y + sep.h, w, h: room.max(0.0) };
 
     if s.lines.is_empty() {
@@ -394,6 +496,54 @@ mod tests {
     fn popup() -> CalPop {
         // Friday 18 December 2026, weeks from Monday.
         CalPop::new(day(2026, 12, 18), 0, true, Vec::new())
+    }
+
+    /// Minutes at `h`:`m` on a day, as reminders count them.
+    fn at(d: Day, h: i64, m: i64) -> i64 {
+        d.number() * crate::calendar::words::DAY_MIN + h * 60 + m
+    }
+
+    #[test]
+    fn a_reminder_typed_for_the_picked_day_is_kept_and_its_day_shows() {
+        let mut s = popup();
+        s.now = at(day(2026, 12, 18), 9, 0);
+        s.pick(day(2026, 12, 21));
+        s.write.field.text = "Call mum 15:30".into();
+        let (what, when) = s.take_reminder().unwrap();
+        assert_eq!((what.as_str(), when), ("Call mum", at(day(2026, 12, 21), 15, 30)));
+        // Kept in order, the box empty again, and its day picked.
+        assert!(s.write.field.text.is_empty());
+        assert_eq!((s.reminders.len(), s.reminders[0].at, s.picked), (1, when, day(2026, 12, 21)));
+        s.write.field.text = "Dentist 08:00".into();
+        let (_, early) = s.take_reminder().unwrap();
+        assert_eq!(s.reminders.iter().map(|r| r.at).collect::<Vec<_>>(), [early, when]);
+    }
+
+    #[test]
+    fn words_without_a_time_stay_and_say_what_is_missing() {
+        let mut s = popup();
+        s.now = at(day(2026, 12, 18), 9, 0);
+        s.write.field.text = "Call mum".into();
+        assert_eq!(s.take_reminder(), None);
+        assert_eq!((s.write.field.text.as_str(), s.reminders.len()), ("Call mum", 0));
+        assert!(matches!(understood("Call mum", s.picked, s.now), Some(Err(Why::NoTime))));
+        // A time that is over today, when today was said; else it is tomorrow's.
+        assert!(matches!(understood("Call mum today 08:00", s.picked, s.now), Some(Err(Why::Past))));
+        assert_eq!(understood("Call mum 08:00", s.picked, s.now), Some(Ok(("Call mum".into(), at(day(2026, 12, 19), 8, 0)))));
+        // Nothing typed: nothing to say.
+        assert!(understood("  ", s.picked, s.now).is_none());
+    }
+
+    #[test]
+    fn the_box_for_a_new_reminder_ends_the_card() {
+        let p = parts();
+        let (c, w) = (p.card, p.write);
+        assert_eq!((w.x, w.w, w.y + w.h), (c.x + 8.0, c.w - 16.0, c.y + c.h - 8.0));
+        assert_eq!(hit(&p, w.x + 20.0, w.y + 10.0), Some(Hit::Write));
+        // Pressing it is the host's to act on (the keyboard); nothing lights.
+        let mut s = popup();
+        assert!(!s.press(Hit::Write));
+        assert_eq!(lit(&p, Hit::Write), None);
     }
 
     #[test]

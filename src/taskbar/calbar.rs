@@ -4,14 +4,15 @@
 //!
 //! The events are those of the calendars followed by their link
 //! (`calendar::feeds`, kept in memory there); the reminders are read from
-//! their file when the popup opens, and only read: writing one is still
-//! the Calendar tab's.
+//! their file when the popup opens. One typed here is shown at once and
+//! sent to the Calendar tab, which keeps them and says when one is due
+//! (`AppEvent::AddReminder`): only it writes their file.
 
 use std::cell::Cell;
 
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_LWIN};
-use windows::Win32::UI::WindowsAndMessaging::{WM_CLOSE, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL};
+use windows::Win32::UI::WindowsAndMessaging::{WM_CHAR, WM_CLOSE, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL};
 
 use super::buttons::{OpenFlyout, now_ms};
 use super::calpop::{self, CalPop, Hit, Line};
@@ -19,11 +20,12 @@ use super::clock::time_of;
 use super::flyout::{self, Flyout, FlyoutKind};
 use super::{Host, WM_MOUSELEAVE, point};
 use crate::calendar::dates::{Day, week_start};
-use crate::calendar::remind::Reminder;
+use crate::calendar::remind::{self, Reminder};
 use crate::calendar::words::DAY_MIN;
 use crate::calendar::{feeds, when};
 use crate::config::{Rgba, data_dir};
 use crate::controls::system::send_keys;
+use crate::events::AppEvent;
 use crate::{kept, log};
 
 thread_local! {
@@ -74,6 +76,7 @@ impl Host {
         let anchor = self.bars[holder].frame();
         let reminders: Vec<Reminder> = kept::load(&data_dir().join("reminders.json"));
         let mut state = CalPop::new(Day::today(), week_start(), LUNAR.get(), reminders);
+        state.now = remind::now();
         fill(&mut state, self.theme.accent);
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[holder].monitor, self.side, calpop::parts().size) {
             Ok(f) => {
@@ -150,6 +153,12 @@ impl Host {
                         self.close_flyout();
                         send_keys(&[VK_LWIN.0, u16::from(b'N')]);
                     }
+                    // Typed into: the popup has the keyboard already.
+                    Some(Hit::Write) => {
+                        s.write.field.focus(f.flyout.hwnd);
+                        s.now = remind::now();
+                        self.redraw_calendar();
+                    }
                     Some(h) => {
                         if s.press(h) {
                             fill(s, accent);
@@ -166,9 +175,37 @@ impl Host {
                     self.redraw_calendar();
                 }
             }
+            WM_CHAR => {
+                let s = self.flyout.as_mut()?.cal.as_mut()?;
+                if !s.write.field.active() {
+                    return Some(LRESULT(0));
+                }
+                s.now = remind::now();
+                match typed(&mut s.write.half, wp.0 as u16) {
+                    Some('\r') => {
+                        if let Some((what, at)) = s.take_reminder() {
+                            fill(s, accent);
+                            self.tx.send(AppEvent::AddReminder { what, at });
+                        }
+                    }
+                    Some(c) => s.write.field.type_char(c),
+                    None => {}
+                }
+                self.redraw_calendar();
+            }
             WM_CLOSE => self.on_flyout_left(),
             _ => return None,
         }
         Some(LRESULT(0))
     }
+}
+
+/// The character a `WM_CHAR` completes: an emoji comes in two halves.
+fn typed(half: &mut Option<u16>, unit: u16) -> Option<char> {
+    let first = half.take();
+    if (0xD800..0xDC00).contains(&unit) {
+        *half = Some(unit);
+        return None;
+    }
+    char::decode_utf16(first.into_iter().chain([unit])).last()?.ok()
 }
