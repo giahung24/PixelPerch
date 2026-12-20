@@ -1,0 +1,97 @@
+# This fork: the dock as three pieces
+
+A personal fork of [PixelPerch](https://github.com/Rover1218/PixelPerch) that
+keeps its dock and drops the notch at the top. Nothing here is meant to go
+back to the original: its owner has declined moving the island (#133) and a
+widget ecosystem (#126). [CLAUDE.md](CLAUDE.md) still says how the code works;
+this file says what the fork changes and what is decided. Keep it true.
+
+## Working on it
+
+- Work happens on the `dock` branch. `main` follows the original and takes
+  nothing of ours, so its fixes can be merged into `dock` week by week.
+- **It is not built on a PC of its own.** Every push to `dock` is built by
+  `.github/workflows/build.yml` on GitHub's Windows machines; the exe is on
+  the run's page under Artifacts. `cargo test` runs beside it.
+- So a change is only known to compile once its run is green. Keep changes
+  small, and say plainly when something has not been built or tried.
+- New code goes into new files where it can. A change inside one of the
+  original's files is a merge conflict waiting to happen.
+- While trying a build, `[taskbar] preview = true` draws the dock over
+  Windows' taskbar without hiding it.
+
+## What is different from the original
+
+| What | Here | Where |
+|---|---|---|
+| The notch | off unless `[island] enabled = true` | `config/mod.rs`, `App::new`, `reload_config` |
+| Looking for updates | off unless `[general] updates = true`: the releases it finds are the original's | `config/mod.rs` |
+| Building | GitHub Actions | `.github/workflows/build.yml` |
+
+With the notch off, its tabs can't be opened. "Show notch" on the dock's or
+the tray icon's menu brings it back until the next start.
+
+## The design that is decided
+
+The look follows one reference: three glass pieces along the bottom edge.
+
+- **Left:** the weather and a small music player.
+- **Middle:** the apps, as the dock has them now, with the Recycle Bin last.
+- **Right:** the tray's "^", tray icons, the keyboard language, the sound,
+  the time and date, quick settings, notifications.
+
+**Two shapes, never hidden.** The dock doesn't auto-hide.
+
+- *Floating*, while no window touches the bottom of the screen: three
+  separate pills. The middle one is taller (64 with 48 icons by default), the
+  outer two are 40 and centred on its middle line.
+- *Attached*, while a maximised window or one snapped to the bottom is on
+  that screen: one bar from edge to edge, flush with the bottom, with a denser
+  tint. The three groups stay where they were. An icon under the pointer may
+  grow past the bar's top.
+- Each screen decides for itself. Only the background changes between the
+  two; the contents don't slide.
+
+**The strip kept for windows never changes with the shape.** It is the
+attached bar's height, so going from one shape to the other resizes no
+window. A floating pill may be taller than the strip.
+
+**Sizes.** The original's `[taskbar] height`, `icons` and `gap` go for the
+floating shape. The attached bar gets a setting of its own, automatic by
+default:
+
+- bar = 75% of the dock's height, kept within 40 to 56, never more than the
+  dock itself (64 gives 48);
+- icons on the bar = the smaller of the floating icon and the bar less 12;
+- no gap from the edge;
+- the outer pills keep the design's 40 to 64 proportion, never under 32.
+
+The strip changes only when a setting does, once the slider is let go. If the
+bar's icon would be under two thirds of the floating one, the bar grows.
+
+**Tabs that stay:** Music, Calendar, Clipboard, Tools. Music and Calendar
+become panels that open from the dock (the player from the left piece, the
+calendar from the clock, with the lunar date). Clipboard and Tools need the
+keyboard and may open in the old island, placed above the dock, until they
+are moved too. The other tabs are off.
+
+**Above all: light and quick.** Glass is Windows' own blur with a light tint,
+nothing that reads the screen. No polling, panels made once and shown or
+hidden, and Windows' own panels for the hidden tray icons, quick settings and
+notifications.
+
+## Milestones
+
+1. Builds on GitHub; the notch and the look for updates are off. *(done)*
+2. The dock in three pieces, floating.
+3. The left piece: weather and the small player.
+4. Attached shape and the fixed strip; the bar's own height setting.
+5. Music and Calendar as panels of the dock; the lunar date.
+6. Clipboard and Tools reachable from the dock.
+
+## Not proven yet
+
+- Whether the exe from GitHub runs on the PC it is meant for: it is unsigned,
+  and Windows or a policy on the PC may refuse it.
+- Notifications. Reading them needs the original's signed package and an
+  administrator's Yes once; without it everything else works.

@@ -6,6 +6,9 @@ Windows 11. One Rust program of about 3 MB, no framework, no web view. The
 and what to watch out for. Keep it true: when you change something described
 here, change it here too.
 
+**This is a fork.** Read [FORK.md](FORK.md) first: what it changes, what is
+decided for its three-piece dock, and that it is built only on GitHub.
+
 ## Commands
 
 ```powershell
