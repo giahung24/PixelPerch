@@ -22,11 +22,11 @@ const OUTLINE_MOST: f32 = 96.0;
 const SHEEN_MOST: f32 = 64.0;
 /// How much lighter a popup's tint is than the dock's (each of R, G, B).
 const LIFT: u8 = 18;
-/// A popup's tint is never thinner than this (65%), however see-through
-/// the dock is set: a popup is read, and over a white window words on thin
-/// glass are lost. White on the default tint this dense, over white, is
-/// still some 4 to 1.
-const POPUP_LEAST: u8 = 0xA6;
+/// A popup's tint is never thinner than this (45%, the owner's choice),
+/// however see-through the dock is set: a popup is read, and over a white
+/// window words on thin glass are lost. White on the default tint this
+/// dense, over white, is some 2.5 to 1; at 65% it would be 4 to 1.
+const POPUP_LEAST: u8 = 0x73;
 
 const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
 
