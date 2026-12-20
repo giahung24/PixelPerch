@@ -27,6 +27,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, PCWSTR, Result, w};
 
 use super::geometry::{self, Side};
+use super::glass::{self, Glass};
 use super::hide::{self, Hiding, Place};
 use super::drop;
 use super::layout::{BUTTON_W, Contents, DOCK_PAD, DockParts, TRAY_W, layout_dock, stretch};
@@ -68,7 +69,7 @@ const LOGO_GAP: f32 = 1.5;
 const HIGHLIGHT: f32 = 28.0;
 const HIGHLIGHT_EDGE: f32 = 4.0;
 const HIGHLIGHT_APART: f32 = 4.0;
-const HIGHLIGHT_RADIUS: f32 = 7.0;
+const HIGHLIGHT_RADIUS: f32 = 8.0;
 /// The battery's and clock's highlight: this far inside their cell (DIP).
 const WIDE_INSET: f32 = 3.0;
 const HOVER_ALPHA: u8 = 0x1A;
@@ -425,6 +426,14 @@ fn flat(full: bool, gap: f32) -> (f32, f32) {
     if full { (0.0, 0.0) } else { (gap, DOCK_RADIUS) }
 }
 
+/// A floating dock's corners (DIP), `thick` thick with icons `icons` times
+/// the usual: concentric with the highlight behind its first and last icon
+/// (see `glass::around`).
+fn dock_radius(thick: f32, icons: f32) -> f32 {
+    let inner = HIGHLIGHT * icons;
+    glass::around(HIGHLIGHT_RADIUS, (thick - inner) / 2.0, DOCK_PAD + (BUTTON_W * icons - inner) / 2.0, thick)
+}
+
 /// `dock` in the window's own coordinates, for the window's region: the
 /// pointer beside the dock goes to what is under it.
 fn region_in(dock: RectI, window: RectI) -> RectI {
@@ -575,7 +584,13 @@ impl Bar {
 
     fn radius_dip(&self) -> f32 {
         // The status piece is a pill: its ends are half circles.
-        if self.piece == Piece::Status { (self.thick + rest_swell()) / 2.0 } else { flat(self.full, self.gap).1 }
+        if self.piece == Piece::Status {
+            return (self.thick + rest_swell()) / 2.0;
+        }
+        let r = flat(self.full, self.gap).1;
+        // A floating dock is rounded around its icons' highlight (this
+        // fork); a hanging one keeps the original's corners.
+        if r > 0.0 && self.hang.is_none() { dock_radius(self.thick + rest_swell(), self.icons) } else { r }
     }
 
     fn radius_px(&self) -> f32 {
@@ -855,7 +870,9 @@ impl Bar {
             w: dock.width() as f32 / s - 2.0 * dx,
             h: dock.height() as f32 / s - 2.0 * dy,
         };
-        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip() };
+        // A hanging or flat dock has no line round it: only its lit rim.
+        let outline = self.hang.is_none() && !self.full;
+        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip(), glass: glass::now(), outline };
         let res = draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, s, |p| paint(p, &self.parts, body, scene, &look));
         if let Err(e) = res {
             log::debug(&format!("taskbar draw failed: {e}"));
@@ -1040,6 +1057,10 @@ struct Look<'a> {
     icons: f32,
     /// Its corners (DIP): square while it lies flat.
     radius: f32,
+    /// This fork's line and light (see `glass`).
+    glass: Glass,
+    /// With the line all round: a piece that floats.
+    outline: bool,
 }
 
 impl Look<'_> {
@@ -1055,7 +1076,14 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     // The glass catches the light on the side facing the middle of the
     // screen; the light follows the corners round and dies away there.
     let (lit, dark) = (rim_point(body, 0.0, 0.0, side), rim_point(body, look.radius, 0.0, side));
-    p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, RIM, lit, dark);
+    if look.outline {
+        // From above, so only where the light comes from above.
+        if side == Side::Bottom {
+            glass::sheen(p, body, look.radius, look.glass);
+        }
+        glass::outline(p, body, look.radius, hair, look.glass);
+    }
+    p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, look.glass.lit(), lit, dark);
     if has_room(parts.start) {
         windows_logo(p, parts.start, logo_colours(scene.start_logo, scene.accent), look.zoom(parts.start));
     }
@@ -1355,6 +1383,14 @@ mod tests {
         assert_eq!(net_look(Net::Wifi(Some(3)), &t).0, GLYPH_WIFI_3);
         assert_eq!(net_look(Net::Wired, &t), (GLYPH_WIRED, t.text));
         assert_eq!(net_look(Net::Offline, &t), (GLYPH_WIFI, t.subtext));
+    }
+
+    #[test]
+    fn a_floating_dock_is_rounded_around_its_icons_highlight() {
+        // 48 set, 58 as drawn: the highlight is 10 from the dock's end.
+        assert_eq!(dock_radius(58.0, 1.0), 18.0);
+        assert_eq!(dock_radius(74.0, 1.5), 20.0);
+        assert!(dock_radius(42.0, 1.0) <= 21.0);
     }
 
     #[test]
@@ -1675,7 +1711,7 @@ mod tests {
                 desktop: true,
                 desktop_line: true,
             };
-            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS };
+            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS, glass: Glass::NONE, outline: false };
             paint(p, &parts, RectF { x: 0.0, y: h - thick, w, h: thick }, &scene, &look);
         });
     }

@@ -1,0 +1,150 @@
+//! The look of the dock's glass in this fork (see FORK.md): a light line all
+//! round each piece and popup, a faint light across it from above, and
+//! popups a shade lighter than the dock they open from, so they stand off a
+//! dark window behind them.
+//!
+//! How strong the line and the light are is in `[taskbar] rim` and `sheen`.
+//! A change there shows at once, so the look can be tried without a build.
+//! With both at 0 a piece is drawn as the original draws it.
+
+use std::cell::Cell;
+
+use crate::config::{Rgba, TaskbarCfg, Theme};
+use crate::layout::RectF;
+use crate::ui::painter::Painter;
+
+/// The original's lit rim, which stays under any setting.
+const LIT_LEAST: f32 = 26.0;
+/// The lit rim, the line all round and the light across at their strongest
+/// (alpha, 0 to 255).
+const LIT_MOST: f32 = 150.0;
+const OUTLINE_MOST: f32 = 96.0;
+const SHEEN_MOST: f32 = 64.0;
+/// How much lighter a popup's tint is than the dock's (each of R, G, B).
+const LIFT: u8 = 18;
+
+const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
+
+/// How strong the glass's line and light are, each 0 to 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Glass {
+    pub rim: f32,
+    pub sheen: f32,
+}
+
+thread_local! {
+    /// As the config last had it, for whatever draws a piece or a popup.
+    static GLASS: Cell<Glass> = const { Cell::new(Glass::NONE) };
+}
+
+/// Takes the settings from the config.
+pub fn set(cfg: &TaskbarCfg) {
+    GLASS.with(|g| g.set(Glass::of(cfg)));
+}
+
+pub fn now() -> Glass {
+    GLASS.with(Cell::get)
+}
+
+impl Glass {
+    /// As the original draws its dock.
+    pub const NONE: Glass = Glass { rim: 0.0, sheen: 0.0 };
+
+    pub fn of(cfg: &TaskbarCfg) -> Glass {
+        let part = |percent: f32| (percent / 100.0).clamp(0.0, 1.0);
+        Glass { rim: part(cfg.rim), sheen: part(cfg.sheen) }
+    }
+
+    /// The rim along the lit side: the original's at least.
+    pub fn lit(self) -> Rgba {
+        Rgba(0xFF, 0xFF, 0xFF, (LIT_LEAST + self.rim * (LIT_MOST - LIT_LEAST)).round() as u8)
+    }
+
+    /// The line all round.
+    pub fn line(self) -> Rgba {
+        Rgba(0xFF, 0xFF, 0xFF, (self.rim * OUTLINE_MOST).round() as u8)
+    }
+
+    /// The light across, at its top.
+    pub fn light(self) -> u8 {
+        (self.sheen * SHEEN_MOST).round() as u8
+    }
+}
+
+/// A container's corner radius for the shape inside it, by the rule Apple's
+/// design language calls concentric: the inner shape's radius plus the
+/// padding between the two (the smaller where the two sides differ), and
+/// never past the half circle of something `thick` thick.
+pub fn around(inner: f32, pad_a: f32, pad_b: f32, thick: f32) -> f32 {
+    (inner + pad_a.min(pad_b).max(0.0)).min(thick / 2.0)
+}
+
+/// The light across a piece or popup `r` with corners `radius` (DIP): drawn
+/// first, under what is on it.
+pub fn sheen(p: &mut Painter, r: RectF, radius: f32, g: Glass) {
+    if g.light() > 0 {
+        p.sheen(r, radius, WHITE, g.light());
+    }
+}
+
+/// The line round a piece or popup `r` with corners `radius` (DIP), one
+/// physical pixel (`hair`) wide.
+pub fn outline(p: &mut Painter, r: RectF, radius: f32, hair: f32, g: Glass) {
+    if g.line().3 > 0 {
+        p.round_rect_stroke(r, radius, hair, g.line());
+    }
+}
+
+/// A popup's theme: the dock's, a shade lighter, as see-through as before.
+pub fn raised(t: &Theme) -> Theme {
+    let up = |c: u8| c.saturating_add(LIFT);
+    Theme { tint: Rgba(up(t.tint.0), up(t.tint.1), up(t.tint.2), t.tint.3), ..t.clone() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn with_nothing_set_a_piece_is_drawn_as_the_original() {
+        assert_eq!(Glass::NONE.lit(), Rgba(0xFF, 0xFF, 0xFF, 0x1A));
+        assert_eq!((Glass::NONE.line().3, Glass::NONE.light()), (0, 0));
+    }
+
+    #[test]
+    fn the_settings_are_percent_and_stay_within_bounds() {
+        let cfg = |rim, sheen| TaskbarCfg { rim, sheen, ..TaskbarCfg::default() };
+        assert_eq!(Glass::of(&cfg(50.0, 25.0)), Glass { rim: 0.5, sheen: 0.25 });
+        assert_eq!(Glass::of(&cfg(-20.0, 400.0)), Glass { rim: 0.0, sheen: 1.0 });
+        let full = Glass { rim: 1.0, sheen: 1.0 };
+        assert_eq!((full.lit().3, full.line().3, full.light()), (150, 96, 64));
+    }
+
+    #[test]
+    fn a_stronger_rim_is_brighter_all_round_and_most_along_the_lit_side() {
+        let (faint, strong) = (Glass { rim: 0.2, sheen: 0.0 }, Glass { rim: 0.8, sheen: 0.0 });
+        assert!(strong.line().3 > faint.line().3 && strong.lit().3 > faint.lit().3);
+        assert!(strong.lit().3 > strong.line().3 && faint.lit().3 > faint.line().3);
+    }
+
+    #[test]
+    fn a_container_is_rounded_around_what_is_inside_it() {
+        // The dock round its icons' highlight, a popup round its rows'.
+        assert_eq!(around(8.0, 15.0, 10.0, 58.0), 18.0);
+        assert_eq!(around(12.0, 8.0, 8.0, 400.0), 20.0);
+        // Never more than a pill.
+        assert_eq!(around(8.0, 30.0, 30.0, 40.0), 20.0);
+        assert_eq!(around(8.0, -3.0, 4.0, 40.0), 8.0);
+    }
+
+    #[test]
+    fn a_popup_is_a_shade_lighter_and_as_see_through() {
+        let dock = Theme::default();
+        let popup = raised(&dock);
+        assert!(popup.tint.0 > dock.tint.0 && popup.tint.1 > dock.tint.1 && popup.tint.2 > dock.tint.2);
+        assert_eq!((popup.tint.3, popup.text, popup.accent), (dock.tint.3, dock.text, dock.accent));
+        // White stays white.
+        let white = Theme { tint: Rgba(0xFF, 0xFF, 0xFF, 0x80), ..Theme::default() };
+        assert_eq!(raised(&white).tint, white.tint);
+    }
+}

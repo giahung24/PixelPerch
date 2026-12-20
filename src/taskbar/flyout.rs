@@ -30,7 +30,7 @@ use crate::ui::painter::{Painter, TextCache, draw_on};
 pub const CLASS: PCWSTR = w!("PixelPerchFlyout");
 
 /// Corner radius and the gap from the dock (DIP).
-const RADIUS: f32 = 12.0;
+const RADIUS: f32 = 20.0;
 const GAP: f32 = 8.0;
 /// A second click on the button that opened it, this soon after it
 /// closed, means "close", not "open again" (ms).
@@ -50,7 +50,10 @@ pub const MENU_ROW_H: f32 = 32.0;
 pub const MENU_HEADER_H: f32 = 26.0;
 pub const MENU_SEP_H: f32 = 9.0;
 /// The hover highlight, as on the dock.
-const HOVER_RADIUS: f32 = 8.0;
+const HOVER_RADIUS: f32 = 12.0;
+/// The highlight is this far inside its row or cell (DIP): with `PAD`, as
+/// far from the flyout's edge as its corners need (see `glass::around`).
+const HOVER_INSET: f32 = 2.0;
 const HOVER_ALPHA: u8 = 0x24;
 
 /// What a flyout shows.
@@ -323,7 +326,8 @@ impl Flyout {
             }
             let mut visual = IslandVisual::new(dev, hwnd)?;
             visual.set_pace(super::pace());
-            visual.set_theme(theme)?;
+            // A shade lighter than the dock it opens from (see `glass`).
+            visual.set_theme(&super::glass::raised(theme))?;
             visual.resize_content(dev, w as f32, h as f32)?;
             let size = Vector2 { x: w as f32, y: h as f32 };
             visual.set_shape(size, Vector2 { x: 0.0, y: 0.0 }, RADIUS * s, None, 0.0, false)?;
@@ -342,7 +346,15 @@ impl Flyout {
 
     /// Paints the content (DIP coordinates from the flyout's corner).
     pub fn draw(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme, f: impl FnOnce(&mut Painter)) -> Result<()> {
-        draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, self.scale, f)
+        // This fork's glass round it (see `glass`): the light under the
+        // content, the line over it.
+        let all = RectF { x: 0.0, y: 0.0, w: self.size.0, h: self.size.1 };
+        let (hair, g) = (1.0 / self.scale, super::glass::now());
+        draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, self.scale, |p| {
+            super::glass::sheen(p, all, RADIUS, g);
+            f(p);
+            super::glass::outline(p, all, RADIUS, hair, g);
+        })
     }
 
     /// Shows it, springing out of its button, and takes focus so a click
@@ -368,7 +380,7 @@ impl Flyout {
     /// Lights up `r` (DIP), or fades the light out.
     pub fn show_hover(&mut self, r: Option<RectF>, theme: &Theme) {
         let s = self.scale;
-        let px = r.map(|r| RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
+        let px = r.map(|r| r.inset(HOVER_INSET)).map(|r| RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
         let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
         // Like Windows' menus, the row lights up under the pointer at once.
         if let Err(e) = self.visual.set_highlight_now(px, HOVER_RADIUS * s, c) {
@@ -458,6 +470,12 @@ mod tests {
         let headerless = [(2, false, false)];
         assert_eq!(fit_jump_sections(&headerless, 3, 181.0), vec![2], "headerless height skips header row");
         assert_eq!(fit_jump_sections(&headerless, 3, 180.0), vec![1]);
+    }
+
+    #[test]
+    fn a_flyouts_corners_go_round_its_highlight() {
+        let pad = PAD + HOVER_INSET;
+        assert_eq!(RADIUS, super::super::glass::around(HOVER_RADIUS, pad, pad, 1000.0));
     }
 
     #[test]

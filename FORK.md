@@ -27,6 +27,8 @@ this file says what the fork changes and what is decided. Keep it true.
 | The notch | off unless `[island] enabled = true` | `config/mod.rs`, `App::new`, `reload_config` |
 | Looking for updates | off unless `[general] updates = true`: the releases it finds are the original's | `config/mod.rs` |
 | The dock | in pieces unless `[taskbar] pieces = false` | `taskbar/pieces.rs`, and where `Piece` is asked for in `bar.rs`, `mod.rs`, `tuck.rs`, `traybar.rs` |
+| The glass | a line round each piece and popup, a light across it, popups a shade lighter: `[taskbar] rim` and `sheen` | `taskbar/glass.rs`, `paint` in `bar.rs`, `Flyout::draw` |
+| Corners | by the concentric rule, see below | `glass::around`, `dock_radius` in `bar.rs`, the constants in `flyout.rs` and `peek.rs` |
 | Building | GitHub Actions | `.github/workflows/build.yml` |
 
 With the notch off, its tabs can't be opened. "Show notch" on the dock's or
@@ -127,14 +129,54 @@ nothing that reads the screen. No polling, panels made once and shown or
 hidden, and Windows' own panels for the hidden tray icons, quick settings and
 notifications.
 
+## Corners and glass
+
+**Corners** follow the rule Apple's design language calls concentric (WWDC25,
+"Get to know the new design system"): a container's radius is the radius of
+what is inside it plus the padding between the two; a pill's is half its
+height. The reference design fits it. `glass::around` works it out.
+
+| What | Radius (DIP) | From |
+|---|---|---|
+| The status piece, and the left one to come | half its height | a pill |
+| The floating dock | 18 at the default size | the icons' highlight (8) + its 10 from the dock's end |
+| Flyouts: menus, the hidden icons | 20 | the row highlight (12) + 8 from the edge |
+| Window previews | 20 | a card (14) + 6 |
+| The flat bar under a maximised window | 0 | it lies on the screen's edge |
+
+A hanging dock (`shape = "notch"`) keeps the original's 14.
+
+**Glass.** Windows blurs what is behind each window and the theme's tint goes
+over it; that is the original's, and over a dark window it gave no edge at
+all. This fork adds, for floating pieces and flyouts:
+
+- a line one pixel wide all round, and a brighter rim along the lit side:
+  `[taskbar] rim`, 0 to 100, 45 by default;
+- a faint light from above fading down: `[taskbar] sheen`, 0 to 100, 25 by
+  default (only on a dock along the bottom);
+- flyouts a shade lighter than the dock (`glass::raised`).
+
+With `rim = 0` and `sheen = 0` a piece is drawn as the original draws it.
+Both are read again whenever the config is saved, and so is a theme, so the
+look can be tried without a build. How see-through and how light the glass
+is belongs to the theme:
+
+```toml
+theme = "smoke"
+
+[themes.smoke]
+tint = "#2A2E3373"   # the glass's colour; the last two digits are how solid
+```
+
 ## Look and feel, for a later pass
 
 Noted while trying builds; none of it is done.
 
-- **The hidden icons' flyout** (and the dock's other popups with it): over a
-  dark window its glass can't be told from what is behind it; its corners
-  are much squarer than the pill's under it. It should look like one of the
-  pieces: same roundness, an edge or tint that sets it off.
+- **Tips and window previews** have the new corners but not the line, the
+  light or the lighter shade yet.
+- **No shadow** under the pieces: a window can't draw outside itself, so it
+  needs larger windows.
+- **Corners are arcs**, not Apple's continuous curve.
 - **Going flat and back** has no motion: the status piece is gone or there
   at once while the dock springs.
 - **The clock** is the original's two lines. The design has one: the time,

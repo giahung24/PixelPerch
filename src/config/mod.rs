@@ -701,6 +701,12 @@ pub struct TaskbarCfg {
     /// edge, while the dock is fitted (this fork, see FORK.md). Off: one
     /// dock with everything on it, as in the original.
     pub pieces: bool,
+    /// The light line round each piece and popup, in percent (this fork).
+    /// 0: only the original's faint rim along the lit side.
+    pub rim: f32,
+    /// The faint light across each piece and popup from above, in percent
+    /// (this fork). 0: none, as in the original.
+    pub sheen: f32,
     /// The time and date on the dock too (the notch shows them when idle).
     pub clock: bool,
     /// The mouse wheel over the dock turns the volume.
@@ -754,6 +760,8 @@ impl Default for TaskbarCfg {
             start: true,
             width: BarWidth::Fit,
             pieces: true,
+            rim: 45.0,
+            sheen: 25.0,
             clock: false,
             wheel_volume: false,
             height: 48.0,
