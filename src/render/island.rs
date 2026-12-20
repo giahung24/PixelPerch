@@ -98,6 +98,12 @@ const POP_OUT_MS: i64 = 120;
 const AT_ONCE: TimeSpan = TimeSpan { duration: 10_000 };
 /// A sliding dock's fade.
 const SLIDE_FADE_MS: i64 = 200;
+/// Content that goes along with a shape changing under it (`glide_content`):
+/// how long it takes (ms), and how much of its way is left at which part
+/// of that time. Quick at first and gentle at the end, about as the spring
+/// takes the shape.
+const GLIDE_MS: i64 = 160;
+const GLIDE: [(f32, f32); 4] = [(0.0, 1.0), (0.3, 0.4), (0.65, 0.08), (1.0, 0.0)];
 
 /// Puts a property somewhere at once. Setting it plainly is ignored while a
 /// spring still moves it, even after `StopAnimation`: it stays wherever the
@@ -512,6 +518,24 @@ impl IslandVisual {
             self.root.StartAnimation(&HSTRING::from("Scale"), &spring3(c, self.pace, small)?)?;
             self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, 0.0, POP_OUT_MS)?)
         }
+    }
+
+    /// The content starts `from` px away from its place and goes there
+    /// while the shape springs to its own: what is on a dock that changes
+    /// shape moves with it (this fork). Not for content drawn from the
+    /// island's corner, which follows the island anyway.
+    pub fn glide_content(&self, from: Vector2) -> Result<()> {
+        if self.content_from_island || (from.x == 0.0 && from.y == 0.0) {
+            return Ok(());
+        }
+        // Only the animation moves it: where it rests is never changed, so
+        // it can't be left beside its place.
+        let a = self.dev_compositor.CreateVector3KeyFrameAnimation()?;
+        for (when, left) in GLIDE {
+            a.InsertKeyFrame(when, Vector3 { x: from.x * left, y: from.y * left, z: 0.0 })?;
+        }
+        a.SetDuration(TimeSpan { duration: ((GLIDE_MS as f32 * self.pace) as i64).max(1) * 10_000 })?;
+        self.anchor.StartAnimation(&HSTRING::from("at"), &a)
     }
 
     /// Sets the content layer's opacity at once (stops any running fade).

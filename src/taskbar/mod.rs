@@ -405,6 +405,7 @@ fn sync_slot(slot: &mut Option<Host>, cfg: &Config, dev: &RenderDevice, tx: &Eve
         shadow::set(&h.cfg);
         for b in &mut h.bars {
             b.set_pace(h.cfg.speed.pace());
+            b.set_roomy(pieces::one_window(&h.cfg));
             b.set_status_order(&h.cfg.status_order);
         }
         if pins_changed {
@@ -646,7 +647,7 @@ impl Host {
     fn place_tray(&self) {
         let primary = self.bars.iter().find(|b| b.monitor.primary).or(self.bars.first());
         if let (Some(t), Some(b)) = (&self.tray, primary) {
-            t.set_frame(b.rect);
+            t.set_frame(b.frame());
         }
     }
 
@@ -1096,8 +1097,9 @@ impl Host {
     /// grow or shrink.
     fn move_lens(&mut self, i: usize, at: Option<i32>) {
         let b = &mut self.bars[i];
-        // Nothing grows on the status piece.
-        if b.hiding.place() != Place::Out || b.piece == Piece::Status {
+        // Nothing grows on the status piece, nor on a dock that is going
+        // from one shape to the other.
+        if b.hiding.place() != Place::Out || b.piece == Piece::Status || b.busy() {
             return;
         }
         let next = match at {

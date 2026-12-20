@@ -173,9 +173,8 @@ impl Host {
                 continue;
             }
             if self.bars[i].full != full {
-                self.bars[i].full = full;
                 // Flat on the edge it keeps a thinner strip (#37).
-                if let Err(e) = self.bars[i].place(&self.dev) {
+                if let Err(e) = self.bars[i].set_full(&self.dev, full) {
                     crate::log::debug(&format!("taskbar: re-placing a dock failed: {e}"));
                 }
                 reshaped = true;
@@ -206,11 +205,11 @@ impl Host {
     fn in_use(&self, i: usize) -> bool {
         let b = &self.bars[i];
         let out = b.hiding.place() == Place::Out;
-        (out && pointer_in(b.rect))
+        (out && pointer_in(b.frame()))
             || (out && pointer_in(b.keep_open_strip()))
             || self.flyout.as_ref().is_some_and(|f| f.bar == i)
             || self.peek.as_ref().is_some_and(|p| p.bar == i)
-            || (out && menu_against(b.rect, b.monitor.rect))
+            || (out && menu_against(b.frame(), b.monitor.rect))
     }
 
     /// Whether any piece of the dock on `i`'s screen is in use.

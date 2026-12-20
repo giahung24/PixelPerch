@@ -11,6 +11,7 @@
 //! (`finish_shrink`).
 
 use std::sync::Once;
+use std::time::{Duration, Instant};
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -302,6 +303,13 @@ pub struct Bar {
     shrinking: bool,
     /// Where the window takes the pointer, when not all of it (see `clip`).
     clipped: Option<RectI>,
+    /// Its window is the one with room for both shapes (see `room`).
+    roomy: bool,
+    /// It has just gone flat or come back to floating; the next draw
+    /// springs the glass there (`reshape_to`).
+    reshaped: bool,
+    /// Until when nothing grows under the pointer (`RESHAPE_BUSY_MS`).
+    busy_until: Option<Instant>,
     /// Whether it makes way for windows (see `hide`).
     pub hiding: Hiding,
     /// Sliding into its edge; the window becomes a strip when it ends.
@@ -413,6 +421,16 @@ fn rest_swell() -> f32 {
 /// How much more the dock grows under the pointer (DIP), fully in.
 const BUMP: f32 = 4.0;
 
+/// A roomy window is this much thicker than both shapes need (DIP): sizes
+/// are rounded to whole pixels part by part, and the dock is never a pixel
+/// outside it (see `Bar::room`).
+const ROOM_SPARE: f32 = 2.0;
+
+/// Going from one shape to the other, nothing grows under the pointer for
+/// this long (ms): the glass is on its way, and growing would put it in
+/// its new place at once.
+const RESHAPE_BUSY_MS: u64 = 350;
+
 /// The dock's bump for `lens`, in step with its effect.
 fn bump(lens: &Lens) -> f32 {
     BUMP * lens.swell() / Lens::full(0.0).swell()
@@ -503,6 +521,9 @@ impl Bar {
             rest: None,
             shrinking: false,
             clipped: None,
+            roomy: pieces::one_window(cfg) && !notch && !status,
+            reshaped: false,
+            busy_until: None,
             hiding: Hiding::default(),
             tucking: false,
             edge_touched: false,
@@ -531,8 +552,9 @@ impl Bar {
     pub fn place(&mut self, dev: &RenderDevice) -> Result<()> {
         let s = self.monitor.scale;
         self.area = geometry::reserve_rect(self.monitor.rect, s, self.thick + rest_swell(), self.edge_gap(), self.side);
-        // One surface big enough for any size the dock can take.
-        let more = (Lens::full(0.0).swell() * s).ceil();
+        // One surface big enough for any size the dock can take, and for
+        // the window that has room for both its shapes (`room`).
+        let more = (Lens::full(0.0).swell().max(BUMP + self.gap + ROOM_SPARE) * s).ceil();
         let (mw, mh) = if self.side.is_vertical() { (more, 0.0) } else { (0.0, more) };
         self.visual.resize_content(dev, self.area.width() as f32 + mw, self.area.height() as f32 + mh)?;
         if let Some(sh) = &mut self.shadow {
@@ -545,11 +567,68 @@ impl Bar {
         }
         if self.dock.is_some() {
             self.lens = Lens::default();
-            let dock = self.dock_for(self.parts.len, rest_swell());
-            self.rest = Some(dock);
-            self.jump_to(dock)?;
+            // Going from one shape to the other, the glass stays where it
+            // is: the next draw springs it there (`reshape_to`).
+            if !self.reshaped {
+                let dock = self.dock_for(self.parts.len, rest_swell());
+                self.rest = Some(dock);
+                self.jump_to(dock)?;
+            }
         }
         Ok(())
+    }
+
+    /// Goes flat along the whole edge, or back to floating in the middle
+    /// of it. Draw it afterwards: in the window with room for both shapes
+    /// the glass then springs from one to the other; in any other it is
+    /// there at once, as in the original.
+    pub fn set_full(&mut self, dev: &RenderDevice, full: bool) -> Result<()> {
+        self.full = full;
+        self.reshaped = self.roomy_now() && self.dock.is_some() && self.scene.is_some() && !self.hidden();
+        self.place(dev)
+    }
+
+    /// Whether it keeps one window for both shapes (`pieces::one_window`).
+    /// A hanging dock and the status piece don't: they have one shape.
+    pub fn set_roomy(&mut self, wanted: bool) {
+        let roomy = wanted && self.hang.is_none() && self.piece != Piece::Status;
+        if roomy == self.roomy {
+            return;
+        }
+        self.roomy = roomy;
+        if let Some(d) = self.dock
+            && let Err(e) = self.jump_to(d)
+        {
+            log::debug(&format!("taskbar: moving a dock's window failed: {e}"));
+        }
+    }
+
+    /// Whether the window is the roomy one now: while the dock is out.
+    fn roomy_now(&self) -> bool {
+        self.roomy && self.hiding.place() == Place::Out
+    }
+
+    /// The window of a dock that changes between its two shapes (this
+    /// fork): the strip along the whole edge, as thick as the floating dock
+    /// at its thickest and its gap. Both shapes are inside it, so going
+    /// from one to the other moves no window. A window moved and glass put
+    /// elsewhere in it reach the screen a frame apart (see `settles_in`),
+    /// and the dock would be seen to jump half across the screen. The
+    /// pointer is let onto the dock's own part of the window only (`clip`).
+    fn room(&self) -> RectI {
+        geometry::bar_rect(self.monitor.rect, self.monitor.scale, self.thick + rest_swell() + BUMP + self.gap + ROOM_SPARE, self.side)
+    }
+
+    /// Where the window is to everything outside. A roomy window takes the
+    /// pointer on a part of itself only, and that part stands for it.
+    pub fn frame(&self) -> RectI {
+        if self.roomy_now() { self.clipped.or(self.dock).unwrap_or(self.rect) } else { self.rect }
+    }
+
+    /// Going from one shape to the other; nothing grows under the pointer
+    /// meanwhile.
+    pub fn busy(&self) -> bool {
+        self.busy_until.is_some_and(|t| Instant::now() < t)
     }
 
     /// Where a dock with contents `len` long goes, swollen by `swell` (DIP).
@@ -584,7 +663,15 @@ impl Bar {
             return Ok(());
         }
         self.merged = merged;
-        self.show_or_hide()
+        self.show_or_hide()?;
+        // Coming out of its dock it grows from its middle, as a popup does.
+        if !self.hidden()
+            && let Some(d) = self.dock
+        {
+            let at = offset_in(d, self.rect);
+            self.visual.pop(Vector2 { x: at.x + d.width() as f32 / 2.0, y: at.y + d.height() as f32 / 2.0 }, true)?;
+        }
+        Ok(())
     }
 
     /// A status piece with nothing on it doesn't show.
@@ -694,10 +781,19 @@ impl Bar {
     fn set_window(&mut self, r: RectI) -> Result<()> {
         let place = self.hiding.place();
         let r = if place == Place::Tucked { hide::strip_rect(r, self.monitor.rect, STRIP_PX, self.side) } else { r };
-        self.rect = r;
+        // A roomy window stays on its strip, and the pointer is let onto
+        // `r` as if the window were there.
+        let roomy = self.roomy_now();
+        let w = if roomy { self.room() } else { r };
+        if roomy && w != self.rect {
+            // The region is counted from the window's corner: whatever it
+            // was, it is set again.
+            self.clipped = Some(RectI::default());
+        }
+        self.rect = w;
         let show = if place == Place::Gone || self.hidden() { SWP_HIDEWINDOW } else { SWP_SHOWWINDOW };
-        unsafe { SetWindowPos(self.hwnd, Some(HWND_TOPMOST), r.left, r.top, r.width(), r.height(), SWP_NOACTIVATE | show)? };
-        self.clip(None);
+        unsafe { SetWindowPos(self.hwnd, Some(HWND_TOPMOST), w.left, w.top, w.width(), w.height(), SWP_NOACTIVATE | show)? };
+        self.clip(roomy.then_some(r));
         Ok(())
     }
 
@@ -801,15 +897,22 @@ impl Bar {
         self.shrinking = false;
         self.set_window(dock)?;
         let (r, sh) = (self.radius_px(), self.shoulder_px());
-        self.visual.set_shape(size_of_rect(dock), ZERO, r, self.hang, sh, false)?;
+        let at = if self.roomy_now() { offset_in(dock, self.rect) } else { ZERO };
+        self.visual.set_shape(size_of_rect(dock), at, r, self.hang, sh, false)?;
         self.cast(false);
         Ok(())
     }
 
     /// Springs the dock to `dock` (see the module notes).
     fn spring_to(&mut self, dock: RectI) -> Result<()> {
+        self.spring(dock, false)
+    }
+
+    /// As `spring_to`. `reshaped`: its corners have changed, whether or
+    /// not its place has.
+    fn spring(&mut self, dock: RectI, reshaped: bool) -> Result<()> {
         let Some(old) = self.dock else { return self.jump_to(dock) };
-        if old == dock {
+        if old == dock && !reshaped {
             return Ok(());
         }
         self.dock = Some(dock);
@@ -817,17 +920,46 @@ impl Bar {
         if contains(self.rect, dock) {
             self.shrinking = true;
             // Growing back inside a window kept larger: all of it again.
-            self.clip(None);
+            // A roomy window is far larger than that: only where the glass
+            // is and where it is going.
+            let way = self.roomy_now().then(|| old.union(&dock));
+            self.clip(way);
             self.visual.set_shape(size_of_rect(dock), offset_in(dock, self.rect), r, hang, sh, true)?;
             self.cast(true);
             return Ok(());
         }
         // Growing: the glass starts where it was, inside the new window.
         self.shrinking = false;
-        self.visual.set_shape(size_of_rect(old), offset_in(old, dock), r, hang, sh, false)?;
+        let window = if self.roomy_now() { self.room() } else { dock };
+        self.visual.set_shape(size_of_rect(old), offset_in(old, window), r, hang, sh, false)?;
         self.set_window(dock)?;
-        self.visual.set_shape(size_of_rect(dock), ZERO, r, hang, sh, true)?;
+        self.visual.set_shape(size_of_rect(dock), offset_in(dock, window), r, hang, sh, true)?;
         self.cast(true);
+        Ok(())
+    }
+
+    /// The dock has gone from one of its shapes to the other, floating and
+    /// flat: the glass springs there in the window that has room for both,
+    /// and what is on it, already drawn where it now belongs, goes along
+    /// from where it was.
+    fn reshape_to(&mut self, dock: RectI) -> Result<()> {
+        let old = self.dock;
+        self.busy_until = Some(Instant::now() + Duration::from_millis(RESHAPE_BUSY_MS));
+        self.spring(dock, true)?;
+        if let Some(old) = old
+            && contains(self.rect, old)
+            && contains(self.rect, dock)
+        {
+            // Across the dock only, by its middle line: along it the apps
+            // are in the middle in both shapes.
+            let by = |a: i32, b: i32, c: i32, d: i32| ((a + b) - (c + d)) as f32 / 2.0;
+            let from = if self.side.is_vertical() {
+                Vector2 { x: by(old.left, old.right, dock.left, dock.right), y: 0.0 }
+            } else {
+                Vector2 { x: 0.0, y: by(old.top, old.bottom, dock.top, dock.bottom) }
+            };
+            self.visual.glide_content(from)?;
+        }
         Ok(())
     }
 
@@ -909,7 +1041,13 @@ impl Bar {
         let rest = self.dock_for(parts.len, rest_swell());
         self.rest = Some(rest);
         let swollen = !self.lens.at_rest() || self.dock.is_some_and(|d| across(d, vertical) != across(rest, vertical));
-        let res = if swollen { self.swell_to(dock, parts.len) } else { self.spring_to(dock) };
+        let res = if std::mem::take(&mut self.reshaped) {
+            self.reshape_to(dock)
+        } else if swollen {
+            self.swell_to(dock, parts.len)
+        } else {
+            self.spring_to(dock)
+        };
         if let Err(e) = res {
             log::debug(&format!("taskbar resize failed: {e}"));
         }
@@ -931,13 +1069,18 @@ impl Bar {
         let window = self.dock_for(len, rest_swell() + BUMP);
         self.dock = Some(dock);
         self.shrinking = false;
-        if self.rect != window {
+        let roomy = self.roomy_now();
+        if roomy && self.rect == self.room() {
+            // The window stays: the pointer has the dock at its thickest.
+            self.clip(Some(window));
+        } else if roomy || self.rect != window {
             self.set_window(window)?;
         } else {
             self.clip(None);
         }
+        let within = if roomy { self.rect } else { window };
         let (r, sh) = (self.radius_px(), self.shoulder_px());
-        self.visual.set_shape(size_of_rect(dock), offset_in(dock, window), r, self.hang, sh, false)?;
+        self.visual.set_shape(size_of_rect(dock), offset_in(dock, within), r, self.hang, sh, false)?;
         self.cast(false);
         Ok(())
     }
@@ -968,12 +1111,22 @@ impl Bar {
         self.hovered = part;
         let s = self.monitor.scale;
         let vertical = self.side.is_vertical();
-        // It glides straight to the size its icon is growing to.
-        let full = self.lens.on.then(|| self.thick + rest_swell() + BUMP);
+        // It glides straight to the size its icon is growing to: across
+        // the dock at its thickest, which starts at the window's corner,
+        // or wherever a roomy window has it.
+        let full = self.lens.on.then(|| {
+            let at = if self.roomy_now() {
+                let at = offset_in(self.dock_for(self.parts.len, rest_swell() + BUMP), self.rect);
+                if vertical { at.x / s } else { at.y / s }
+            } else {
+                0.0
+            };
+            (at, self.thick + rest_swell() + BUMP)
+        });
         let cell = part.and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
             let cell = match full {
-                Some(t) if vertical => RectF { x: 0.0, w: t, ..*r },
-                Some(t) => RectF { y: 0.0, h: t, ..*r },
+                Some((at, t)) if vertical => RectF { x: at, w: t, ..*r },
+                Some((at, t)) => RectF { y: at, h: t, ..*r },
                 None => *r,
             };
             let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Task(_));

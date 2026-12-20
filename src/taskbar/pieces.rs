@@ -9,7 +9,7 @@ use super::Host;
 use super::bar::BarScene;
 use super::flyout::{OVERFLOW_CELL, OVERFLOW_COLS, PAD};
 use super::geometry::{self, Side};
-use crate::config::BarWidth;
+use crate::config::{BarWidth, TaskbarCfg};
 use crate::layout::{RectF, RectI};
 use crate::log;
 
@@ -68,6 +68,14 @@ pub fn end_rect(area: RectI, scale: f32, thick_dip: f32, gap_dip: f32, len_dip: 
 /// windows in both shapes: going flat then resizes none of them.
 pub fn fixed_strip(width: BarWidth) -> bool {
     width == BarWidth::Maximized
+}
+
+/// Whether a dock keeps one window with room for both its shapes, so that
+/// going from one to the other moves no window (see `Bar::room`): a dock
+/// that changes between them and never goes away. One that hides moves its
+/// window as the original does.
+pub fn one_window(cfg: &TaskbarCfg) -> bool {
+    fixed_strip(cfg.width) && cfg.keeps_room()
 }
 
 /// The "^" flyout where `geometry::flyout_rect` puts it, but along a top or
@@ -311,6 +319,11 @@ mod tests {
     fn only_a_dock_that_goes_flat_under_windows_keeps_the_flat_strip() {
         assert!(fixed_strip(BarWidth::Maximized));
         assert!(!fixed_strip(BarWidth::Fit) && !fixed_strip(BarWidth::Full));
+        // One window for both shapes: only for a dock that never goes away.
+        let cfg = |width, autohide, under| TaskbarCfg { width, autohide, under, ..TaskbarCfg::default() };
+        assert!(one_window(&cfg(BarWidth::Maximized, false, false)));
+        assert!(!one_window(&cfg(BarWidth::Maximized, true, false)) && !one_window(&cfg(BarWidth::Maximized, false, true)));
+        assert!(!one_window(&cfg(BarWidth::Fit, false, false)) && !one_window(&cfg(BarWidth::Full, false, false)));
     }
 
     #[test]
