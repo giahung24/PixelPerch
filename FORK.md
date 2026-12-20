@@ -151,15 +151,17 @@ over it; that is the original's, and over a dark window it gave no edge at
 all. This fork adds, for floating pieces and flyouts:
 
 - a line one pixel wide all round, and a brighter rim along the lit side:
-  `[taskbar] rim`, 0 to 100, 45 by default;
-- a faint light from above fading down: `[taskbar] sheen`, 0 to 100, 25 by
+  `[taskbar] rim`, 0 to 100, 42 by default;
+- a faint light from above fading down: `[taskbar] sheen`, 0 to 100, 42 by
   default (only on a dock along the bottom);
 - flyouts a shade lighter than the dock (`glass::raised`).
 
 With `rim = 0` and `sheen = 0` a piece is drawn as the original draws it.
 Both are read again whenever the config is saved, and so is a theme, so the
 look can be tried without a build. How see-through and how light the glass
-is belongs to the theme:
+is belongs to the theme. The built-in "glass" theme, the default, is this
+fork's: tint `#2A2E3324`, far clearer than the original's `#1C1C1E80`. To
+try another:
 
 ```toml
 theme = "smoke"
@@ -167,6 +169,10 @@ theme = "smoke"
 [themes.smoke]
 tint = "#2A2E3373"   # the glass's colour; the last two digits are how solid
 ```
+
+The lines are drawn one pixel inside the glass's edge (`glass::line_inset`):
+on the edge itself the compositor's clip takes part of each pixel along a
+curve, and the line came out broken.
 
 ## Look and feel, for a later pass
 

@@ -327,7 +327,9 @@ fn builtin_themes() -> [(&'static str, Theme); 11] {
     let glass = |(r, g, b), accent| Theme { tint: Rgba(r, g, b, 0xB8), accent, ..Theme::default() };
     [
         (WALLPAPER_THEME, wallpaper_theme()),
-        ("glass", Theme::default()),
+        // This fork's glass: much clearer than the original's, with the
+        // line and the light of `taskbar/glass.rs` to give it its edge.
+        ("glass", Theme { tint: Rgba(0x2A, 0x2E, 0x33, 0x24), ..Theme::default() }),
         // Glass in greys only: no colour at all.
         ("mono", Theme { tint: Rgba(0x1C, 0x1C, 0x1E, 0xB8), accent: Rgba(0xE5, 0xE5, 0xEA, 0xFF), ..Theme::default() }),
         ("black", solid(Rgba(0x00, 0x00, 0x00, 0xFF))),
@@ -760,8 +762,8 @@ impl Default for TaskbarCfg {
             start: true,
             width: BarWidth::Fit,
             pieces: true,
-            rim: 45.0,
-            sheen: 25.0,
+            rim: 42.0,
+            sheen: 42.0,
             clock: false,
             wheel_volume: false,
             height: 48.0,

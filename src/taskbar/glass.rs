@@ -87,11 +87,20 @@ pub fn sheen(p: &mut Painter, r: RectF, radius: f32, g: Glass) {
     }
 }
 
+/// How far inside the glass's edge its lines are drawn (DIP), `hair` being
+/// one physical pixel: one pixel in. Along a curve the compositor's clip
+/// takes a part of every pixel on the edge itself, and a line drawn there
+/// came out broken.
+pub fn line_inset(hair: f32) -> f32 {
+    hair
+}
+
 /// The line round a piece or popup `r` with corners `radius` (DIP), one
-/// physical pixel (`hair`) wide.
+/// physical pixel (`hair`) wide, `line_inset` inside the glass's edge.
 pub fn outline(p: &mut Painter, r: RectF, radius: f32, hair: f32, g: Glass) {
     if g.line().3 > 0 {
-        p.round_rect_stroke(r, radius, hair, g.line());
+        let inset = line_inset(hair);
+        p.round_rect_stroke(r.inset(inset), (radius - inset).max(0.0), hair, g.line());
     }
 }
 

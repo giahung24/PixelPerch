@@ -1083,7 +1083,10 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         }
         glass::outline(p, body, look.radius, hair, look.glass);
     }
-    p.fading_stroke(&rim_path(body, look.radius, hair / 2.0, side), hair, look.glass.lit(), lit, dark);
+    // On a floating piece the lit rim lies on the line all round, clear of
+    // the glass's clipped edge; elsewhere where the original has it.
+    let edge = if look.outline { glass::line_inset(hair) } else { 0.0 };
+    p.fading_stroke(&rim_path(body, look.radius, edge + hair / 2.0, side), hair, look.glass.lit(), lit, dark);
     if has_room(parts.start) {
         windows_logo(p, parts.start, logo_colours(scene.start_logo, scene.accent), look.zoom(parts.start));
     }
