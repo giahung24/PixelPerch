@@ -215,6 +215,10 @@ theme = "smoke"
 tint = "#2A2E3373"   # the glass's colour; the last two digits are how solid
 ```
 
+A popup's tint is never thinner than 65% (`glass::POPUP_LEAST`), however
+see-through the dock is set: under 30% the popups' words were lost over a
+white window. The dock's own pieces keep what is set.
+
 Tips and window previews are popups too: the same line, light and lighter
 shade (a tip keeps its own small corners).
 

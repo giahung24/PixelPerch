@@ -22,6 +22,11 @@ const OUTLINE_MOST: f32 = 96.0;
 const SHEEN_MOST: f32 = 64.0;
 /// How much lighter a popup's tint is than the dock's (each of R, G, B).
 const LIFT: u8 = 18;
+/// A popup's tint is never thinner than this (65%), however see-through
+/// the dock is set: a popup is read, and over a white window words on thin
+/// glass are lost. White on the default tint this dense, over white, is
+/// still some 4 to 1.
+const POPUP_LEAST: u8 = 0xA6;
 
 const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
 
@@ -112,10 +117,11 @@ pub fn outline(p: &mut Painter, r: RectF, radius: f32, hair: f32, g: Glass) {
     }
 }
 
-/// A popup's theme: the dock's, a shade lighter, as see-through as before.
+/// A popup's theme: the dock's, a shade lighter, and as see-through as the
+/// dock unless that is too thin to read on (`POPUP_LEAST`).
 pub fn raised(t: &Theme) -> Theme {
     let up = |c: u8| c.saturating_add(LIFT);
-    Theme { tint: Rgba(up(t.tint.0), up(t.tint.1), up(t.tint.2), t.tint.3), ..t.clone() }
+    Theme { tint: Rgba(up(t.tint.0), up(t.tint.1), up(t.tint.2), t.tint.3.max(POPUP_LEAST)), ..t.clone() }
 }
 
 #[cfg(test)]
@@ -163,13 +169,17 @@ mod tests {
     }
 
     #[test]
-    fn a_popup_is_a_shade_lighter_and_as_see_through() {
-        let dock = Theme::default();
-        let popup = raised(&dock);
-        assert!(popup.tint.0 > dock.tint.0 && popup.tint.1 > dock.tint.1 && popup.tint.2 > dock.tint.2);
-        assert_eq!((popup.tint.3, popup.text, popup.accent), (dock.tint.3, dock.text, dock.accent));
+    fn a_popup_is_a_shade_lighter_and_never_too_thin_to_read_on() {
+        let dense = Theme { tint: Rgba(0x1C, 0x1C, 0x1E, 0xE0), ..Theme::default() };
+        let popup = raised(&dense);
+        assert!(popup.tint.0 > dense.tint.0 && popup.tint.1 > dense.tint.1 && popup.tint.2 > dense.tint.2);
+        // As see-through as a dock that is dense enough,
+        assert_eq!((popup.tint.3, popup.text, popup.accent), (dense.tint.3, dense.text, dense.accent));
+        // and no thinner than a popup may be under a dock set to 20%.
+        let thin = Theme { tint: Rgba(0x1C, 0x1C, 0x1E, 0x33), ..Theme::default() };
+        assert_eq!(raised(&thin).tint.3, POPUP_LEAST);
         // White stays white.
-        let white = Theme { tint: Rgba(0xFF, 0xFF, 0xFF, 0x80), ..Theme::default() };
+        let white = Theme { tint: Rgba(0xFF, 0xFF, 0xFF, 0xF0), ..Theme::default() };
         assert_eq!(raised(&white).tint, white.tint);
     }
 }
