@@ -284,6 +284,7 @@ pub fn has_status(s: &BarScene) -> bool {
         || s.net_rates.is_some()
         || s.sound.is_some()
         || s.quick
+        || s.tabs
         || s.desktop
 }
 
@@ -380,6 +381,7 @@ mod tests {
             lead: Some(Lead { weather: None, track: Some(Track { line: "Song".into(), playing: true }) }),
             sound: Some(Sound::of(0.5, false)),
             quick: true,
+            tabs: true,
             tray: vec![None, None],
             chevron: Some(false),
             desktop: true,

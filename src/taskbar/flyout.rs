@@ -73,6 +73,9 @@ pub enum FlyoutKind {
     Music,
     /// The weather popup, over the left piece (this fork, see `weatherpop`).
     Weather,
+    /// The island's tabs in a popup over the status piece (this fork):
+    /// owned by the app, not the host (see `app/docktabs.rs`).
+    Tabs,
 }
 
 /// Which menu a flyout is.
@@ -334,7 +337,7 @@ impl Flyout {
             // icons open from it towards the dock's end (see `pieces`).
             let px = |d: f32| (d * s).round() as i32;
             pieces::from_start(anchor, w, h, mon.rect, gap, side, px(PAD), px(pieces::END_MARGIN))
-        } else if matches!(kind, FlyoutKind::Sound | FlyoutKind::Calendar | FlyoutKind::Quick) {
+        } else if matches!(kind, FlyoutKind::Sound | FlyoutKind::Calendar | FlyoutKind::Quick | FlyoutKind::Tabs) {
             // Over the end of the piece with the status items (`anchor`).
             pieces::over_end(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
         } else if matches!(kind, FlyoutKind::Music | FlyoutKind::Weather) {
@@ -440,6 +443,18 @@ impl Flyout {
         let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
         // Like Windows' menus, the row lights up under the pointer at once.
         if let Err(e) = self.visual.set_highlight_now(px, round * s, c) {
+            crate::log::debug(&format!("taskbar flyout hover failed: {e}"));
+        }
+    }
+
+    /// Lights up `lit` (DIP: a part and its corners) as it is, for content
+    /// that works out its own highlight (the island's tabs, `ui::hover`).
+    pub fn show_lit(&mut self, lit: Option<(RectF, f32)>, theme: &Theme) {
+        let s = self.scale;
+        let px = lit.map(|(r, _)| RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
+        let round = lit.map_or(0.0, |(_, radius)| radius * s);
+        let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
+        if let Err(e) = self.visual.set_highlight_now(px, round, c) {
             crate::log::debug(&format!("taskbar flyout hover failed: {e}"));
         }
     }

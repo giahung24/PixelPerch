@@ -767,3 +767,4 @@ Year of the Dog	개의 해
 Year of the Pig	돼지의 해
 Dock	독
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	독 자체 팝업, 아일랜드의 PixelPerch 컨트롤 또는 Windows 빠른 설정
+Clipboard and tools	클립보드 및 도구

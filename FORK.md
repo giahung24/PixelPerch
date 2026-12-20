@@ -44,6 +44,7 @@ this file says what the fork changes and what is decided. Keep it true.
 | The battery, the quick settings button | open the dock's own quick-settings popup: `[taskbar] battery = "dock"`, the fork's default beside `"island"` and `"windows"` | `taskbar/quickpop.rs`, `taskbar/quickbar.rs`, `FlyoutKind::Quick`, `BatteryOpens::Dock` |
 | The title on the left piece | opens the dock's own music popup: the picture, the player's name, a line to seek on, the buttons | `taskbar/musicpop.rs`, `taskbar/musicbar.rs`, `FlyoutKind::Music`, `LAST_MEDIA` in `taskbar/mod.rs` |
 | The weather on the left piece | opens the dock's own weather popup: now, today's low and high, the days ahead | `taskbar/weatherpop.rs`, `taskbar/weatherbar.rs`, `FlyoutKind::Weather`, `weather::days_asked` |
+| The tabs button | a button in the status piece (`status_order` item `tabs`, before the clock) opens the island's own tabs in a popup over the dock: `[taskbar] tabs`, Clipboard and Tools unless told | `app/docktabs.rs` (the app owns it), `taskbar/tabsbar.rs`, `FlyoutKind::Tabs`, `AppEvent::DockTabs`, `WM_APP_TABS` |
 | Lunar dates | the Vietnamese lunar calendar, worked out in the program; `[calendar] lunar` (on), "Lunar dates" on Settings' Calendar page | `calendar/lunar.rs` |
 | An event's time | with the time it ends ("09:30 – 10:00"), in the popup and in the Calendar tab | `calendar/when.rs` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
@@ -470,7 +471,37 @@ is done.
     the row on to five days ahead (`weather::days_after`); the first four
     stay Météo-France's. Should one of the two not answer, the other
     alone is shown. The row has as many columns as there are days.
-- **6. Clipboard and Tools** from the dock: they need the keyboard.
+- **6. Clipboard and Tools** from the dock (6a: *written, not yet built*),
+  and reminders typed in the calendar popup (6b).
+
+  **The tabs popup** (6a) shows the island's own tabs, the same objects
+  the notch shows, with the island's row of tabs at its top. A button in
+  the status piece opens it (`BarHit::Tabs`; `StatusItem::Tabs`, which
+  `status_order` can move; it is there while `[taskbar] tabs` names any).
+  - **The app owns it**, not the dock's host: it owns the tabs, and a
+    second Clipboard tab would keep a history of its own beside the
+    island's and write over it. The host only asks (`AppEvent::DockTabs`
+    with the piece, its screen and side).
+  - The window is a dock flyout (`FlyoutKind::Tabs`: glass, place over the
+    status piece, pop, the focus, closing on Esc or a click elsewhere), so
+    its messages come to `taskbar::route`. That hands this window's to
+    `app::docktabs::route` first, which sends them to the app's own window
+    as `WM_APP_TABS` (the message itself waits in a cell there). So the app
+    is never borrowed twice; while it is busy (a drag out of a card) they
+    are dropped, and a close is tried again after 100 ms.
+  - A tab in the popup is given the popup's window as `Ctx::hwnd`: a field
+    then takes the keyboard there. Opening the popup closes the open
+    island, and the island opening closes the popup: a tab is open in one
+    place at a time. It opens on the tab it showed last.
+  - Clicks, drags of sliders, a press that moves taking a card out
+    (`drag_out`), selecting text (`on_press`), the wheel, typing and keys,
+    and `tick_ms` work as on the island. Left out: dragging tabs into
+    another order, the scrollbar and the gliding wheel (a turn moves the
+    list at once), touch swipes, files dropped on it, and Esc inside a tab
+    (it closes the popup).
+  - A card clicked with `[clipboard] paste_on_click`: the popup closes, the
+    app that had the keyboard gets it back, and 80 ms later Ctrl+V goes to
+    it, if it is still in front (`App::paste_copied`).
 - **7. Settings, once all of that is done:** take out what this fork has no
   use for (the notch's pages and rows), add what its docks lack (the
   weather's place, the words of `[music] skip`, a switch for the pieces),

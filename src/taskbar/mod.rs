@@ -41,6 +41,7 @@ mod peekbar;
 pub mod pieces;
 pub mod shadow;
 mod soundbar;
+mod tabsbar;
 pub mod soundpop;
 mod quick;
 mod quickbar;
@@ -541,6 +542,10 @@ pub(super) fn paused() -> bool {
 
 /// Window procedure hook for every taskbar window.
 pub fn route(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
+    // The tabs popup is the app's, though it is a flyout (this fork).
+    if let Some(r) = crate::app::docktabs::route(hwnd, msg, wp, lp) {
+        return Some(r);
+    }
     if BUSY.get() {
         if msg == WM_TIMER && wp.0 == TIMER_CLOCK {
             QUEUE.with_borrow_mut(|q| q.push_back(Deferred::Clock));
@@ -895,6 +900,7 @@ impl Host {
             net_rates: self.live.as_ref().map(|l| l.rates),
             sound: self.sound.filter(|_| self.cfg.sound),
             quick: self.cfg.quick.shows(self.battery.is_some()),
+            tabs: !self.cfg.tabs.is_empty(),
             tasks,
             tray,
             chevron,
@@ -1440,6 +1446,8 @@ impl Host {
                     // The dock's own quick settings, music and weather.
                     Some(BarHit::Battery | BarHit::Quick) if self.cfg.battery == BatteryOpens::Dock => self.toggle_quick(i),
                     Some(BarHit::Track) => self.toggle_music(i),
+                    // The island's own tabs, in a popup the app owns.
+                    Some(BarHit::Tabs) => self.ask_tabs(i),
                     Some(BarHit::Weather) => self.toggle_weather(i),
                     Some(BarHit::Start) if self.start_was_open => winwatch::close_start(),
                     Some(BarHit::Search) if self.search_was_open => winwatch::close_search(),
@@ -1562,7 +1570,7 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
         BarHit::Prev => crate::music::session::act_live(crate::music::MusicAction::Prev),
         BarHit::Play => crate::music::session::act_live(crate::music::MusicAction::PlayPause),
         BarHit::Next => crate::music::session::act_live(crate::music::MusicAction::Next),
-        BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net | BarHit::Weather | BarHit::Track => {}
+        BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net | BarHit::Weather | BarHit::Track | BarHit::Tabs => {}
     }
 }
 

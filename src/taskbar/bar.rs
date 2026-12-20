@@ -130,6 +130,8 @@ const GLYPH_SOUND: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
 const GLYPH_SOUND_MUTED: char = '\u{E74F}';
 /// Quick settings: sliders.
 const GLYPH_QUICK: char = '\u{E9E9}';
+/// The dock's tabs (this fork): "all apps", a grid of four.
+const GLYPH_TABS: char = '\u{E71D}';
 const MUTED: Rgba = Rgba(0xFF, 0x6B, 0x6B, 0xFF);
 const GLYPH_MORE: char = '\u{E712}';
 const GLYPH_SEARCH: char = '\u{E721}';
@@ -153,6 +155,8 @@ pub enum BarHit {
     Sound,
     /// Quick settings, on a PC without a battery.
     Quick,
+    /// The dock's tabs (this fork): Clipboard, Tools.
+    Tabs,
     Battery,
     Clock,
     /// The strip that shows the desktop.
@@ -236,6 +240,8 @@ pub struct BarScene {
     pub sound: Option<Sound>,
     /// The quick settings button, in the battery's place on a PC.
     pub quick: bool,
+    /// The button for the dock's tabs (this fork).
+    pub tabs: bool,
     /// Every app, pinned ones first. Those that don't fit go under "more".
     pub tasks: Vec<TaskCell>,
     /// The tray icons kept on the dock (a missing picture leaves a gap).
@@ -263,6 +269,7 @@ impl BarScene {
             self.net_rates = None;
             self.sound = None;
             self.quick = false;
+            self.tabs = false;
             self.desktop = false;
             self.desktop_line = false;
         }
@@ -350,7 +357,7 @@ pub struct Bar {
     pub full: bool,
     /// Down a side: icons start at the top rather than being centred.
     top: bool,
-    status_order: [StatusItem; 8],
+    status_order: [StatusItem; 9],
     /// Which part of its screen's dock this is (see `pieces`).
     pub piece: Piece,
     /// A status piece gone into its dock, which runs along the whole edge.
@@ -1100,6 +1107,7 @@ impl Bar {
             net_speed: scene.net_rates.is_some(),
             sound: scene.sound.is_some(),
             quick: scene.quick,
+            tabs: scene.tabs,
             battery: scene.battery.is_some(),
             clock: scene.clock.is_some(),
             desktop: scene.desktop,
@@ -1213,7 +1221,7 @@ impl Bar {
             let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Task(_));
             let grows = app && full.is_some();
             let r = match hit {
-                BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick
+                BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick | BarHit::Tabs
                 | BarHit::Battery | BarHit::Clock | BarHit::Lang | BarHit::Net
                 | BarHit::Weather | BarHit::Track | BarHit::Prev | BarHit::Play | BarHit::Next => {
                     if pill { pill_highlight(cell, self.side) } else { tray_highlight(cell, self.side) }
@@ -1350,6 +1358,7 @@ pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
     v.extend(p.net.map(|r| (r, BarHit::Net)));
     v.extend(p.sound.map(|r| (r, BarHit::Sound)));
     v.extend(p.quick.map(|r| (r, BarHit::Quick)));
+    v.extend(p.tabs.map(|r| (r, BarHit::Tabs)));
     v.extend(p.lang.map(|r| (r, BarHit::Lang)));
     v.extend(p.battery.map(|r| (r, BarHit::Battery)));
     v.extend(p.clock.map(|r| (r, BarHit::Clock)));
@@ -1492,6 +1501,9 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     }
     if let Some(cell) = parts.quick.filter(|_| scene.quick) {
         p.icon(GLYPH_QUICK, cell, MIC_ICON, theme.text);
+    }
+    if let Some(cell) = parts.tabs.filter(|_| scene.tabs) {
+        p.icon(GLYPH_TABS, cell, MIC_ICON, theme.text);
     }
     if let (Some(cell), Some(level)) = (parts.battery, scene.battery) {
         battery(p, cell, level, theme, side.is_vertical());
@@ -1989,7 +2001,7 @@ mod tests {
             mic: Some(Mic { muted: false, in_use: false }),
             lang: Some(super::super::lang::LangLabel { lang: "ZHO".into(), region: "CN".into() }),
             battery: Some((80, true)), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
-            sound: Some(Sound::of(0.5, false)), quick: true, tray: vec![None], chevron: Some(false),
+            sound: Some(Sound::of(0.5, false)), quick: true, tabs: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true,
             tasks: vec![TaskCell { icon: None, large: None, running: true, active: false, flashing: false, badge: None }],
         };
@@ -2001,7 +2013,7 @@ mod tests {
         assert!(second.tray.is_empty() && second.chevron.is_none());
         assert!(second.mic.is_none() && second.lang.is_none() && second.battery.is_none());
         assert!(second.net.is_none() && second.net_rates.is_none() && second.sound.is_none());
-        assert!(!second.quick && !second.desktop && !second.desktop_line);
+        assert!(!second.quick && !second.tabs && !second.desktop && !second.desktop_line);
     }
 
     #[test]
@@ -2206,6 +2218,7 @@ mod tests {
                 net_rates: Some((250.0, 125.0)),
                 sound: Some(Sound::of(0.5, false)),
                 quick: false,
+                tabs: false,
                 tasks,
                 tray: Vec::new(),
                 chevron: Some(false),

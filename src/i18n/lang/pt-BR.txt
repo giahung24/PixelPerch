@@ -767,3 +767,4 @@ Year of the Dog	Ano do Cão
 Year of the Pig	Ano do Porco
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	O pop-up do próprio dock, os controles do PixelPerch na ilha ou as configurações rápidas do Windows
+Clipboard and tools	Área de transferência e ferramentas

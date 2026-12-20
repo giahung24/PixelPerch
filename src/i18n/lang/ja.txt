@@ -767,3 +767,4 @@ Year of the Dog	戌年
 Year of the Pig	亥年
 Dock	ドック
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	ドック独自のポップアップ、アイランドの PixelPerch コントロール、または Windows のクイック設定
+Clipboard and tools	クリップボードとツール

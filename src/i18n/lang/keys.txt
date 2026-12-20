@@ -79,6 +79,7 @@ Click one to show or hide it in the AI tab
 Click to add
 Clicking an item also pastes it where you were typing
 Clipboard
+Clipboard and tools
 Clipboard history
 Clipboard history, screenshots and wallpapers
 Clipboard settings

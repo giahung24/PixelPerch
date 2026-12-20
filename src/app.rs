@@ -24,8 +24,11 @@ use windows::core::{HSTRING, Result, w};
 use crate::i18n::{tr, trf};
 use crate::config::{self, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
-    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY,
+    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TABS, WM_APP_TRAY,
 };
+
+/// The island's tabs in a popup over the dock (this fork).
+pub mod docktabs;
 use crate::layout::{RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip};
 use crate::log;
 use crate::monitors::{self, MonitorInfo};
@@ -234,6 +237,8 @@ pub struct App {
     taskbar_created: u32,
     /// Single-instance mutex; released early on Restart.
     mutex: HANDLE,
+    /// The dock's popup of the island's tabs (this fork, `docktabs`).
+    tabs: docktabs::Tabs,
 }
 
 /// Corner radius (px), whether the top is flush with the screen edge, and
@@ -555,6 +560,7 @@ impl App {
             tray,
             taskbar_created,
             mutex,
+            tabs: Default::default(),
         };
         app.resize_content()?;
         taskbar::set_paused(app.paused);
@@ -1323,9 +1329,17 @@ impl App {
         let hwnd = self.tx.hwnd();
         let before = self.panels.iter().find_map(|p| p.live()).map(|l| l.color);
         let mut changed = false;
+        // The dock's popup shows one of them too: drawn again when it changed.
+        let docked = self.dock_tab_shown();
+        let mut dock_changed = false;
         for p in self.panels.iter_mut() {
             let mut ctx = Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev };
-            changed |= p.on_event(e, &mut ctx);
+            let now = p.on_event(e, &mut ctx);
+            changed |= now;
+            dock_changed |= now && docked == Some(p.id());
+        }
+        if dock_changed {
+            self.dock_tabs_changed();
         }
         let after = self.panels.iter().find_map(|p| p.live()).map(|l| l.color);
         // About to change size: drawn again once it has.
@@ -1353,6 +1367,8 @@ impl App {
         if !allows_island_action(self.paused, self.presence) || self.size == SizeClass::Expanded {
             return;
         }
+        // A tab is open in one place at a time: the dock's popup gives way.
+        self.close_dock_tabs();
         self.tab_slide = TabSlide::default();
         // Reminders behind the one showing come once it is closed again.
         self.waiting.extend(self.popups.clear());
@@ -1590,6 +1606,7 @@ impl App {
             }
             AppEvent::Run(cmd) => self.run_tray(cmd),
             AppEvent::OpenControls => self.open_controls(),
+            AppEvent::DockTabs { anchor, monitor, side } => self.toggle_dock_tabs(anchor, monitor, side),
             AppEvent::CloseIsland => self.collapse(),
             AppEvent::Tool(n) => {
                 self.on_tool(&n);
@@ -2225,6 +2242,16 @@ impl App {
                 }
                 self.follow_work_area();
                 None
+            }
+            // The dock's popup of tabs (`docktabs::route`).
+            WM_APP_TABS => Some(self.on_dock_tabs(docktabs::message(), wparam, lparam)),
+            WM_TIMER if wparam.0 == docktabs::TIMER_FADE => {
+                self.drop_faded_tabs();
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == docktabs::TIMER_PASTE => {
+                self.paste_copied();
+                Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_IDLE => {
                 // The next minute (redrawing sets the timer again).

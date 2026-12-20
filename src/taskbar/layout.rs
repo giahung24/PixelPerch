@@ -96,6 +96,8 @@ pub struct DockParts {
     /// The weather and the small player, before Start (this fork, see
     /// `left.rs`).
     pub lead: Option<RectF>,
+    /// The button for the dock's tabs (this fork, `[taskbar] tabs`).
+    pub tabs: Option<RectF>,
 }
 
 /// What a dock holds besides Start.
@@ -118,6 +120,8 @@ pub struct Contents {
     pub battery: bool,
     pub clock: bool,
     pub desktop: bool,
+    /// The button for the dock's tabs (this fork).
+    pub tabs: bool,
     /// The status items alone, with no apps before them: no line between.
     pub no_divider: bool,
     /// The clock on one line rather than two, this long (`clock_line_len`),
@@ -126,14 +130,14 @@ pub struct Contents {
     /// How long the weather and the small player are before Start (DIP);
     /// 0: none. Never down a side.
     pub lead: f32,
-    pub status_order: [StatusItem; 8],
+    pub status_order: [StatusItem; 9],
 }
 
 impl Contents {
     const EMPTY: Self = Self {
         no_start: false, search: false, tasks: 0, tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
-        quick: false, battery: false, clock: false, desktop: false, no_divider: false, clock_line: None,
+        quick: false, battery: false, clock: false, desktop: false, tabs: false, no_divider: false, clock_line: None,
         lead: 0.0,
         status_order: DEFAULT_STATUS_ORDER,
     };
@@ -148,7 +152,7 @@ impl Default for Contents {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, no_divider, clock_line, lead, status_order } = contents;
+    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, tabs, no_divider, clock_line, lead, status_order } = contents;
     let lead_len = if vertical { 0.0 } else { lead.max(0.0) };
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
@@ -157,7 +161,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let battery_len = if battery { battery_len } else { 0.0 };
     let clock_len = if clock { clock_len } else { 0.0 };
     // With nothing after it, there is nothing to divide.
-    let divider_len = if !no_divider && (tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop) { DIVIDER } else { 0.0 };
+    let divider_len = if !no_divider && (tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop || tabs) { DIVIDER } else { 0.0 };
     let desktop_len = if desktop { DESKTOP_W } else { 0.0 };
     let mic_len = if mic { TRAY_W } else { 0.0 };
     let net_len = match (net, net_speed, vertical) {
@@ -168,7 +172,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
         (false, true, true) => SPEED_LEN_V,
     };
     let net = net || net_speed;
-    let icons_len = if net { net_len } else { 0.0 } + TRAY_W * (usize::from(sound) + usize::from(quick)) as f32;
+    let icons_len = if net { net_len } else { 0.0 } + TRAY_W * (usize::from(sound) + usize::from(quick) + usize::from(tabs)) as f32;
     let lang_len = match (lang, vertical) {
         (false, _) => 0.0,
         (true, false) => LANG_LEN,
@@ -212,6 +216,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
             StatusItem::Quick => parts.quick = quick.then(|| take(TRAY_W)),
             StatusItem::Battery => parts.battery = battery.then(|| take(battery_len)),
             StatusItem::Clock => parts.clock = clock.then(|| take(clock_len)),
+            StatusItem::Tabs => parts.tabs = tabs.then(|| take(TRAY_W)),
         }
     }
     parts.desktop = desktop.then(|| take(desktop_len));
@@ -255,6 +260,7 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, top: bool) -> DockP
         desktop: parts.desktop.map(t),
         // It stays at the start of the edge, where its own piece has it.
         lead: parts.lead,
+        tabs: parts.tabs.map(t),
     }
 }
 
@@ -281,6 +287,7 @@ impl DockParts {
             clock: self.clock.map(m),
             desktop: self.desktop.map(m),
             lead: self.lead.map(m),
+            tabs: self.tabs.map(m),
         }
     }
 }
@@ -324,7 +331,7 @@ mod tests {
 
     fn reordered_dock(vertical: bool) -> DockParts {
         use StatusItem::*;
-        let status_order = [Clock, Quick, Battery, Sound, Tray, Network, Language, Mic];
+        let status_order = [Clock, Quick, Battery, Sound, Tray, Network, Language, Mic, Tabs];
         layout_dock(48.0, 900.0, vertical, Contents { status_order, ..all_status_items() }, BUTTON_W)
     }
 
@@ -393,6 +400,22 @@ mod tests {
             let (x, y) = if vertical { (24.0, end) } else { (end, 24.0) };
             assert_eq!(hit_at(&hits, x, y), Some(BarHit::Desktop));
         }
+    }
+
+    #[test]
+    fn the_tabs_button_stands_before_the_clock_unless_moved() {
+        let p = layout_dock(48.0, 1536.0, false, Contents { tabs: true, ..ENDS }, BUTTON_W);
+        let (tabs, battery, clock) = (p.tabs.unwrap(), p.battery.unwrap(), p.clock.unwrap());
+        assert_eq!((battery.x + battery.w, tabs.x + tabs.w, tabs.w), (tabs.x, clock.x, TRAY_W));
+        let without = layout_dock(48.0, 1536.0, false, ENDS, BUTTON_W);
+        assert_eq!((without.tabs, without.len), (None, p.len - TRAY_W));
+        // Its click is its own, also once moved along with the rest.
+        assert_eq!(hit_at(&hits_of(&p), tabs.x + 4.0, 24.0), Some(BarHit::Tabs));
+        assert_eq!(stretch(&p, p.len + 100.0, false, true).tabs.map(|r| r.x), Some(tabs.x + 100.0));
+        assert_eq!(p.moved(5.0, 0.0).tabs.map(|r| r.x), Some(tabs.x + 5.0));
+        // Alone it still takes a divider before it, as any status item does.
+        let alone = layout_dock(48.0, 1536.0, false, Contents { tabs: true, ..Contents::EMPTY }, BUTTON_W);
+        assert!(alone.divider.w > 0.0);
     }
 
     #[test]

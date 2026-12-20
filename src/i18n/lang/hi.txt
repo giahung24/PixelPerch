@@ -767,3 +767,4 @@ Year of the Dog	कुत्ते का वर्ष
 Year of the Pig	सूअर का वर्ष
 Dock	डॉक
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	डॉक का अपना पॉपअप, आइलैंड पर PixelPerch के नियंत्रण, या Windows की त्वरित सेटिंग्स
+Clipboard and tools	क्लिपबोर्ड और टूल

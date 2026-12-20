@@ -406,6 +406,9 @@ pub struct MusicCfg {
 /// no music to show on the dock.
 pub const MUSIC_SKIP: [&str; 3] = ["Facebook", "Instagram", "TikTok"];
 
+/// The tabs the dock's popup shows unless told (this fork).
+pub const DOCK_TABS: [&str; 2] = ["clipboard", "tools"];
+
 impl Default for MusicCfg {
     fn default() -> Self {
         MusicCfg {
@@ -651,11 +654,13 @@ pub enum StatusItem {
     Battery,
     Quick,
     Clock,
+    /// The button for the dock's tabs (this fork, `[taskbar] tabs`).
+    Tabs,
 }
 
-pub const DEFAULT_STATUS_ORDER: [StatusItem; 8] = [
+pub const DEFAULT_STATUS_ORDER: [StatusItem; 9] = [
     StatusItem::Tray, StatusItem::Mic, StatusItem::Language, StatusItem::Network,
-    StatusItem::Sound, StatusItem::Quick, StatusItem::Battery, StatusItem::Clock,
+    StatusItem::Sound, StatusItem::Quick, StatusItem::Battery, StatusItem::Tabs, StatusItem::Clock,
 ];
 
 /// Keep the first mention of each item, then fill in any left out.
@@ -669,7 +674,7 @@ pub fn normalize_status_order(configured: &[StatusItem]) -> Vec<StatusItem> {
     order
 }
 
-pub fn resolved_status_order(configured: &[StatusItem]) -> [StatusItem; 8] {
+pub fn resolved_status_order(configured: &[StatusItem]) -> [StatusItem; 9] {
     normalize_status_order(configured).try_into().expect("each status item appears once")
 }
 
@@ -720,6 +725,10 @@ pub struct TaskbarCfg {
     pub quick: QuickButton,
     /// What a click on the battery opens.
     pub battery: BatteryOpens,
+    /// The tabs a popup from the dock shows, by their names in `panels`
+    /// (this fork): its button is in the status piece while there are any.
+    /// Only tabs the island has too are shown, as they are the same ones.
+    pub tabs: Vec<String>,
     /// The keyboard language, when there is more than one (#21).
     pub language: bool,
     /// The Start button's colours.
@@ -814,6 +823,7 @@ impl Default for TaskbarCfg {
             quick: QuickButton::Auto,
             // The original: the island, which is off here.
             battery: BatteryOpens::Dock,
+            tabs: DOCK_TABS.iter().map(|s| s.to_string()).collect(),
             // The original: true.
             language: false,
             start_logo: StartLogo::Accent,
@@ -1161,24 +1171,30 @@ mod tests {
     #[test]
     fn the_dock_accepts_a_new_order_for_all_its_status_items() {
         use StatusItem::*;
-        let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language']").unwrap().taskbar;
-        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language];
+        let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language', 'tabs']").unwrap().taskbar;
+        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language, Tabs];
         assert_eq!(t.status_order, order);
         assert_eq!(resolved_status_order(&t.status_order), order);
+        // A list from before the tabs' button has it where it usually is.
+        let old = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language']").unwrap().taskbar;
+        assert_eq!(resolved_status_order(&old.status_order), [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language, Tabs]);
+        // The dock's tabs, unless told.
+        assert_eq!(parse("").unwrap().taskbar.tabs, DOCK_TABS);
+        assert!(parse("[taskbar]\ntabs = []").unwrap().taskbar.tabs.is_empty());
     }
 
     #[test]
     fn a_repeated_status_item_keeps_its_first_place() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['sound', 'clock', 'sound', 'tray', 'clock']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Sound, Clock, Tray, Mic, Language, Network, Quick, Battery]);
+        assert_eq!(normalize_status_order(&t.status_order), [Sound, Clock, Tray, Mic, Language, Network, Quick, Battery, Tabs]);
     }
 
     #[test]
     fn missing_status_items_follow_in_their_usual_order() {
         use StatusItem::*;
         let t = parse("[taskbar]\nstatus_order = ['battery', 'network']").unwrap().taskbar;
-        assert_eq!(normalize_status_order(&t.status_order), [Battery, Network, Tray, Mic, Language, Sound, Quick, Clock]);
+        assert_eq!(normalize_status_order(&t.status_order), [Battery, Network, Tray, Mic, Language, Sound, Quick, Tabs, Clock]);
     }
 
     #[test]

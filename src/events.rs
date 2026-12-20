@@ -41,6 +41,9 @@ pub const WM_APP_PINS: u32 = WM_APP + 13;
 pub const WM_APP_NET: u32 = WM_APP + 14;
 /// The display's next frame, while something glides (`ui::glide::Frames`).
 pub const WM_APP_FRAME: u32 = WM_APP + 15;
+/// A message of the dock's tab popup, for the app that owns it (this fork,
+/// `app/docktabs.rs`): which one is kept there, wParam and lParam are its own.
+pub const WM_APP_TABS: u32 = WM_APP + 16;
 
 #[derive(Debug)]
 pub enum AppEvent {
@@ -99,6 +102,9 @@ pub enum AppEvent {
     Run(crate::window::tray::TrayCommand),
     /// The dock's battery was clicked: open the notch's Quick Controls.
     OpenControls,
+    /// The dock's tabs button was clicked (this fork): the island's tabs in
+    /// a popup over `anchor`, the piece the button is on, on `monitor`.
+    DockTabs { anchor: crate::layout::RectI, monitor: crate::monitors::MonitorInfo, side: crate::taskbar::geometry::Side },
     /// Found by the Search tab's background threads.
     Search(crate::search::News),
     /// A file was loaded for the preview.

@@ -767,3 +767,4 @@ Year of the Dog	Год Собаки
 Year of the Pig	Год Свиньи
 Dock	Док
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Собственное окно дока, элементы управления PixelPerch на острове или быстрые настройки Windows
+Clipboard and tools	Буфер обмена и инструменты

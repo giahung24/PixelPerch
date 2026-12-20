@@ -767,3 +767,4 @@ Year of the Dog	狗年
 Year of the Pig	猪年
 Dock	程序坞
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	程序坞自带的弹出面板、灵动岛上的 PixelPerch 控件，或 Windows 快速设置
+Clipboard and tools	剪贴板和工具

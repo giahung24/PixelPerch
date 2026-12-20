@@ -767,3 +767,4 @@ Year of the Dog	Köpek Yılı
 Year of the Pig	Domuz Yılı
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Dock'un kendi açılır penceresi, adadaki PixelPerch denetimleri veya Windows hızlı ayarları
+Clipboard and tools	Pano ve araçlar
