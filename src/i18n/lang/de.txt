@@ -742,3 +742,5 @@ Glass sheen	Glasglanz
 The faint light across the dock and its popups, from above	Der schwache Lichtschein von oben auf dem Dock und seinen Popups
 Glass shadow	Glasschatten
 The soft shadow under the dock's floating pieces	Der weiche Schatten unter den schwebenden Teilen des Docks
+Bar size	Leistengröße
+How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	Wie dick das Dock entlang der ganzen Kante ist, unter einem maximierten Fenster. Ganz unten richtet es sich nach der Größe des Docks

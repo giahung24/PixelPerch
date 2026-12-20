@@ -742,3 +742,5 @@ Glass sheen	काँच की चमक
 The faint light across the dock and its popups, from above	डॉक और उसके पॉपअप पर ऊपर से पड़ती हल्की रोशनी
 Glass shadow	काँच की छाया
 The soft shadow under the dock's floating pieces	डॉक के तैरते हिस्सों के नीचे की हल्की छाया
+Bar size	बार का आकार
+How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	बड़ी की गई विंडो के नीचे, पूरे किनारे पर डॉक कितना मोटा है। सबसे कम पर यह डॉक के आकार के अनुसार चलता है

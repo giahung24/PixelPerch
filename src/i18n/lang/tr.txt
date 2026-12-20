@@ -742,3 +742,5 @@ Glass sheen	Cam parlaklığı
 The faint light across the dock and its popups, from above	Dock'un ve açılır pencerelerinin üzerine yukarıdan düşen hafif ışık
 Glass shadow	Cam gölgesi
 The soft shadow under the dock's floating pieces	Dock'un yüzen parçalarının altındaki yumuşak gölge
+Bar size	Çubuk boyutu
+How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	Ekranı kaplayan bir pencerenin altında, kenar boyunca uzanan dock'un kalınlığı. En düşükte dock'un boyutuna göre belirlenir

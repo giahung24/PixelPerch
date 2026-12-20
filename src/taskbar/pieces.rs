@@ -71,6 +71,35 @@ pub fn fixed_strip(width: BarWidth) -> bool {
     width == BarWidth::Maximized
 }
 
+/// The attached bar by itself (DIP as drawn): never thinner or thicker than
+/// this, this part of the floating dock, and this much thicker than its
+/// icons at least.
+const BAR_LEAST: f32 = 40.0;
+const BAR_MOST: f32 = 56.0;
+const BAR_PART: f32 = 0.75;
+const BAR_ICON_ROOM: f32 = 12.0;
+
+/// How thick the dock is drawn flat on the edge under a maximised window
+/// (DIP), for a floating dock drawn `dock` thick with icons of `icon`.
+/// `set` is the owner's own thickness for it. With none (under 40) it goes
+/// by the dock: three quarters of it, 40 to 56 (a dock of 64 gives 48),
+/// and thick enough for icons no smaller than two thirds of the floating
+/// ones. Never thicker than the dock itself.
+pub fn bar_thick(dock: f32, icon: f32, set: f32) -> f32 {
+    if set >= crate::config::BAR_SET_LEAST {
+        return set.min(dock);
+    }
+    let by_dock = (dock * BAR_PART).round().clamp(BAR_LEAST, BAR_MOST);
+    let for_icons = (icon * 2.0 / 3.0 + BAR_ICON_ROOM).ceil();
+    by_dock.max(for_icons).min(dock)
+}
+
+/// How large an icon is on a bar `bar` thick that is `icon` on the floating
+/// dock (DIP): as large, where the bar has room for it.
+pub fn bar_icon(bar: f32, icon: f32) -> f32 {
+    icon.min(bar - BAR_ICON_ROOM)
+}
+
 /// Whether a dock keeps one window with room for both its shapes, so that
 /// going from one to the other moves no window (see `Bar::room`): a dock
 /// that changes between them and never goes away. One that hides moves its
@@ -348,6 +377,22 @@ mod tests {
             assert_eq!(g.size(n, OVERFLOW_COLS), crate::taskbar::flyout::overflow_size(n));
             assert_eq!(g.cells(n, OVERFLOW_COLS), crate::taskbar::flyout::overflow_cells(n));
         }
+    }
+
+    #[test]
+    fn the_flat_bar_goes_by_the_dock_unless_it_has_a_size_of_its_own() {
+        // The design: a dock of 64 with icons of 48 gives a bar of 48 with icons of 36.
+        assert_eq!(bar_thick(64.0, 48.0, 0.0), 48.0);
+        assert_eq!(bar_icon(48.0, 48.0), 36.0);
+        // Within 40 to 56, and never thicker than the dock.
+        assert_eq!((bar_thick(58.0, 20.0, 0.0), bar_thick(82.0, 40.0, 0.0), bar_thick(42.0, 20.0, 0.0)), (44.0, 56.0, 40.0));
+        assert_eq!(bar_icon(44.0, 20.0), 20.0, "small icons stay as they are");
+        // Large icons on a thin dock: the bar grows so they keep two thirds of their size.
+        assert_eq!(bar_thick(54.0, 48.0, 0.0), 44.0);
+        assert_eq!(bar_thick(74.0, 60.0, 0.0), 56.0);
+        assert!(bar_icon(bar_thick(60.0, 46.0, 0.0), 46.0) >= 46.0 * 2.0 / 3.0);
+        // A size of its own, from 40, and still no thicker than the dock.
+        assert_eq!((bar_thick(64.0, 48.0, 60.0), bar_thick(64.0, 48.0, 80.0), bar_thick(64.0, 48.0, 38.0)), (60.0, 64.0, 48.0));
     }
 
     #[test]

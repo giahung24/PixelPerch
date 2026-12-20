@@ -495,6 +495,12 @@ pub fn pages() -> Vec<Page> {
                     },
                 ),
                 row(k!("Size"), k!("How thick the dock is"), slider("taskbar", "height", 32.0, 72.0, 2.0, "", |c| c.taskbar.height_dip())),
+                // This fork's flat bar (see `taskbar/pieces.rs`).
+                row(
+                    k!("Bar size"),
+                    k!("How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size"),
+                    slider("taskbar", "bar_height", crate::config::BAR_AUTO, crate::config::BAR_SET_MOST, 2.0, "", |c| c.taskbar.bar_height_shown()),
+                ),
                 row(k!("Icon size"), k!("How large the app icons are"), slider("taskbar", "icons", 100.0, crate::config::ICONS_MAX, 10.0, "%", |c| c.taskbar.icons.clamp(100.0, crate::config::ICONS_MAX))),
                 row(k!("Gap from edge"), k!("Space between an island dock and the screen edge"), slider("taskbar", "gap", 0.0, 24.0, 1.0, "", |c| c.taskbar.gap.clamp(0.0, 24.0))),
             ],
@@ -707,7 +713,7 @@ mod tests {
             .collect();
         assert_eq!(
             keys,
-            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "under", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "icons", "gap"]
+            ["enabled", "shape", "width", "edge", "vertical_align", "autohide", "hide", "under", "monitors", "apps", "tray", "badges", "start_logo", "start", "search", "mic", "network", "net_speed", "sound", "language", "battery", "quick", "clock", "wheel_volume", "desktop", "desktop_line", "zoom", "speed", "height", "bar_height", "icons", "gap"]
         );
     }
 

@@ -720,6 +720,10 @@ pub struct TaskbarCfg {
     pub wheel_volume: bool,
     /// Dock thickness in DIPs (32..=72): its height, or its width on a side edge.
     pub height: f32,
+    /// How thick the dock is drawn while it lies flat under a maximised
+    /// window (`width = "maximized"`), in DIPs (this fork). Under 40: by
+    /// the dock's own size (see `taskbar::pieces::bar_thick`).
+    pub bar_height: f32,
     /// Gap between the dock and the screen edge in DIPs (0..=24).
     pub gap: f32,
     /// The app icons' size in percent (100..=250, see `ICONS_MAX`).
@@ -735,6 +739,13 @@ pub struct TaskbarCfg {
     /// Items after the divider, before the Show desktop strip (#70).
     pub status_order: Vec<StatusItem>,
 }
+
+/// The flat bar's own thickness (`[taskbar] bar_height`, DIP as drawn):
+/// the least and most that can be set, and where Settings' slider stands
+/// while none is, just below the least.
+pub const BAR_SET_LEAST: f32 = 40.0;
+pub const BAR_SET_MOST: f32 = 82.0;
+pub const BAR_AUTO: f32 = 38.0;
 
 /// The largest the app icons go, in percent: 50 DIP, where the dock is
 /// thick enough for them (this fork; the original stops at 150).
@@ -777,6 +788,7 @@ impl Default for TaskbarCfg {
             clock: false,
             wheel_volume: false,
             height: 48.0,
+            bar_height: 0.0,
             gap: 8.0,
             icons: 100.0,
             pinned: None,
@@ -800,6 +812,12 @@ impl TaskbarCfg {
 
     pub fn height_dip(&self) -> f32 {
         self.height.clamp(32.0, 72.0)
+    }
+
+    /// The flat bar's thickness as Settings' slider shows it: at its
+    /// lowest (`BAR_AUTO`) while none is set.
+    pub fn bar_height_shown(&self) -> f32 {
+        if self.bar_height >= BAR_SET_LEAST { self.bar_height.min(BAR_SET_MOST) } else { BAR_AUTO }
     }
 
     /// How much larger than usual the app icons are drawn (1..=2.5).

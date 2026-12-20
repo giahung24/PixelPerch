@@ -742,3 +742,5 @@ Glass sheen	ガラスの光沢
 The faint light across the dock and its popups, from above	ドックとそのポップアップに上から差すかすかな光
 Glass shadow	ガラスの影
 The soft shadow under the dock's floating pieces	ドックの浮いている部分の下に落ちる柔らかな影
+Bar size	バーのサイズ
+How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	最大化したウィンドウの下で、端いっぱいに広がったドックの厚さ。最小にするとドックのサイズに合わせます

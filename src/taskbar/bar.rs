@@ -321,6 +321,10 @@ pub struct Bar {
     thick: f32,
     /// How large the app icons are, as far as the thickness allows.
     icons: f32,
+    /// How thick it is drawn flat on the edge (DIP), and how large its app
+    /// icons are then (this fork, see `flat_sizes`).
+    flat_thick: f32,
+    flat_icons: f32,
     gap: f32,
     /// The edge a notch dock hangs from; `None` for an island.
     hang: Option<Edge>,
@@ -502,6 +506,8 @@ impl Bar {
         if let Some(s) = &mut shadow {
             s.set_pace(cfg.speed.pace());
         }
+        let icons = icon_scale(cfg.icon_scale(), thick, cfg.zoom);
+        let (flat_thick, flat_icons) = flat_sizes(cfg, thick, icons, !notch && !status);
         // From here, Drop destroys the window.
         let mut bar = Bar {
             hwnd,
@@ -529,7 +535,9 @@ impl Bar {
             edge_touched: false,
             side,
             thick,
-            icons: icon_scale(cfg.icon_scale(), thick, cfg.zoom),
+            icons,
+            flat_thick,
+            flat_icons,
             gap,
             hang,
             full,
@@ -551,12 +559,14 @@ impl Bar {
     /// change) and puts a drawn dock back in the middle of it.
     pub fn place(&mut self, dev: &RenderDevice) -> Result<()> {
         let s = self.monitor.scale;
-        self.area = geometry::reserve_rect(self.monitor.rect, s, self.thick + rest_swell(), self.edge_gap(), self.side);
+        self.area = geometry::reserve_rect(self.monitor.rect, s, self.thick_now() + rest_swell(), self.edge_gap(), self.side);
         // One surface big enough for any size the dock can take, and for
         // the window that has room for both its shapes (`room`).
-        let more = (Lens::full(0.0).swell().max(BUMP + self.gap + ROOM_SPARE) * s).ceil();
+        let more = (Lens::full(0.0).swell() * s).ceil();
         let (mw, mh) = if self.side.is_vertical() { (more, 0.0) } else { (0.0, more) };
-        self.visual.resize_content(dev, self.area.width() as f32 + mw, self.area.height() as f32 + mh)?;
+        let room = self.room();
+        let (w, h) = ((self.area.width() as f32 + mw).max(room.width() as f32), (self.area.height() as f32 + mh).max(room.height() as f32));
+        self.visual.resize_content(dev, w, h)?;
         if let Some(sh) = &mut self.shadow {
             // Room for the dock at its thickest under the pointer, wherever
             // its gap puts it.
@@ -588,19 +598,30 @@ impl Bar {
         self.place(dev)
     }
 
-    /// Whether it keeps one window for both shapes (`pieces::one_window`).
-    /// A hanging dock and the status piece don't: they have one shape.
-    pub fn set_roomy(&mut self, wanted: bool) {
-        let roomy = wanted && self.hang.is_none() && self.piece != Piece::Status;
-        if roomy == self.roomy {
-            return;
+    /// Takes from the config what can change under a dock that stays as it
+    /// is otherwise: whether it keeps one window for both shapes
+    /// (`pieces::one_window`), and how thick it is flat on the edge. A
+    /// hanging dock and the status piece have one shape, and neither.
+    pub fn follow_cfg(&mut self, dev: &RenderDevice, cfg: &TaskbarCfg) -> Result<()> {
+        let own = self.hang.is_none() && self.piece != Piece::Status;
+        let roomy = own && pieces::one_window(cfg);
+        let (flat_thick, flat_icons) = flat_sizes(cfg, self.thick, self.icons, own);
+        if (roomy, flat_thick, flat_icons) == (self.roomy, self.flat_thick, self.flat_icons) {
+            return Ok(());
         }
-        self.roomy = roomy;
-        if let Some(d) = self.dock
-            && let Err(e) = self.jump_to(d)
-        {
-            log::debug(&format!("taskbar: moving a dock's window failed: {e}"));
-        }
+        (self.roomy, self.flat_thick, self.flat_icons) = (roomy, flat_thick, flat_icons);
+        self.place(dev)
+    }
+
+    /// The thickness that goes for the shape it has now (DIP), as `thick`
+    /// is for the floating one: drawn `rest_swell` thicker.
+    fn thick_now(&self) -> f32 {
+        if self.full { self.flat_thick - rest_swell() } else { self.thick }
+    }
+
+    /// How large the app icons are in the shape it has now.
+    fn icons_now(&self) -> f32 {
+        if self.full { self.flat_icons } else { self.icons }
     }
 
     /// Whether the window is the roomy one now: while the dock is out.
@@ -633,7 +654,7 @@ impl Bar {
 
     /// Where a dock with contents `len` long goes, swollen by `swell` (DIP).
     fn dock_for(&self, len: f32, swell: f32) -> RectI {
-        let (thick, gap, len) = (self.thick + swell, self.edge_gap(), self.dock_len(len));
+        let (thick, gap, len) = (self.thick_now() + swell, self.edge_gap(), self.dock_len(len));
         if self.piece == Piece::Status {
             return pieces::end_rect(self.area, self.monitor.scale, thick, gap, len, self.side, pieces::END_MARGIN);
         }
@@ -644,7 +665,7 @@ impl Bar {
     /// it keeps from windows in both shapes when it goes flat under them
     /// (see `pieces::fixed_strip`).
     pub fn flat_strip(&self) -> RectI {
-        geometry::reserve_rect(self.monitor.rect, self.monitor.scale, self.thick + rest_swell(), 0.0, self.side)
+        geometry::reserve_rect(self.monitor.rect, self.monitor.scale, self.flat_thick, 0.0, self.side)
     }
 
     /// A status piece that isn't there: gone into its dock, or empty.
@@ -1035,7 +1056,8 @@ impl Bar {
             status_order: self.status_order,
         };
         let swell = rest_swell() + bump(&self.lens);
-        let parts = layout_dock(self.thick + swell, span, vertical, contents, button_len(self.icons, self.thick + rest_swell()));
+        let thick = self.thick_now();
+        let parts = layout_dock(thick + swell, span, vertical, contents, button_len(self.icons_now(), thick + rest_swell()));
         let parts = if self.full { stretch(&parts, span, vertical, self.top) } else { parts };
         let dock = self.dock_for(parts.len, swell);
         let rest = self.dock_for(parts.len, rest_swell());
@@ -1099,7 +1121,7 @@ impl Bar {
         };
         // A hanging or flat dock has no line round it: only its lit rim.
         let outline = self.hang.is_none() && !self.full;
-        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip(), glass: glass::now(), outline, clock_line: self.clock_line };
+        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons_now(), radius: self.radius_dip(), glass: glass::now(), outline, clock_line: self.clock_line };
         let res = draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, s, |p| paint(p, &self.parts, body, scene, &look));
         if let Err(e) = res {
             log::debug(&format!("taskbar draw failed: {e}"));
@@ -1121,7 +1143,7 @@ impl Bar {
             } else {
                 0.0
             };
-            (at, self.thick + rest_swell() + BUMP)
+            (at, self.thick_now() + rest_swell() + BUMP)
         });
         let cell = part.and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
             let cell = match full {
@@ -1134,9 +1156,9 @@ impl Bar {
             let r = match hit {
                 BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick
                 | BarHit::Battery | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
-                BarHit::Desktop => wide_highlight(cell, self.side, self.thick - 2.0 * WIDE_INSET),
+                BarHit::Desktop => wide_highlight(cell, self.side, self.thick_now() - 2.0 * WIDE_INSET),
                 _ => {
-                    highlight_rect(cell, self.side, if grows { 1.0 + GROWTH } else { 1.0 } * if app { self.icons } else { 1.0 })
+                    highlight_rect(cell, self.side, if grows { 1.0 + GROWTH } else { 1.0 } * if app { self.icons_now() } else { 1.0 })
                 }
             };
             RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s }
@@ -1145,7 +1167,7 @@ impl Bar {
         // An app's highlight has the corners of the one drawn behind the
         // app in front: grown with the icon.
         let app = matches!(part, Some(BarHit::Start | BarHit::Search | BarHit::Task(_)));
-        let radius = HIGHLIGHT_RADIUS * if app { self.icons } else { 1.0 };
+        let radius = HIGHLIGHT_RADIUS * if app { self.icons_now() } else { 1.0 };
         if let Err(e) = self.visual.set_highlight(cell, radius * s, c) {
             log::debug(&format!("taskbar hover failed: {e}"));
         }
@@ -1165,12 +1187,13 @@ impl Bar {
 
     /// How thick it is drawn while nothing grows on it (DIP).
     pub fn drawn_thick(&self) -> f32 {
-        self.thick + rest_swell()
+        self.thick_now() + rest_swell()
     }
 
-    /// How much larger than usual the app icons are drawn here.
+    /// How much larger than usual the app icons are drawn here, in the
+    /// shape it has now.
     pub fn icons(&self) -> f32 {
-        self.icons
+        self.icons_now()
     }
 
     /// How many apps have a button; the rest are under "more".
@@ -1510,6 +1533,21 @@ fn icon_scale(chosen: f32, thick: f32, grows: bool) -> f32 {
     let across = if grows { thick } else { thick + rest_swell() };
     let room = (across - 2.0 * HIGHLIGHT_EDGE - ICON_ROOM) / ICON;
     chosen.min(room).max(1.0)
+}
+
+/// How thick a dock set `thick` thick is drawn flat on the edge (DIP), and
+/// how large its app icons are then, being `icons` times the usual while it
+/// floats. A dock that goes flat under maximised windows has a bar of its
+/// own for that (this fork, see `pieces::bar_thick`); any other (`own`
+/// off: a hanging dock, a status piece; or one that is always flat) is as
+/// thick flat as it is anyway.
+fn flat_sizes(cfg: &TaskbarCfg, thick: f32, icons: f32, own: bool) -> (f32, f32) {
+    let drawn = thick + rest_swell();
+    if !own || !pieces::fixed_strip(cfg.width) {
+        return (drawn, icons);
+    }
+    let bar = pieces::bar_thick(drawn, ICON * icons, cfg.bar_height);
+    (bar, (pieces::bar_icon(bar, ICON * icons) / ICON).max(1.0))
 }
 
 /// The space between two apps' highlights grows with the icons up to this

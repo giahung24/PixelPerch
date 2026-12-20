@@ -66,7 +66,8 @@ tell them apart.
   against the strip makes the dock go flat too.
 - The hidden tray icons open from "^" towards the dock's end, their first
   column over the button, in one row while there is room (`from_start`,
-  `overflow_row`).
+  `Grid::row`). Over the status piece they are a second pill, as thick as
+  the piece and with its corners (`Grid::pill`); a second row keeps them.
 - With nothing to show (no clock, and the tray on another screen) it hides.
 - Hiding goes by the dock with the apps and the pointer on any piece, so the
   pieces leave and come back together.
@@ -113,8 +114,10 @@ attached bar's height, so going from one shape to the other resizes no
 window. A floating pill may be taller than the strip.
 
 **Sizes.** The original's `[taskbar] height`, `icons` and `gap` go for the
-floating shape. The attached bar gets a setting of its own, automatic by
-default:
+floating shape. The attached bar has a setting of its own, `[taskbar]
+bar_height` ("Bar size" in Settings; under 40, or the slider at its lowest,
+is automatic, the default). `pieces::bar_thick` and `bar_icon` work it out,
+`Bar::thick_now` and `icons_now` are what the dock is drawn with:
 
 - bar = 75% of the dock's height, kept within 40 to 56, never more than the
   dock itself (64 gives 48);
@@ -122,8 +125,11 @@ default:
 - no gap from the edge;
 - the outer pills keep the design's 40 to 64 proportion, never under 32.
 
-The strip changes only when a setting does, once the slider is let go. If the
-bar's icon would be under two thirds of the floating one, the bar grows.
+If the bar's icon would be under two thirds of the floating one, the bar
+grows. A size set by hand is never thicker than the dock either. The strip
+kept from windows is the bar's (`Bar::flat_strip`), so it changes only when
+one of these settings does. Not done of this: the strip still changes while
+a slider is being dragged, not once it is let go.
 
 **Tabs that stay:** Music, Calendar, Clipboard, Tools. Music and Calendar
 become panels that open from the dock (the player from the left piece, the
@@ -228,6 +234,14 @@ window as small as the dock, the dock would be seen to jump.
 - A dock that hides, hangs or is always full keeps the original's window:
   as small as the dock, moved with it.
 
+**A window that minimises** flies into its app's button, on the dock of
+its own screen (`Host::buttons_on_screen`). Windows asks where
+(`HSHELL_GETMINRECT`) and wants the answer at once; when a click on the
+button did the minimising, it asks while the host is busy, and the
+original then gave none, so the window flew to a corner of the screen or
+only faded. Where the buttons are is noted at every draw for that
+(`note_buttons`, `min_rect_noted`).
+
 ## Icons
 
 `[taskbar] icons` goes to 250% (50 DIP). How large they really get still
@@ -265,8 +279,7 @@ is done.
 - **2. The left piece:** weather and the small player. It opens nothing
   until step 5.
 - **3. The bar's own height setting**, following the dock's height and icon
-  size. (The attached shape itself is the original's `width = "maximized"`,
-  and the strip already stays the same in both shapes.)
+  size. *(written, not built)*
 - **4. Tidying:** apps make room before the status piece; a switch for the
   pieces in Settings; the fork's defaults as the design wants them.
 - **5. Popups of our own**, in the dock's glass instead of Windows' panels:

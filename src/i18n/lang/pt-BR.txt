@@ -742,3 +742,5 @@ Glass sheen	Brilho do vidro
 The faint light across the dock and its popups, from above	A luz suave que vem de cima sobre o dock e os seus pop-ups
 Glass shadow	Sombra do vidro
 The soft shadow under the dock's floating pieces	A sombra suave sob as partes flutuantes do dock
+Bar size	Tamanho da barra
+How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	A espessura do dock ao longo de toda a borda, sob uma janela maximizada. No mínimo, segue o tamanho do dock

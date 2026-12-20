@@ -408,7 +408,9 @@ fn sync_slot(slot: &mut Option<Host>, cfg: &Config, dev: &RenderDevice, tx: &Eve
         shadow::set(&h.cfg);
         for b in &mut h.bars {
             b.set_pace(h.cfg.speed.pace());
-            b.set_roomy(pieces::one_window(&h.cfg));
+            if let Err(e) = b.follow_cfg(dev, &h.cfg) {
+                log::debug(&format!("taskbar: a dock's shapes failed: {e}"));
+            }
             b.set_status_order(&h.cfg.status_order);
         }
         if pins_changed {

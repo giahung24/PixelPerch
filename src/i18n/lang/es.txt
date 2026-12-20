@@ -742,3 +742,5 @@ Glass sheen	Brillo del cristal
 The faint light across the dock and its popups, from above	La luz tenue que cae desde arriba sobre el dock y sus avisos emergentes
 Glass shadow	Sombra del cristal
 The soft shadow under the dock's floating pieces	La sombra suave bajo las piezas flotantes del dock
+Bar size	Tamaño de la barra
+How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	El grosor del dock a lo largo de todo el borde, bajo una ventana maximizada. En el mínimo sigue el tamaño del dock

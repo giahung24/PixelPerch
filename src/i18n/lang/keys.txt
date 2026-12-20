@@ -39,6 +39,7 @@ Auto
 Auto-hide
 Automatic
 Background
+Bar size
 Battery opens
 Behaviour
 Black
@@ -210,6 +211,7 @@ How long the pointer rests before it opens
 How long volume, caps lock… popups stay
 How quickly the island opens and closes
 How thick the dock is
+How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size
 How thick the line is over maximised windows
 Icon size
 Icon zoom
