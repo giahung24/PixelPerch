@@ -721,8 +721,9 @@ pub struct TaskbarCfg {
     /// Dock thickness in DIPs (32..=72): its height, or its width on a side edge.
     pub height: f32,
     /// How thick the dock is drawn while it lies flat under a maximised
-    /// window (`width = "maximized"`), in DIPs (this fork). Under 40: by
-    /// the dock's own size (see `taskbar::pieces::bar_thick`).
+    /// window (`width = "maximized"`), in DIPs (this fork). Under 40, as
+    /// the default is: by the dock's own size (see
+    /// `taskbar::pieces::bar_thick`).
     pub bar_height: f32,
     /// Gap between the dock and the screen edge in DIPs (0..=24).
     pub gap: f32,
@@ -788,7 +789,8 @@ impl Default for TaskbarCfg {
             clock: false,
             wheel_volume: false,
             height: 48.0,
-            bar_height: 0.0,
+            // Where Settings' slider stands for "by the dock's size".
+            bar_height: BAR_AUTO,
             gap: 8.0,
             icons: 100.0,
             pinned: None,
