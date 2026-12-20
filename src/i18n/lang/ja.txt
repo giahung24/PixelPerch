@@ -768,3 +768,14 @@ Year of the Pig	亥年
 Dock	ドック
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	ドック独自のポップアップ、アイランドの PixelPerch コントロール、または Windows のクイック設定
 Clipboard and tools	クリップボードとツール
+Three pieces	3 つのパーツ
+The weather and player, the apps, and the status items apart; off, one dock	天気とプレーヤー、アプリ、ステータス項目を分けて表示。オフで 1 つのドック
+Weather place	天気の場所
+The town the dock shows the weather of	ドックに天気を表示する町
+For the weather on the dock and in the Widgets tab	ドックとウィジェット タブの天気
+Tabs in the dock's popup	ドックのポップアップのタブ
+By their names, with commas between; only tabs switched on in Tabs show	名前をカンマ区切りで。タブでオンにしたものだけが表示されます
+Media to pass over	無視するメディア
+Words in its title, artist or player, with commas between: a video on Facebook says Facebook	タイトル、アーティスト、プレーヤーに含まれる語をカンマ区切りで。Facebook の動画には Facebook と入っています
+Startup, updates and language	起動、更新、言語
+Theme, glass, and the size of the tabs popup	テーマ、ガラス、タブ ポップアップのサイズ

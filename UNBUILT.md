@@ -17,6 +17,7 @@ Last build tried: run 50642075148, commit `b86d3a4` (5b, the calendar popup).
 
 | `7b8714d` | 6a | the tabs popup: Clipboard and Tools from a button in the status piece | new: `app/docktabs.rs`, `taskbar/tabsbar.rs`; changed: `app.rs` (field `tabs`, `WM_APP_TABS`, two timers, `expand`, `route_to_panels`), `events.rs`, `config/mod.rs` (`StatusItem::Tabs`, `[taskbar] tabs`), `taskbar/layout.rs`, `bar.rs`, `pieces.rs`, `mod.rs` (`route`), `flyout.rs` (`Tabs`, `show_lit`), `traybar.rs`, i18n | the popup's messages go through the app's window (`SendMessageW`); focus given back on close; a card's paste 80 ms later |
 | `08cdbd6` | 6b | reminders typed in the calendar popup | `taskbar/calpop.rs` (`Write`, `take_reminder`, the box), `calbar.rs` (`WM_CHAR`), `events.rs` (`AddReminder`), `calendar/panel.rs`, `app.rs` | the popup has the keyboard when the box is clicked; Esc closes the whole popup |
+| (next) | 7 | Settings for the dock | `settings/model.rs` (`for_the_dock`, `Control::Text`), `settings/window.rs` (typing), i18n | the first text box in Settings: Enter, Esc, a press elsewhere, leaving the window; the Appearance page has no island preview |
 
 ## How these were checked
 

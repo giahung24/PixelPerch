@@ -28,7 +28,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetSystemMetrics, GetWindowLongPtrW, HICON, IDC_ARROW, IMAGE_ICON, IsIconic, LR_DEFAULTCOLOR, LoadCursorW, LoadIconW, LoadImageW, MINMAXINFO,
     SM_CXSMICON, SM_CYSMICON, RegisterClassExW, SW_RESTORE, SW_SHOWNORMAL,
     SWP_NOACTIVATE, SWP_NOZORDER, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, WM_ACTIVATE, WM_CAPTURECHANGED,
-    WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
+    WM_CHAR, WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
     WM_SIZE, WNDCLASSEXW, WS_EX_NOREDIRECTIONBITMAP, WS_OVERLAPPEDWINDOW,
 };
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Result, w};
@@ -37,13 +37,14 @@ use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
-use super::model::{Control, Page, Row, cards, chosen_language, languages, pages, slider_toml, slider_value, toggle_panel};
+use super::model::{Control, Page, Row, cards, chosen_language, languages, pages, slider_toml, slider_value, toggle_panel, typed_value};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
 use crate::i18n::{tr, trf};
 use crate::layout::RectF;
 use crate::log;
 use crate::render::device::RenderDevice;
+use crate::ui::field::Field;
 use crate::update::Status;
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 use crate::ui::touch;
@@ -80,8 +81,15 @@ const NAV_BAR_H: f32 = 16.0;
 /// The Support link's gap from the sidebar's foot, and its heart's colour.
 const SUPPORT_FOOT: f32 = 16.0;
 const SUPPORT_PINK: Rgba = Rgba(0xE0, 0x4F, 0x8A, 0xFF);
-/// The island preview at the top of Appearance.
+/// The island preview at the top of Appearance; this fork shows none, as
+/// the notch is off and its shape is no longer set here.
 const PREVIEW_H: f32 = 122.0;
+const ISLAND_PREVIEW: bool = false;
+/// A box that words are typed into (this fork), and how many a list's may
+/// have.
+const TEXT_W: f32 = 280.0;
+const TEXT_H: f32 = 32.0;
+const LIST_ROOM: usize = 300;
 /// Windows' message when the pointer leaves the window.
 const WM_MOUSELEAVE: u32 = 0x02A3;
 /// Set in a mouse message's wparam while the left button is down.
@@ -99,6 +107,8 @@ enum Hit {
     Choice(&'static str, &'static str, &'static str),
     Language(&'static str),
     Slider(usize, RectF),
+    /// The box of row number this, which words are typed into.
+    Text(usize),
     Panel(&'static str, bool),
     Theme(String),
     Unmute(String),
@@ -157,6 +167,8 @@ struct View {
     size: (f32, f32),
     /// The switch flipped last: its table, key, the side it went to, and when.
     flip: Option<(&'static str, &'static str, bool, Instant)>,
+    /// The box being typed into: its row, and what is typed (this fork).
+    typing: Option<(usize, Field)>,
 }
 
 /// Opens the Settings window, or brings it forward if it is already open.
@@ -321,7 +333,7 @@ impl Win {
             content,
             surface,
             text: TextCache::default(),
-            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None },
+            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, typing: None },
             hits: Vec::new(),
             finger: None,
             tracking: false,
@@ -341,6 +353,10 @@ impl Win {
                 self.layout();
             }
             WM_ACTIVATE => {
+                // Left for another window: what was typed is kept.
+                if wparam.0 & 0xFFFF == 0 {
+                    self.end_typing(true);
+                }
                 // Pick up edits made in the file or the island meanwhile.
                 self.view.cfg = read_config();
                 self.redraw();
@@ -436,7 +452,22 @@ impl Win {
                 }
                 self.redraw();
             }
+            WM_CHAR if self.view.typing.is_some() => {
+                match char::from_u32(wparam.0 as u32) {
+                    // Enter keeps it, Esc puts the words back.
+                    Some('\r') => self.end_typing(true),
+                    Some('\u{1b}') => self.end_typing(false),
+                    Some(c) => {
+                        if let Some((_, f)) = self.view.typing.as_mut() {
+                            f.type_char(c);
+                        }
+                    }
+                    None => {}
+                }
+                self.redraw();
+            }
             WM_CLOSE => unsafe {
+                self.end_typing(true);
                 let _ = DestroyWindow(self.hwnd);
             },
             _ => return None,
@@ -538,10 +569,18 @@ impl Win {
     }
 
     fn on_down(&mut self, (x, y): (f32, f32)) {
-        let Some(hit) = self.hit_at((x, y)) else {
+        let hit = self.hit_at((x, y));
+        // A press anywhere but in the box being typed into keeps its words.
+        let typing = self.view.typing.as_ref().map(|(i, _)| *i);
+        if typing.is_some() && !matches!(hit, Some(Hit::Text(i)) if Some(i) == typing) {
+            self.end_typing(true);
+            self.redraw();
+        }
+        let Some(hit) = hit else {
             return;
         };
         match hit {
+            Hit::Text(i) => self.start_typing(i),
             Hit::Nav(i) => {
                 self.view.page = i;
                 self.view.scroll = 0.0;
@@ -671,6 +710,32 @@ impl Win {
     }
 
     /// Sets one key in config.toml (the island reloads it by itself).
+    /// Starts typing into the box of row `i`, with what it says now.
+    fn start_typing(&mut self, i: usize) {
+        if self.view.typing.as_ref().is_some_and(|(at, _)| *at == i) {
+            return;
+        }
+        let Some(Control::Text { list, get, .. }) = self.view.pages[self.view.page].rows.get(i).map(|r| &r.control) else { return };
+        let mut field = if *list { Field::with_room(LIST_ROOM) } else { Field::default() };
+        field.text = get(&self.view.cfg);
+        // The window has the keyboard already.
+        field.focus(self.hwnd);
+        self.view.typing = Some((i, field));
+    }
+
+    /// Stops typing: what was typed is saved (`keep`), or forgotten.
+    fn end_typing(&mut self, keep: bool) {
+        let Some((i, mut field)) = self.view.typing.take() else { return };
+        field.let_go();
+        let Some(Control::Text { table, key, list, get, .. }) = self.view.pages[self.view.page].rows.get(i).map(|r| &r.control) else { return };
+        let (table, key, list) = (*table, *key, *list);
+        // Nothing changed: nothing written, and the file's own words stay.
+        if !keep || typed_value(&field.text, list) == typed_value(&get(&self.view.cfg), list) {
+            return;
+        }
+        self.write(table, key, &typed_value(&field.text, list));
+    }
+
     fn write(&mut self, table: &str, key: &str, value: &str) {
         self.write_all(table, &[(key, value)]);
     }
@@ -743,7 +808,7 @@ impl View {
     /// The preview's height and the gap under it, on the page that has one
     /// (the one with the themes).
     fn preview_room(page: &Page) -> f32 {
-        if page.rows.iter().any(|r| matches!(r.control, Control::Themes)) { PREVIEW_H + CARD_GAP } else { 0.0 }
+        if ISLAND_PREVIEW && page.rows.iter().any(|r| matches!(r.control, Control::Themes)) { PREVIEW_H + CARD_GAP } else { 0.0 }
     }
 
     /// How tall each row of the page is.
@@ -827,6 +892,7 @@ impl View {
             }
             Control::Choice { options, .. } => widgets::segments_width(p, &labels(options)),
             Control::Slider { .. } => SLIDER_W + VALUE_W,
+            Control::Text { .. } => TEXT_W,
             _ => 0.0,
         }
     }
@@ -872,6 +938,23 @@ impl View {
                 hits.extend(segs.into_iter().zip(options.iter()).map(|(s, (v, _))| (s, Hit::Choice(table, key, v))));
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
+            Control::Text { hint, get, .. } => {
+                let b = RectF { x: right - TEXT_W, y: cy - TEXT_H / 2.0, w: TEXT_W, h: TEXT_H };
+                let typing = self.typing.as_ref().filter(|(at, _)| *at == i).map(|(_, f)| f);
+                let look = self.ptr.look(b);
+                p.round_rect(b, R_CONTROL, faint(if typing.is_some() { 0x14 } else if look != Look::Idle { 0x10 } else { 0x0B }));
+                p.round_rect_stroke(b, R_CONTROL, if typing.is_some() { 1.5 } else { 1.0 }, if typing.is_some() { p.theme.accent } else { faint(0x12) });
+                let inner = RectF { x: b.x + 10.0, w: b.w - 20.0, ..b };
+                match typing {
+                    Some(f) => f.draw(p, inner, hint, 13.5),
+                    None => {
+                        let now = get(&self.cfg);
+                        let (words, color) = if now.trim().is_empty() { (*hint, p.theme.subtext) } else { (now.as_str(), p.theme.text) };
+                        p.text(words, inner, &TextStyle { size: 13.5, color, ..TextStyle::default() });
+                    }
+                }
+                hits.push((b, Hit::Text(i)));
+            }
             Control::Themes => self.draw_themes(p, r, hits),
             Control::Muted => {
                 let hint = tr("None. Use the bell-off button on a notification to mute its app.");
@@ -1248,7 +1331,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr, size: (W, H), flip: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr, size: (W, H), flip: None, typing: None };
         v.clamp_scroll();
         v
     }
@@ -1306,7 +1389,7 @@ mod tests {
         use crate::i18n::{Lang, set};
         for (lang, name) in [(Lang::Ja, "ja"), (Lang::Hi, "hi"), (Lang::De, "de"), (Lang::Ru, "ru"), (Lang::ZhCn, "zh"), (Lang::Ko, "ko"), (Lang::Es, "es"), (Lang::He, "he")] {
             set(lang);
-            drawn(&format!("settings-taskbar-{name}"), &view("Taskbar", Pointer::default()));
+            drawn(&format!("settings-taskbar-{name}"), &view("Dock", Pointer::default()));
         }
         set(Lang::En);
     }
@@ -1346,11 +1429,11 @@ mod tests {
         language.clamp_scroll();
         drawn("settings-language", &language);
         drawn("settings-appearance", &view("Appearance", at(120.0, 98.0)));
-        drawn("settings-taskbar", &view("Taskbar", Pointer { at: Some((697.0, 282.0)), down: true }));
+        drawn("settings-taskbar", &view("Dock", Pointer { at: Some((697.0, 282.0)), down: true }));
         drawn("settings-tabs", &view("Tabs", at(780.0, 190.0)));
         drawn("settings-data", &view("Data & about", at(330.0, 205.0)));
         drawn("settings-calendar", &view("Calendar", Pointer::default()));
-        let mut narrow = view("Taskbar", at(330.0, 210.0));
+        let mut narrow = view("Dock", at(330.0, 210.0));
         narrow.size = (MIN_W, MIN_H - 32.0);
         let mut hits = Vec::new();
         crate::ui::painter::shot::take("settings-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| narrow.draw(p, true, &mut hits));

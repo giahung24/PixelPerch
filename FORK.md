@@ -46,6 +46,7 @@ this file says what the fork changes and what is decided. Keep it true.
 | The weather on the left piece | opens the dock's own weather popup: now, today's low and high, the days ahead | `taskbar/weatherpop.rs`, `taskbar/weatherbar.rs`, `FlyoutKind::Weather`, `weather::days_asked` |
 | The tabs button | a button in the status piece (`status_order` item `tabs`, before the clock) opens the island's own tabs in a popup over the dock: `[taskbar] tabs`, Clipboard and Tools unless told | `app/docktabs.rs` (the app owns it), `taskbar/tabsbar.rs`, `FlyoutKind::Tabs`, `AppEvent::DockTabs`, `WM_APP_TABS` |
 | Reminders from the dock | typed into the box at the bottom of the calendar popup's card; the Calendar tab keeps them | `taskbar/calpop.rs` (`Write`, `take_reminder`), `calbar.rs`, `AppEvent::AddReminder` |
+| Settings | the dock's page first ("Dock"); the notch's pages (Behaviour, Popups) and rows left out; new rows: three pieces, the weather's place and unit, the tabs of the dock's popup, the media to pass over; boxes that words are typed into | `settings/model.rs` (`pages` = `for_the_dock(all_pages())`, `Control::Text`, `typed_value`), `settings/window.rs` (`typing`, `WM_CHAR`) |
 | Lunar dates | the Vietnamese lunar calendar, worked out in the program; `[calendar] lunar` (on), "Lunar dates" on Settings' Calendar page | `calendar/lunar.rs` |
 | An event's time | with the time it ends ("09:30 – 10:00"), in the popup and in the Calendar tab | `calendar/when.rs` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
@@ -508,11 +509,25 @@ is done.
   - A card clicked with `[clipboard] paste_on_click`: the popup closes, the
     app that had the keyboard gets it back, and 80 ms later Ctrl+V goes to
     it, if it is still in front (`App::paste_copied`).
-- **7. Settings, once all of that is done:** take out what this fork has no
-  use for (the notch's pages and rows), add what its docks lack (the
-  weather's place, the words of `[music] skip`, a switch for the pieces),
-  and put the pages in an order
-  that suits a dock.
+- **7. Settings** (*written, not yet built*): the original's pages stay as
+  they are (`all_pages`, with their own tests); `for_the_dock` makes them
+  the dock's. The notch's code stays, and so do its keys in config.toml.
+  - Left out: the pages Behaviour and Popups (popups don't show while the
+    notch is off), every `[island]` row but opacity and the open size (the
+    tabs popup takes that size), and the rows for the notch's screen, its
+    music and notification popups (`notch_only`). Appearance has no
+    island preview any more (`ISLAND_PREVIEW`).
+  - Added: "Three pieces" (`[taskbar] pieces`, step 4b) after the dock's
+    length; a card with the weather's place (`[widgets] place`) and unit;
+    the tabs of the dock's popup (`[taskbar] tabs`); on Music, the media to
+    pass over (`[music] skip`).
+  - Order: Dock, Appearance, General, Calendar, Music, Clipboard, Tabs,
+    Notifications, AI, Data & about.
+  - **Words are typed** into a box (`Control::Text`), the first in Settings:
+    a press on it takes the keyboard there, Enter or a press elsewhere (or
+    leaving the window) saves, Esc puts the words back. A list is written
+    with commas between (`typed_value`). Nothing is written when nothing
+    changed.
 
 Put off, to look at again: **a window minimised from its dock button**
 still flies to the top of the screen or only fades. Answering

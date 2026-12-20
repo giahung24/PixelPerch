@@ -768,3 +768,14 @@ Year of the Pig	돼지의 해
 Dock	독
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	독 자체 팝업, 아일랜드의 PixelPerch 컨트롤 또는 Windows 빠른 설정
 Clipboard and tools	클립보드 및 도구
+Three pieces	세 부분
+The weather and player, the apps, and the status items apart; off, one dock	날씨와 플레이어, 앱, 상태 항목을 따로 표시. 끄면 하나의 독
+Weather place	날씨 위치
+The town the dock shows the weather of	독에 날씨를 표시할 도시
+For the weather on the dock and in the Widgets tab	독과 위젯 탭의 날씨
+Tabs in the dock's popup	독 팝업의 탭
+By their names, with commas between; only tabs switched on in Tabs show	이름을 쉼표로 구분해 입력. 탭에서 켠 탭만 표시됩니다
+Media to pass over	건너뛸 미디어
+Words in its title, artist or player, with commas between: a video on Facebook says Facebook	제목, 아티스트, 플레이어에 들어 있는 단어를 쉼표로 구분해 입력. Facebook 동영상에는 Facebook이 들어 있습니다
+Startup, updates and language	시작, 업데이트, 언어
+Theme, glass, and the size of the tabs popup	테마, 유리 효과, 탭 팝업 크기

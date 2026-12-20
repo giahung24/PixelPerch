@@ -768,3 +768,14 @@ Year of the Pig	Năm Hợi
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Popup riêng của dock, các điều khiển của PixelPerch trên island, hoặc cài đặt nhanh của Windows
 Clipboard and tools	Bảng nhớ tạm và công cụ
+Three pieces	Ba cụm
+The weather and player, the apps, and the status items apart; off, one dock	Thời tiết và trình phát, các app, và cụm trạng thái tách riêng; tắt thì thành một dock
+Weather place	Nơi xem thời tiết
+The town the dock shows the weather of	Thành phố mà dock hiện thời tiết
+For the weather on the dock and in the Widgets tab	Cho thời tiết trên dock và trong tab Widgets
+Tabs in the dock's popup	Các tab trong popup của dock
+By their names, with commas between; only tabs switched on in Tabs show	Theo tên, cách nhau bằng dấu phẩy; chỉ hiện các tab đang bật trong mục Tabs
+Media to pass over	Media bỏ qua
+Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Các từ trong tên bài, nghệ sĩ hoặc trình phát, cách nhau bằng dấu phẩy: video trên Facebook có chữ Facebook
+Startup, updates and language	Khởi động, cập nhật và ngôn ngữ
+Theme, glass, and the size of the tabs popup	Giao diện, hiệu ứng kính và kích thước popup tab

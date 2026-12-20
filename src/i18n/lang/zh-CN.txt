@@ -768,3 +768,14 @@ Year of the Pig	猪年
 Dock	程序坞
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	程序坞自带的弹出面板、灵动岛上的 PixelPerch 控件，或 Windows 快速设置
 Clipboard and tools	剪贴板和工具
+Three pieces	三段
+The weather and player, the apps, and the status items apart; off, one dock	天气和播放器、应用、状态项分开显示；关闭则为一个程序坞
+Weather place	天气地点
+The town the dock shows the weather of	程序坞显示天气的城市
+For the weather on the dock and in the Widgets tab	用于程序坞和小组件标签页中的天气
+Tabs in the dock's popup	程序坞弹出面板中的标签页
+By their names, with commas between; only tabs switched on in Tabs show	按名称填写，用逗号分隔；只显示在“标签页”中已开启的
+Media to pass over	要跳过的媒体
+Words in its title, artist or player, with commas between: a video on Facebook says Facebook	标题、艺术家或播放器中的词，用逗号分隔：Facebook 上的视频会含有 Facebook
+Startup, updates and language	启动、更新和语言
+Theme, glass, and the size of the tabs popup	主题、玻璃效果和标签页弹出面板的大小

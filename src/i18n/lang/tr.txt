@@ -768,3 +768,14 @@ Year of the Pig	Domuz Yılı
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Dock'un kendi açılır penceresi, adadaki PixelPerch denetimleri veya Windows hızlı ayarları
 Clipboard and tools	Pano ve araçlar
+Three pieces	Üç parça
+The weather and player, the apps, and the status items apart; off, one dock	Hava durumu ve oynatıcı, uygulamalar ve durum öğeleri ayrı; kapalıyken tek dock
+Weather place	Hava durumu konumu
+The town the dock shows the weather of	Dock'un hava durumunu gösterdiği şehir
+For the weather on the dock and in the Widgets tab	Dock'taki ve Widgets sekmesindeki hava durumu için
+Tabs in the dock's popup	Dock açılır penceresindeki sekmeler
+By their names, with commas between; only tabs switched on in Tabs show	Adlarıyla, aralarında virgülle; yalnızca Sekmeler'de açık olanlar görünür
+Media to pass over	Atlanacak medya
+Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Başlığında, sanatçısında veya oynatıcısında geçen sözcükler, aralarında virgülle: Facebook'taki bir video Facebook der
+Startup, updates and language	Başlangıç, güncellemeler ve dil
+Theme, glass, and the size of the tabs popup	Tema, cam ve sekme açılır penceresinin boyutu

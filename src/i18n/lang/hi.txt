@@ -768,3 +768,14 @@ Year of the Pig	सूअर का वर्ष
 Dock	डॉक
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	डॉक का अपना पॉपअप, आइलैंड पर PixelPerch के नियंत्रण, या Windows की त्वरित सेटिंग्स
 Clipboard and tools	क्लिपबोर्ड और टूल
+Three pieces	तीन हिस्से
+The weather and player, the apps, and the status items apart; off, one dock	मौसम और प्लेयर, ऐप्स और स्थिति आइटम अलग-अलग; बंद होने पर एक डॉक
+Weather place	मौसम का स्थान
+The town the dock shows the weather of	वह शहर जिसका मौसम डॉक दिखाता है
+For the weather on the dock and in the Widgets tab	डॉक पर और Widgets टैब में मौसम के लिए
+Tabs in the dock's popup	डॉक के पॉपअप में टैब
+By their names, with commas between; only tabs switched on in Tabs show	उनके नामों से, बीच में अल्पविराम; केवल टैब में चालू टैब दिखते हैं
+Media to pass over	छोड़े जाने वाले मीडिया
+Words in its title, artist or player, with commas between: a video on Facebook says Facebook	उसके शीर्षक, कलाकार या प्लेयर में शब्द, बीच में अल्पविराम: Facebook के वीडियो में Facebook लिखा होता है
+Startup, updates and language	स्टार्टअप, अपडेट और भाषा
+Theme, glass, and the size of the tabs popup	थीम, ग्लास और टैब पॉपअप का आकार

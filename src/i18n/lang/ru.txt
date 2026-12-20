@@ -768,3 +768,14 @@ Year of the Pig	Год Свиньи
 Dock	Док
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Собственное окно дока, элементы управления PixelPerch на острове или быстрые настройки Windows
 Clipboard and tools	Буфер обмена и инструменты
+Three pieces	Три части
+The weather and player, the apps, and the status items apart; off, one dock	Погода и плеер, приложения и значки состояния отдельно; выкл. — один док
+Weather place	Место для погоды
+The town the dock shows the weather of	Город, погоду которого показывает док
+For the weather on the dock and in the Widgets tab	Для погоды на доке и во вкладке «Виджеты»
+Tabs in the dock's popup	Вкладки в окне дока
+By their names, with commas between; only tabs switched on in Tabs show	По именам через запятую; показываются только вкладки, включённые в разделе «Вкладки»
+Media to pass over	Пропускаемые медиа
+Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Слова в названии, исполнителе или плеере через запятую: видео в Facebook содержит Facebook
+Startup, updates and language	Запуск, обновления и язык
+Theme, glass, and the size of the tabs popup	Тема, стекло и размер окна вкладок

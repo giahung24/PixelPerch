@@ -53,6 +53,7 @@ Brightness
 Brightness can't be changed on this screen
 Built-in screen
 Busy
+By their names, with commas between; only tabs switched on in Tabs show
 CPU
 Calendar
 Calm
@@ -170,6 +171,7 @@ Folder with {} items
 Follow mouse
 Fonts
 For the weather in the Widgets tab
+For the weather on the dock and in the Widgets tab
 Force end
 Forest
 Found 1 event in {} ✓
@@ -288,6 +290,7 @@ Make it…
 Make them… (one PDF for all)
 Maximised and snapped windows stop below it
 Measuring…
+Media to pass over
 Memory
 Microphone
 Microphone in use
@@ -529,6 +532,7 @@ Start on the dock
 Start settings
 Start with Windows
 Startup apps
+Startup, updates and language
 Startup, updates and where the island shows
 Sticky keys
 Sticky keys aren't available
@@ -538,6 +542,7 @@ Sunset
 Support PixelPerch
 Synced lyrics
 Tabs
+Tabs in the dock's popup
 Task Manager
 Task Manager order
 Task Manager rows
@@ -575,12 +580,15 @@ The one playing
 The picture service didn't answer
 The shelf is full
 The soft shadow under the dock's floating pieces
+The town the dock shows the weather of
 The update couldn't be put in place. Nothing has changed.
 The update is being fetched again
+The weather and player, the apps, and the status items apart; off, one dock
 The weather service didn't answer
 The window couldn't be opened.
 Their copies stay out of the history
 Theme
+Theme, glass, and the size of the tabs popup
 Theme, shape and size of the island
 Themes
 Themes without an accent of their own use it, and follow when it changes
@@ -600,6 +608,7 @@ This file isn't whole ({} names)
 This is PixelPerch {}
 This is the newest
 This needs Microsoft Office or LibreOffice
+Three pieces
 Thunderstorm
 Time's up
 Timer
@@ -652,6 +661,7 @@ Wait for this one first
 Wallpaper
 Wallpapers
 Weather
+Weather place
 Website
 What drops down from the island
 What the closed island shows
@@ -704,6 +714,7 @@ With Auto-hide on
 With more than one screen
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
+Words in its title, artist or player, with commas between: a video on Facebook says Facebook
 Working on it…
 Write something down…
 W{}

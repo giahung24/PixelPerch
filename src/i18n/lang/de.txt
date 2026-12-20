@@ -768,3 +768,14 @@ Year of the Pig	Jahr des Schweins
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Das eigene Popup des Docks, PixelPerch-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
 Clipboard and tools	Zwischenablage und Tools
+Three pieces	Drei Teile
+The weather and player, the apps, and the status items apart; off, one dock	Wetter und Player, Apps und Statussymbole getrennt; aus: ein Dock
+Weather place	Ort für das Wetter
+The town the dock shows the weather of	Der Ort, dessen Wetter das Dock zeigt
+For the weather on the dock and in the Widgets tab	Für das Wetter im Dock und im Tab „Widgets“
+Tabs in the dock's popup	Tabs im Popup des Docks
+By their names, with commas between; only tabs switched on in Tabs show	Mit ihren Namen, durch Kommas getrennt; nur unter „Tabs“ eingeschaltete erscheinen
+Media to pass over	Zu überspringende Medien
+Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Wörter in Titel, Künstler oder Player, durch Kommas getrennt: ein Video auf Facebook enthält Facebook
+Startup, updates and language	Start, Updates und Sprache
+Theme, glass, and the size of the tabs popup	Design, Glas und Größe des Tab-Popups

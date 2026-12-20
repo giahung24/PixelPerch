@@ -769,3 +769,14 @@ Year of the Pig	שנת החזיר
 Dock	תחנת העגינה
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	החלון הקופץ של תחנת העגינה, הפקדים של PixelPerch באי, או ההגדרות המהירות של Windows
 Clipboard and tools	לוח וכלים
+Three pieces	שלושה חלקים
+The weather and player, the apps, and the status items apart; off, one dock	מזג האוויר והנגן, האפליקציות ופריטי המצב בנפרד; כבוי, תחנת עגינה אחת
+Weather place	מיקום מזג האוויר
+The town the dock shows the weather of	העיר שמזג האוויר שלה מוצג בתחנת העגינה
+For the weather on the dock and in the Widgets tab	למזג האוויר בתחנת העגינה ובכרטיסייה Widgets
+Tabs in the dock's popup	כרטיסיות בחלון הקופץ של תחנת העגינה
+By their names, with commas between; only tabs switched on in Tabs show	לפי שמן, מופרדות בפסיקים; מופיעות רק כרטיסיות שמופעלות בכרטיסיות
+Media to pass over	מדיה לדלג עליה
+Words in its title, artist or player, with commas between: a video on Facebook says Facebook	מילים בכותרת, באמן או בנגן, מופרדות בפסיקים: סרטון בפייסבוק כולל Facebook
+Startup, updates and language	הפעלה, עדכונים ושפה
+Theme, glass, and the size of the tabs popup	ערכת נושא, זכוכית וגודל החלון הקופץ של הכרטיסיות
