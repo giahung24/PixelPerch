@@ -6,6 +6,7 @@ what it touches and what could go wrong. Delete this file once a build of
 all of it has been tried.
 
 Last build tried: run 50642075148, commit `b86d3a4` (5b, the calendar popup).
+Built, not yet tried: run 50658446716, commit `de71ce0` (everything below; 1176 tests passed on Windows).
 
 ## Commits
 
