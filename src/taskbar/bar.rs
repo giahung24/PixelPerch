@@ -33,6 +33,7 @@ use super::drop;
 use super::layout::{BUTTON_W, Contents, DOCK_PAD, DockParts, TRAY_W, layout_dock, stretch};
 use super::lens::{GROWTH, Lens};
 use super::pieces::{self, Piece};
+use super::shadow::{self, Shadow};
 use crate::config::{BarShape, Rgba, StartLogo, StatusItem, TaskbarCfg, Theme, VerticalAlign, resolved_status_order};
 use crate::controls::panel::{battery_color, battery_glyph};
 use crate::layout::{RectF, RectI};
@@ -272,6 +273,9 @@ pub struct Bar {
     pub hwnd: HWND,
     pub monitor: MonitorInfo,
     pub visual: IslandVisual,
+    /// Its shadow while it floats (this fork, see `shadow`); a piece that
+    /// couldn't have one goes without.
+    shadow: Option<Shadow>,
     /// Every part, in window DIPs.
     pub parts: DockParts,
     pub hits: Vec<(RectF, BarHit)>,
@@ -476,11 +480,16 @@ impl Bar {
         };
         let mut visual = visual;
         visual.set_pace(cfg.speed.pace());
+        let mut shadow = Shadow::new(dev).map_err(|e| log::debug(&format!("taskbar shadow failed: {e}"))).ok();
+        if let Some(s) = &mut shadow {
+            s.set_pace(cfg.speed.pace());
+        }
         // From here, Drop destroys the window.
         let mut bar = Bar {
             hwnd,
             monitor: mon.clone(),
             visual,
+            shadow,
             parts: DockParts::default(),
             hits: Vec::new(),
             hovered: None,
@@ -526,6 +535,14 @@ impl Bar {
         let more = (Lens::full(0.0).swell() * s).ceil();
         let (mw, mh) = if self.side.is_vertical() { (more, 0.0) } else { (0.0, more) };
         self.visual.resize_content(dev, self.area.width() as f32 + mw, self.area.height() as f32 + mh)?;
+        if let Some(sh) = &mut self.shadow {
+            // Room for the dock at its thickest under the pointer, wherever
+            // its gap puts it.
+            let cover = shadow::strip(self.monitor.rect, s, self.thick + rest_swell() + BUMP + 2.0 * self.gap, self.side);
+            if let Err(e) = sh.cover(cover) {
+                log::debug(&format!("taskbar shadow failed: {e}"));
+            }
+        }
         if self.dock.is_some() {
             self.lens = Lens::default();
             let dock = self.dock_for(self.parts.len, rest_swell());
@@ -624,6 +641,54 @@ impl Bar {
         if self.side.is_vertical() { (0.0, self.shoulder()) } else { (self.shoulder(), 0.0) }
     }
 
+    /// How long the glass's and the shadow's animations take next to the
+    /// usual ones.
+    pub fn set_pace(&mut self, pace: f32) {
+        self.visual.set_pace(pace);
+        if let Some(s) = &mut self.shadow {
+            s.set_pace(pace);
+        }
+    }
+
+    /// What the shadow goes round: the glass, while this piece floats and
+    /// is out, and the setting isn't none.
+    fn casts(&self) -> Option<(RectI, shadow::Edge)> {
+        let floats = self.hang.is_none() && !self.full;
+        let strength = shadow::strength();
+        let dock = self.dock.filter(|_| floats && strength > 0.0 && !self.hidden() && self.hiding.place() == Place::Out)?;
+        Some((dock, shadow::Edge::of(self.radius_px(), self.monitor.scale, strength)))
+    }
+
+    /// Puts the shadow round the glass or takes it away; with `animate` it
+    /// springs to its place as the glass does.
+    fn cast(&mut self, animate: bool) {
+        let (casts, above) = (self.casts(), self.hwnd);
+        let Some(s) = &mut self.shadow else { return };
+        let res = match casts {
+            Some((dock, edge)) => {
+                // Coming in, it has no place yet to spring from.
+                let animate = animate && s.is_on();
+                s.follow(dock, edge, animate).and_then(|_| s.show(above))
+            }
+            None => s.hide(),
+        };
+        if let Err(e) = res {
+            log::debug(&format!("taskbar shadow failed: {e}"));
+        }
+    }
+
+    /// The setting changed under a shadow that stays where it is.
+    fn keep_shadow(&mut self) {
+        let fresh = match (&self.shadow, self.casts()) {
+            (None, _) => true,
+            (Some(s), Some((_, edge))) => s.shows(edge),
+            (Some(s), None) => !s.is_on(),
+        };
+        if !fresh {
+            self.cast(false);
+        }
+    }
+
     /// Moves the window to the dock's place `r`: a strip along the screen's
     /// edge while the dock is tucked away, and unseen while it is gone.
     fn set_window(&mut self, r: RectI) -> Result<()> {
@@ -662,6 +727,7 @@ impl Bar {
         let (r, sh) = (self.radius_px(), self.shoulder_px());
         self.visual.set_shape(size_of_rect(dock), offset_in(dock, self.rect), r, self.hang, sh, false)?;
         self.clip(Some(dock));
+        self.cast(false);
         Ok(())
     }
 
@@ -721,6 +787,7 @@ impl Bar {
         }
         let slides = was == Place::Out && self.hiding.place() == Place::Tucked;
         self.tucking = slides;
+        self.cast(false);
         self.visual.slide(self.way_out(), 0.0, slides)?;
         match self.dock {
             Some(d) if !slides => self.set_window(d),
@@ -734,7 +801,9 @@ impl Bar {
         self.shrinking = false;
         self.set_window(dock)?;
         let (r, sh) = (self.radius_px(), self.shoulder_px());
-        self.visual.set_shape(size_of_rect(dock), ZERO, r, self.hang, sh, false)
+        self.visual.set_shape(size_of_rect(dock), ZERO, r, self.hang, sh, false)?;
+        self.cast(false);
+        Ok(())
     }
 
     /// Springs the dock to `dock` (see the module notes).
@@ -749,13 +818,17 @@ impl Bar {
             self.shrinking = true;
             // Growing back inside a window kept larger: all of it again.
             self.clip(None);
-            return self.visual.set_shape(size_of_rect(dock), offset_in(dock, self.rect), r, hang, sh, true);
+            self.visual.set_shape(size_of_rect(dock), offset_in(dock, self.rect), r, hang, sh, true)?;
+            self.cast(true);
+            return Ok(());
         }
         // Growing: the glass starts where it was, inside the new window.
         self.shrinking = false;
         self.visual.set_shape(size_of_rect(old), offset_in(old, dock), r, hang, sh, false)?;
         self.set_window(dock)?;
-        self.visual.set_shape(size_of_rect(dock), ZERO, r, hang, sh, true)
+        self.visual.set_shape(size_of_rect(dock), ZERO, r, hang, sh, true)?;
+        self.cast(true);
+        Ok(())
     }
 
     /// After a shrink's animation: the window follows the dock. Returns
@@ -846,6 +919,7 @@ impl Bar {
         let (dx, dy) = self.body_start();
         self.parts = parts.moved(at.x / s + dx, at.y / s + dy);
         self.hits = hits_of(&self.parts);
+        self.keep_shadow();
     }
 
     /// Puts the dock on `dock` at once, in a window with room for all it
@@ -863,7 +937,9 @@ impl Bar {
             self.clip(None);
         }
         let (r, sh) = (self.radius_px(), self.shoulder_px());
-        self.visual.set_shape(size_of_rect(dock), offset_in(dock, window), r, self.hang, sh, false)
+        self.visual.set_shape(size_of_rect(dock), offset_in(dock, window), r, self.hang, sh, false)?;
+        self.cast(false);
+        Ok(())
     }
 
     /// Paints the last scene again, where everything already is.

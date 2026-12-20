@@ -740,3 +740,5 @@ Glass edge	Borda do vidro
 The light line round the dock and its popups	A linha clara em volta do dock e dos seus pop-ups
 Glass sheen	Brilho do vidro
 The faint light across the dock and its popups, from above	A luz suave que vem de cima sobre o dock e os seus pop-ups
+Glass shadow	Sombra do vidro
+The soft shadow under the dock's floating pieces	A sombra suave sob as partes flutuantes do dock

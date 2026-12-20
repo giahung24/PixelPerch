@@ -711,6 +711,9 @@ pub struct TaskbarCfg {
     /// The faint light across each piece and popup from above, in percent
     /// (this fork). 0: none, as in the original.
     pub sheen: f32,
+    /// The soft shadow under each floating piece, in percent (this fork).
+    /// 0: none, as in the original.
+    pub shadow: f32,
     /// The time and date on the dock too (the notch shows them when idle).
     pub clock: bool,
     /// The mouse wheel over the dock turns the volume.
@@ -770,6 +773,7 @@ impl Default for TaskbarCfg {
             pieces: true,
             rim: 42.0,
             sheen: 42.0,
+            shadow: 42.0,
             clock: false,
             wheel_volume: false,
             height: 48.0,

@@ -740,3 +740,5 @@ Glass edge	Кромка стекла
 The light line round the dock and its popups	Светлая линия вокруг дока и его всплывающих окон
 Glass sheen	Блик стекла
 The faint light across the dock and its popups, from above	Слабый свет сверху на доке и его всплывающих окнах
+Glass shadow	Тень стекла
+The soft shadow under the dock's floating pieces	Мягкая тень под парящими частями дока

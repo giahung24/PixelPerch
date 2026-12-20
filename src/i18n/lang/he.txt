@@ -741,3 +741,5 @@ Glass edge	קצה הזכוכית
 The light line round the dock and its popups	הקו הבהיר סביב תחנת העגינה והחלונות הקופצים שלה
 Glass sheen	ברק הזכוכית
 The faint light across the dock and its popups, from above	האור העדין מלמעלה על תחנת העגינה והחלונות הקופצים שלה
+Glass shadow	צל הזכוכית
+The soft shadow under the dock's floating pieces	הצל הרך מתחת לחלקים הצפים של תחנת העגינה

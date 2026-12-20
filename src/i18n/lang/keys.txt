@@ -188,6 +188,7 @@ Ghibli
 GitHub couldn't be asked
 Glass
 Glass edge
+Glass shadow
 Glass sheen
 Google Calendar, Outlook or Todoist, by their secret link
 Graphite
@@ -560,6 +561,7 @@ The notch already shows the time when nothing is playing
 The one playing
 The picture service didn't answer
 The shelf is full
+The soft shadow under the dock's floating pieces
 The update couldn't be put in place. Nothing has changed.
 The update is being fetched again
 The weather service didn't answer

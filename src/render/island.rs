@@ -104,7 +104,7 @@ const SLIDE_FADE_MS: i64 = 200;
 /// spring had taken it. An animation that stands still takes over for sure,
 /// but a spring started at once after it starts from the plain value: set
 /// both.
-fn at_once2(c: &Compositor, v: Vector2) -> Result<Vector2KeyFrameAnimation> {
+pub(crate) fn at_once2(c: &Compositor, v: Vector2) -> Result<Vector2KeyFrameAnimation> {
     let a = c.CreateVector2KeyFrameAnimation()?;
     a.InsertKeyFrame(0.0, v)?;
     a.InsertKeyFrame(1.0, v)?;
@@ -112,7 +112,7 @@ fn at_once2(c: &Compositor, v: Vector2) -> Result<Vector2KeyFrameAnimation> {
     Ok(a)
 }
 
-fn at_once3(c: &Compositor, v: Vector3) -> Result<Vector3KeyFrameAnimation> {
+pub(crate) fn at_once3(c: &Compositor, v: Vector3) -> Result<Vector3KeyFrameAnimation> {
     let a = c.CreateVector3KeyFrameAnimation()?;
     a.InsertKeyFrame(0.0, v)?;
     a.InsertKeyFrame(1.0, v)?;
@@ -125,7 +125,7 @@ fn period(pace: f32) -> TimeSpan {
     TimeSpan { duration: (SPRING_PERIOD_100NS as f32 * pace) as i64 }
 }
 
-fn spring2(c: &windows::UI::Composition::Compositor, pace: f32, v: Vector2) -> Result<windows::UI::Composition::SpringVector2NaturalMotionAnimation> {
+pub(crate) fn spring2(c: &windows::UI::Composition::Compositor, pace: f32, v: Vector2) -> Result<windows::UI::Composition::SpringVector2NaturalMotionAnimation> {
     let a = c.CreateSpringVector2Animation()?;
     a.SetFinalValue(&IReference::from(v))?;
     a.SetDampingRatio(SPRING_DAMPING)?;
@@ -133,7 +133,7 @@ fn spring2(c: &windows::UI::Composition::Compositor, pace: f32, v: Vector2) -> R
     Ok(a)
 }
 
-fn spring3(c: &windows::UI::Composition::Compositor, pace: f32, v: Vector3) -> Result<windows::UI::Composition::SpringVector3NaturalMotionAnimation> {
+pub(crate) fn spring3(c: &windows::UI::Composition::Compositor, pace: f32, v: Vector3) -> Result<windows::UI::Composition::SpringVector3NaturalMotionAnimation> {
     let a = c.CreateSpringVector3Animation()?;
     a.SetFinalValue(&IReference::from(v))?;
     a.SetDampingRatio(SPRING_DAMPING)?;
@@ -141,7 +141,7 @@ fn spring3(c: &windows::UI::Composition::Compositor, pace: f32, v: Vector3) -> R
     Ok(a)
 }
 
-fn fade(c: &windows::UI::Composition::Compositor, pace: f32, to: f32, ms: i64) -> Result<windows::UI::Composition::ScalarKeyFrameAnimation> {
+pub(crate) fn fade(c: &windows::UI::Composition::Compositor, pace: f32, to: f32, ms: i64) -> Result<windows::UI::Composition::ScalarKeyFrameAnimation> {
     let a = c.CreateScalarKeyFrameAnimation()?;
     a.InsertKeyFrame(1.0, to)?;
     a.SetDuration(TimeSpan { duration: ((ms as f32 * pace) as i64).max(1) * 10_000 })?;

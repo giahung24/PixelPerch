@@ -740,3 +740,5 @@ Glass edge	काँच का किनारा
 The light line round the dock and its popups	डॉक और उसके पॉपअप के चारों ओर की हल्की रेखा
 Glass sheen	काँच की चमक
 The faint light across the dock and its popups, from above	डॉक और उसके पॉपअप पर ऊपर से पड़ती हल्की रोशनी
+Glass shadow	काँच की छाया
+The soft shadow under the dock's floating pieces	डॉक के तैरते हिस्सों के नीचे की हल्की छाया

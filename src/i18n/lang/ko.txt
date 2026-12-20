@@ -740,3 +740,5 @@ Glass edge	유리 테두리
 The light line round the dock and its popups	독과 그 팝업을 두르는 밝은 선
 Glass sheen	유리 광택
 The faint light across the dock and its popups, from above	독과 그 팝업 위로 위에서 비치는 옅은 빛
+Glass shadow	유리 그림자
+The soft shadow under the dock's floating pieces	독의 떠 있는 조각 아래에 드리우는 부드러운 그림자

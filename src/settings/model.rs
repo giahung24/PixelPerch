@@ -232,6 +232,11 @@ pub fn pages() -> Vec<Page> {
                     k!("The faint light across the dock and its popups, from above"),
                     slider("taskbar", "sheen", 0.0, 100.0, 1.0, "%", |c| c.taskbar.sheen),
                 ),
+                row(
+                    k!("Glass shadow"),
+                    k!("The soft shadow under the dock's floating pieces"),
+                    slider("taskbar", "shadow", 0.0, 100.0, 1.0, "%", |c| c.taskbar.shadow),
+                ),
                 row(k!("Solid when closed"), k!("Windows behind don't show through; music colours still do"), toggle("island", "solid", |c| c.island.solid)),
                 row(
                     k!("Shape"),
@@ -735,8 +740,8 @@ mod tests {
     fn rows_are_grouped_into_cards() {
         assert_eq!(cards_of("General"), [0..3, 3..9, 9..12, 12..13]);
         // The theme cards stand alone; sizes and corners each have their own card.
-        // With this fork's two glass sliders in the second card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..7, 7..12, 12..15]);
+        // With this fork's three glass sliders in the second card.
+        assert_eq!(cards_of("Appearance"), [0..1, 1..8, 8..13, 13..16]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2]);

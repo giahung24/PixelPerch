@@ -740,3 +740,5 @@ Glass edge	Glaskante
 The light line round the dock and its popups	Die helle Linie um das Dock und seine Popups
 Glass sheen	Glasglanz
 The faint light across the dock and its popups, from above	Der schwache Lichtschein von oben auf dem Dock und seinen Popups
+Glass shadow	Glasschatten
+The soft shadow under the dock's floating pieces	Der weiche Schatten unter den schwebenden Teilen des Docks

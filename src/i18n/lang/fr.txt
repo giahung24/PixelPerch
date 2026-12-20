@@ -740,3 +740,5 @@ Glass edge	Bord du verre
 The light line round the dock and its popups	Le liseré clair autour du dock et de ses popups
 Glass sheen	Reflet du verre
 The faint light across the dock and its popups, from above	La lueur légère qui tombe d'en haut sur le dock et ses popups
+Glass shadow	Ombre du verre
+The soft shadow under the dock's floating pieces	L'ombre douce sous les éléments flottants du dock

@@ -15,6 +15,7 @@ use windows::Win32::Graphics::Direct2D::{
     D2D1_CAP_STYLE_ROUND, D2D1_DRAW_TEXT_OPTIONS_CLIP, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT, D2D1_ELLIPSE, D2D1_LINE_JOIN_ROUND, D2D1_ROUNDED_RECT,
     D2D1_STROKE_STYLE_PROPERTIES, ID2D1Bitmap1, ID2D1DeviceContext, ID2D1DeviceContext5, ID2D1SvgDocument, ID2D1LinearGradientBrush, ID2D1PathGeometry, ID2D1RenderTarget, ID2D1SolidColorBrush,
     D2D1_EXTEND_MODE_CLAMP, D2D1_GAMMA_2_2, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES,
+    D2D1_PRIMITIVE_BLEND_COPY, D2D1_PRIMITIVE_BLEND_SOURCE_OVER,
 };
 use windows::Win32::Graphics::Direct2D::Common::{D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_BEGIN_HOLLOW, D2D1_FIGURE_END_CLOSED, D2D1_FIGURE_END_OPEN, D2D1_GRADIENT_STOP};
 use windows::Win32::Graphics::DirectWrite::{
@@ -218,6 +219,24 @@ impl Painter<'_> {
         let half = width / 2.0;
         let rr = D2D1_ROUNDED_RECT { rect: d2d_rect(r.inset(half)), radiusX: (radius - half).max(0.0), radiusY: (radius - half).max(0.0) };
         unsafe { self.ctx.DrawRoundedRectangle(&rr, &self.brush, width, None) }
+    }
+
+    /// Black rounded rectangles round `r`, each taking the place of what
+    /// is under it instead of going over it: how far outside `r` each goes
+    /// and how dark it is (0 to 1), the widest first. A soft shadow is
+    /// drawn as such rings, each with exactly its own darkness; one with
+    /// none cuts a hole.
+    pub fn rings(&mut self, r: RectF, radius: f32, rings: &[(f32, f32)]) {
+        unsafe {
+            self.ctx.SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_COPY);
+            for &(out, dark) in rings {
+                self.brush.SetColor(&D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: dark });
+                let round = (radius + out).max(0.0);
+                let rr = D2D1_ROUNDED_RECT { rect: d2d_rect(r.inset(-out)), radiusX: round, radiusY: round };
+                self.ctx.FillRoundedRectangle(&rr, &self.brush);
+            }
+            self.ctx.SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_SOURCE_OVER);
+        }
     }
 
     /// A rounded rectangle lit from above: `c` at `alpha` at the top fading

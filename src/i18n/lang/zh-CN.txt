@@ -740,3 +740,5 @@ Glass edge	玻璃边缘
 The light line round the dock and its popups	程序坞及其弹窗四周的亮线
 Glass sheen	玻璃光泽
 The faint light across the dock and its popups, from above	从上方落在程序坞及其弹窗上的微光
+Glass shadow	玻璃阴影
+The soft shadow under the dock's floating pieces	程序坞各浮动部分下方的柔和阴影

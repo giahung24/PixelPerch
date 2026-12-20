@@ -740,3 +740,5 @@ Glass edge	Viền kính
 The light line round the dock and its popups	Đường sáng viền quanh dock và các popup của nó
 Glass sheen	Ánh kính
 The faint light across the dock and its popups, from above	Ánh sáng nhẹ từ trên chiếu xuống dock và các popup của nó
+Glass shadow	Bóng kính
+The soft shadow under the dock's floating pieces	Bóng đổ mềm bên dưới các cụm nổi của dock

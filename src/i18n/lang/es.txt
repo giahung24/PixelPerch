@@ -740,3 +740,5 @@ Glass edge	Borde del cristal
 The light line round the dock and its popups	La línea clara alrededor del dock y sus avisos emergentes
 Glass sheen	Brillo del cristal
 The faint light across the dock and its popups, from above	La luz tenue que cae desde arriba sobre el dock y sus avisos emergentes
+Glass shadow	Sombra del cristal
+The soft shadow under the dock's floating pieces	La sombra suave bajo las piezas flotantes del dock

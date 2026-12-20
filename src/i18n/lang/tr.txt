@@ -740,3 +740,5 @@ Glass edge	Cam kenarı
 The light line round the dock and its popups	Dock'un ve açılır pencerelerinin çevresindeki açık çizgi
 Glass sheen	Cam parlaklığı
 The faint light across the dock and its popups, from above	Dock'un ve açılır pencerelerinin üzerine yukarıdan düşen hafif ışık
+Glass shadow	Cam gölgesi
+The soft shadow under the dock's floating pieces	Dock'un yüzen parçalarının altındaki yumuşak gölge

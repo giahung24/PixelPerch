@@ -33,6 +33,7 @@ pub mod numkeys;
 pub mod peek;
 mod peekbar;
 pub mod pieces;
+pub mod shadow;
 mod quick;
 pub mod pins;
 mod relaunch;
@@ -401,8 +402,9 @@ fn sync_slot(slot: &mut Option<Host>, cfg: &Config, dev: &RenderDevice, tx: &Eve
         h.cfg = cfg.taskbar.clone();
         PACE.with(|p| p.set(h.cfg.speed.pace()));
         glass::set(&h.cfg);
+        shadow::set(&h.cfg);
         for b in &mut h.bars {
-            b.visual.set_pace(h.cfg.speed.pace());
+            b.set_pace(h.cfg.speed.pace());
             b.set_status_order(&h.cfg.status_order);
         }
         if pins_changed {
@@ -535,6 +537,7 @@ impl Host {
     fn start(mode: Mode, cfg: &Config, dev: &RenderDevice, tx: &EventSender) -> Option<Host> {
         PACE.with(|p| p.set(cfg.taskbar.speed.pace()));
         glass::set(&cfg.taskbar);
+        shadow::set(&cfg.taskbar);
         let mut h = Host {
             mode,
             side: geometry::resolve_side(cfg.taskbar.edge, explorer::windows_side()),
