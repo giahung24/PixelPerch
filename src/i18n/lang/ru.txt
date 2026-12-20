@@ -736,3 +736,7 @@ Lyrics on closed island	Текст песни на закрытом остров
 Show the current line on the closed island while playing	Показывать текущую строку на закрытом острове во время воспроизведения
 Always show clock in fullscreen	Всегда показывать часы в полноэкранном режиме
 Keeps the clock pill visible even when a fullscreen app is open	Оставляет капсулу часов видимой даже в полноэкранных приложениях
+Glass edge	Кромка стекла
+The light line round the dock and its popups	Светлая линия вокруг дока и его всплывающих окон
+Glass sheen	Блик стекла
+The faint light across the dock and its popups, from above	Слабый свет сверху на доке и его всплывающих окнах

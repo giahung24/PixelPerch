@@ -736,3 +736,7 @@ Lyrics on closed island	Paroles sur l'îlot fermé
 Show the current line on the closed island while playing	Afficher la ligne actuelle sur l'îlot fermé pendant la lecture
 Always show clock in fullscreen	Toujours afficher l'horloge en plein écran
 Keeps the clock pill visible even when a fullscreen app is open	Garde la pilule d'horloge visible même en plein écran
+Glass edge	Bord du verre
+The light line round the dock and its popups	Le liseré clair autour du dock et de ses popups
+Glass sheen	Reflet du verre
+The faint light across the dock and its popups, from above	La lueur légère qui tombe d'en haut sur le dock et ses popups

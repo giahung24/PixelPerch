@@ -221,6 +221,17 @@ pub fn pages() -> Vec<Page> {
                     k!("Lower shows more of what is behind the island and the dock"),
                     slider("island", "opacity", crate::config::OPACITY_MIN, 100.0, 5.0, "%", |c| c.active_theme().opacity()),
                 ),
+                // This fork's glass (see `taskbar/glass.rs`).
+                row(
+                    k!("Glass edge"),
+                    k!("The light line round the dock and its popups"),
+                    slider("taskbar", "rim", 0.0, 100.0, 1.0, "%", |c| c.taskbar.rim),
+                ),
+                row(
+                    k!("Glass sheen"),
+                    k!("The faint light across the dock and its popups, from above"),
+                    slider("taskbar", "sheen", 0.0, 100.0, 1.0, "%", |c| c.taskbar.sheen),
+                ),
                 row(k!("Solid when closed"), k!("Windows behind don't show through; music colours still do"), toggle("island", "solid", |c| c.island.solid)),
                 row(
                     k!("Shape"),

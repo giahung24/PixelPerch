@@ -736,3 +736,7 @@ Lyrics on closed island	Songtexte auf geschlossener Insel
 Show the current line on the closed island while playing	Zeige die aktuelle Zeile bei geschlossenem Island während der Wiedergabe an
 Always show clock in fullscreen	Uhr im Vollbild immer anzeigen
 Keeps the clock pill visible even when a fullscreen app is open	Hält die Uhr-Kapsel auch bei geöffneten Vollbild-Apps sichtbar
+Glass edge	Glaskante
+The light line round the dock and its popups	Die helle Linie um das Dock und seine Popups
+Glass sheen	Glasglanz
+The faint light across the dock and its popups, from above	Der schwache Lichtschein von oben auf dem Dock und seinen Popups

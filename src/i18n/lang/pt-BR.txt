@@ -736,3 +736,7 @@ Lyrics on closed island	Letras na ilha fechada
 Show the current line on the closed island while playing	Mostrar a linha atual na ilha fechada durante a reprodução
 Always show clock in fullscreen	Sempre mostrar o relógio em tela cheia
 Keeps the clock pill visible even when a fullscreen app is open	Mantém a pílula do relógio visível mesmo em tela cheia
+Glass edge	Borda do vidro
+The light line round the dock and its popups	A linha clara em volta do dock e dos seus pop-ups
+Glass sheen	Brilho do vidro
+The faint light across the dock and its popups, from above	A luz suave que vem de cima sobre o dock e os seus pop-ups

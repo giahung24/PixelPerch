@@ -187,6 +187,8 @@ Getting today's pictures…
 Ghibli
 GitHub couldn't be asked
 Glass
+Glass edge
+Glass sheen
 Google Calendar, Outlook or Todoist, by their secret link
 Graphite
 Hang from the edge like the notch, or float above it
@@ -550,7 +552,9 @@ The Windows logo in your accent colour, or in Windows' blue
 The clipboard has no link or program path.
 The closed island stays a thin line; hover it to see the music
 The dock sits in the middle of this edge
+The faint light across the dock and its popups, from above
 The last ones show here
+The light line round the dock and its popups
 The link didn't answer: check the internet connection, or copy it again.
 The notch already shows the time when nothing is playing
 The one playing

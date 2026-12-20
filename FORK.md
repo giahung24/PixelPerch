@@ -156,6 +156,9 @@ all. This fork adds, for floating pieces and flyouts:
   default (only on a dock along the bottom);
 - flyouts a shade lighter than the dock (`glass::raised`).
 
+Both have a slider on Settings' Appearance page ("Glass edge", "Glass
+sheen"), translated like every other text there.
+
 With `rim = 0` and `sheen = 0` a piece is drawn as the original draws it.
 Both are read again whenever the config is saved, and so is a theme, so the
 look can be tried without a build. How see-through and how light the glass

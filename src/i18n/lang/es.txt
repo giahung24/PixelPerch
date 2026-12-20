@@ -736,3 +736,7 @@ Lyrics on closed island	Letras en la isla cerrada
 Show the current line on the closed island while playing	Mostrar la línea actual en la isla cerrada durante la reproducción
 Always show clock in fullscreen	Mostrar siempre el reloj en pantalla completa
 Keeps the clock pill visible even when a fullscreen app is open	Mantiene visible la píldora del reloj incluso con apps en pantalla completa
+Glass edge	Borde del cristal
+The light line round the dock and its popups	La línea clara alrededor del dock y sus avisos emergentes
+Glass sheen	Brillo del cristal
+The faint light across the dock and its popups, from above	La luz tenue que cae desde arriba sobre el dock y sus avisos emergentes

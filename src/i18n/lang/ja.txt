@@ -736,3 +736,7 @@ Lyrics on closed island	閉じたアイランドに歌詞を表示
 Show the current line on the closed island while playing	再生中に現在の行を閉じたアイランドに表示します
 Always show clock in fullscreen	全画面でも時計を常に表示
 Keeps the clock pill visible even when a fullscreen app is open	全画面アプリ使用中も時計ピルを表示したままにします
+Glass edge	ガラスの縁
+The light line round the dock and its popups	ドックとそのポップアップを囲む明るい線
+Glass sheen	ガラスの光沢
+The faint light across the dock and its popups, from above	ドックとそのポップアップに上から差すかすかな光

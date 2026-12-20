@@ -736,3 +736,7 @@ Lyrics on closed island	बंद आइलैंड पर लिरिक्�
 Show the current line on the closed island while playing	प्ले करते समय बंद आइलैंड पर वर्तमान लाइन दिखाएं
 Always show clock in fullscreen	फ़ुलस्क्रीन में घड़ी हमेशा दिखाएँ
 Keeps the clock pill visible even when a fullscreen app is open	फ़ुलस्क्रीन ऐप खुले होने पर भी घड़ी पिल दिखाई देती रहती है
+Glass edge	काँच का किनारा
+The light line round the dock and its popups	डॉक और उसके पॉपअप के चारों ओर की हल्की रेखा
+Glass sheen	काँच की चमक
+The faint light across the dock and its popups, from above	डॉक और उसके पॉपअप पर ऊपर से पड़ती हल्की रोशनी
