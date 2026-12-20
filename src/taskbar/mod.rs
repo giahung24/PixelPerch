@@ -202,6 +202,9 @@ thread_local! {
     /// True while the host runs; see the module notes.
     static BUSY: Cell<bool> = const { Cell::new(false) };
     static QUEUE: RefCell<VecDeque<Deferred>> = const { RefCell::new(VecDeque::new()) };
+    /// Where each window's button is on screen, as last drawn: the answer
+    /// to `HSHELL_GETMINRECT` when it comes while the host is busy (`route`).
+    static MIN_RECTS: RefCell<HashMap<isize, RectI>> = RefCell::new(HashMap::new());
     /// Whether our bar is replacing Windows' (readable while busy).
     static ENABLED: Cell<bool> = const { Cell::new(false) };
     /// Whether the island is paused, as `App` last said; the dock menu's
@@ -495,6 +498,14 @@ pub fn route(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
             return Some(LRESULT(0));
         }
         if msg != 0 && msg == SHELL_MSG.get() {
+            // Where a window minimises to is wanted now, and can't wait in
+            // the queue: answered from what was last drawn. It is asked
+            // while the host is busy whenever a click on an app's button
+            // minimises its window, and with no answer the window flew to
+            // the screen's corner or only faded.
+            if wp.0 as u32 == HSHELL_GETMINRECT {
+                return Some(buttons::min_rect_noted(lp.0));
+            }
             QUEUE.with_borrow_mut(|q| q.push_back(Deferred::Shell(wp.0, lp.0)));
             return Some(LRESULT(0));
         }
@@ -843,6 +854,9 @@ impl Host {
         self.bars[i].draw(&self.dev, &self.text, &self.theme, scene);
         if self.main_bar().map(|m| self.status_holder(m)) == Some(i) {
             self.publish_tray_rects_for(Some(i));
+        }
+        if self.bars[i].piece != Piece::Status {
+            self.note_buttons();
         }
     }
 

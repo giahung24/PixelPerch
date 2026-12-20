@@ -2,6 +2,8 @@
 //! app or the dock, and "more"), the windows flyout, and where a minimised
 //! window animates to.
 
+use std::collections::HashMap;
+
 use windows::Win32::Foundation::{LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::System::SystemServices::MK_LBUTTON;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
@@ -16,6 +18,7 @@ use super::flyout::{self, Flyout, FlyoutKind, MenuOf, MenuRowKind, RowHit};
 use super::geometry;
 use super::jumplist::{self, JumpAction};
 use super::lens::GROWTH;
+use super::pieces::Piece;
 use super::pins::{self, PinTarget};
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
 use super::tray::host::Icon;
@@ -1121,23 +1124,36 @@ impl Host {
     }
 
     /// `HSHELL_GETMINRECT`: a window is minimising; it animates into its
-    /// app's button on the first dock (or into "more").
+    /// app's button (or into "more"), on its own screen's dock if that has
+    /// one for it.
     pub(super) fn min_rect(&self, lp: isize) -> LRESULT {
-        let info = lp as *mut SHELLHOOKINFO;
-        if info.is_null() {
-            return LRESULT(0);
+        let buttons = self.buttons_on_screen();
+        answer_min_rect(lp, |hwnd| buttons.get(&hwnd).copied())
+    }
+
+    /// Where every window's button is on screen: on the dock of the screen
+    /// the window is on, else on the first dock that has one for it.
+    fn buttons_on_screen(&self) -> HashMap<isize, RectI> {
+        let mut out = HashMap::new();
+        for (i, bar) in self.bars.iter().enumerate().filter(|(_, b)| b.piece != Piece::Status) {
+            for (g, group) in self.bar_groups(i).iter().enumerate() {
+                let part = if g < bar.shown_tasks() { BarHit::Task(g) } else { BarHit::More };
+                let Some(r) = bar.part_on_screen(part) else { continue };
+                for &w in &group.windows {
+                    let home = self.screens.get(&w) == Some(&bar.monitor.id);
+                    if home || !out.contains_key(&w) {
+                        out.insert(w, r);
+                    }
+                }
+            }
         }
-        // SAFETY: for HSHELL_GETMINRECT, lParam is a SHELLHOOKINFO Windows
-        // keeps alive for this call.
-        let hwnd = unsafe { (*info).hwnd.0 as isize };
-        let Some(bar) = self.bars.first() else { return LRESULT(0) };
-        let Some(g) = self.tasks.group_of(hwnd) else { return LRESULT(0) };
-        let part = if g < bar.shown_tasks() { BarHit::Task(g) } else { BarHit::More };
-        let Some(r) = bar.part_on_screen(part) else { return LRESULT(0) };
-        unsafe {
-            (*info).rc = RECT { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-        }
-        LRESULT(1)
+        out
+    }
+
+    /// Keeps where the buttons are for `min_rect_noted`.
+    pub(super) fn note_buttons(&self) {
+        let now = self.buttons_on_screen();
+        super::MIN_RECTS.with_borrow_mut(|m| *m = now);
     }
 
     /// Whether `h` is one of our own windows (their activation isn't a
@@ -1148,6 +1164,29 @@ impl Host {
             || self.flyout.as_ref().is_some_and(|f| f.flyout.hwnd.0 as isize == h)
             || self.fading.iter().any(|f| f.hwnd.0 as isize == h)
     }
+}
+
+/// Answers `HSHELL_GETMINRECT` with the rectangle `find` has for the
+/// window that is minimising; without one Windows is told nothing.
+fn answer_min_rect(lp: isize, find: impl FnOnce(isize) -> Option<RectI>) -> LRESULT {
+    let info = lp as *mut SHELLHOOKINFO;
+    if info.is_null() {
+        return LRESULT(0);
+    }
+    // SAFETY: for HSHELL_GETMINRECT, lParam is a SHELLHOOKINFO Windows
+    // keeps alive for this call.
+    let hwnd = unsafe { (*info).hwnd.0 as isize };
+    let Some(r) = find(hwnd) else { return LRESULT(0) };
+    unsafe {
+        (*info).rc = RECT { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    }
+    LRESULT(1)
+}
+
+/// `HSHELL_GETMINRECT` while the host is busy: from where the buttons were
+/// when the docks were last drawn (`Host::note_buttons`).
+pub(super) fn min_rect_noted(lp: isize) -> LRESULT {
+    answer_min_rect(lp, |hwnd| super::MIN_RECTS.with_borrow(|m| m.get(&hwnd).copied()))
 }
 
 fn own_identity() -> &'static (String, Option<String>) {
