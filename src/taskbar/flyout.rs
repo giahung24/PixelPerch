@@ -219,6 +219,27 @@ pub enum RowHit {
     Close(usize),
 }
 
+impl RowHit {
+    /// The row it is on.
+    pub fn row(self) -> usize {
+        match self {
+            RowHit::Open(i) | RowHit::Close(i) => i,
+        }
+    }
+}
+
+/// What is under a point `x` along menu line `i`, which ends with an "x"
+/// when `closes` (an app in the "more" list), and the part a hover lights
+/// up: that "x" alone, or the whole line.
+pub fn menu_line_hit(rows: &[RectF], i: usize, closes: bool, x: f32) -> Option<(RowHit, RectF)> {
+    let r = *rows.get(i)?;
+    if closes && x >= r.x + r.w - CLOSE_W {
+        let h = RowHit::Close(i);
+        return Some((h, hit_rect(rows, h)?));
+    }
+    Some((RowHit::Open(i), r))
+}
+
 pub fn row_hit(rows: &[RectF], x: f32, y: f32) -> Option<RowHit> {
     let i = rows.iter().position(|r| r.contains(x, y))?;
     let r = rows[i];
@@ -530,5 +551,17 @@ mod tests {
         assert_eq!(row_hit(&rows, 2.0, 2.0), None);
         assert_eq!(row_hit(&rows, 20.0, 119.0), None);
         assert_eq!(hit_rect(&rows, RowHit::Close(0)), Some(RectF { x: 242.0, y: 6.0, w: 32.0, h: 36.0 }));
+    }
+
+    #[test]
+    fn a_menu_line_that_closes_tells_its_x_from_the_rest() {
+        let rows = [RectF { x: 6.0, y: 6.0, w: 208.0, h: 32.0 }, RectF { x: 6.0, y: 38.0, w: 208.0, h: 32.0 }];
+        // The last 32 of the line are the "x", lit up by itself.
+        assert_eq!(menu_line_hit(&rows, 1, true, 190.0), Some((RowHit::Close(1), RectF { x: 182.0, y: 38.0, w: 32.0, h: 32.0 })));
+        assert_eq!(menu_line_hit(&rows, 1, true, 100.0), Some((RowHit::Open(1), rows[1])));
+        // A line without one is all the same.
+        assert_eq!(menu_line_hit(&rows, 0, false, 190.0), Some((RowHit::Open(0), rows[0])));
+        assert_eq!(menu_line_hit(&rows, 2, true, 190.0), None);
+        assert_eq!((RowHit::Open(3).row(), RowHit::Close(4).row()), (3, 4));
     }
 }

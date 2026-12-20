@@ -38,6 +38,7 @@ this file says what the fork changes and what is decided. Keep it true.
 | The left piece | the weather and a small player, see "The left piece" below | `taskbar/left.rs`, `leftbar.rs`, `Piece::Left`, `DockParts::lead`, `weather::forecast_path`, `session::act_live` |
 | Media to pass over | `[music] skip`: words; a session with one in its title, artist or player's id is not shown (Facebook, Instagram and TikTok to begin with) | `timeline::passed_over`, the choice in `session::refresh`, `config::MUSIC_SKIP` |
 | Show desktop | a strip 12 long (the original: 22) with a slim capsule for its highlight | `DESKTOP_W`, `desktop_highlight` in `bar.rs` |
+| The "more" list | an app with a window has an "x" at its line's end, shown while the pointer is on the line; it closes the app's windows and the list stays up, without that app | `MenuItem::closing`, `flyout::menu_line_hit`, `Host::refresh_more` in `buttons.rs` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
 | Building | GitHub Actions | `.github/workflows/build.yml` |
 

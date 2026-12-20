@@ -297,19 +297,28 @@ pub(super) struct MenuItem {
     /// The app in front, in the "more" list.
     bold: bool,
     cmd: Option<MenuCmd>,
+    /// What the "x" at the line's end does, shown while the pointer is on
+    /// the line (this fork: an app in the "more" list closes from there).
+    close: Option<MenuCmd>,
 }
 
 impl MenuItem {
     fn item(label: String, glyph: Option<char>, icon: Option<ID2D1Bitmap1>, bold: bool, cmd: MenuCmd) -> Self {
-        Self { kind: MenuRowKind::Item, label, glyph, icon, bold, cmd: Some(cmd) }
+        Self { kind: MenuRowKind::Item, label, glyph, icon, bold, cmd: Some(cmd), close: None }
     }
 
     fn header(label: String) -> Self {
-        Self { kind: MenuRowKind::Header, label, glyph: None, icon: None, bold: false, cmd: None }
+        Self { kind: MenuRowKind::Header, label, glyph: None, icon: None, bold: false, cmd: None, close: None }
     }
 
     fn separator() -> Self {
-        Self { kind: MenuRowKind::Separator, label: String::new(), glyph: None, icon: None, bold: false, cmd: None }
+        Self { kind: MenuRowKind::Separator, label: String::new(), glyph: None, icon: None, bold: false, cmd: None, close: None }
+    }
+
+    /// With an "x" at its end that does `cmd`.
+    fn closing(mut self, cmd: Option<MenuCmd>) -> Self {
+        self.close = cmd;
+        self
     }
 }
 
@@ -377,7 +386,7 @@ impl OpenFlyout {
             let kinds: Vec<MenuRowKind> = self.items.iter().map(|it| it.kind).collect();
             let (rows, _) = flyout::menu_layout(&kinds, self.menu_width);
             let i = flyout::menu_hit_kinds(&rows, &kinds, x, y)?;
-            return Some((RowHit::Open(i), rows[i]));
+            return flyout::menu_line_hit(&rows, i, self.items[i].close.is_some(), x);
         }
         let rows = flyout::row_rects(self.rows.len(), flyout::LIST_W);
         let h = flyout::row_hit(&rows, x, y)?;
@@ -670,27 +679,59 @@ impl Host {
     /// The apps that didn't fit, with their icons; picking one acts like a
     /// click on it.
     pub(super) fn more_menu(&mut self, i: usize) {
-        let shown = self.bars[i].shown_tasks();
-        let hidden: Vec<Group> = self.bar_groups(i).into_iter().skip(shown).collect();
-        if hidden.is_empty() {
+        let items = self.more_items(i);
+        if items.is_empty() {
             return;
         }
+        let anchor = self.bars[i].part_on_screen(BarHit::More);
+        self.toggle_menu(i, MenuOf::More, items, anchor, flyout::MENU_W);
+    }
+
+    /// The lines of the "more" list. An app with a window has an "x" at
+    /// its line's end that closes its windows (this fork).
+    fn more_items(&mut self, i: usize) -> Vec<MenuItem> {
+        let shown = self.bars[i].shown_tasks();
+        let hidden: Vec<Group> = self.bar_groups(i).into_iter().skip(shown).collect();
         let px = icons::native_icon_px(MENU_ICON, self.bars[i].monitor.scale);
         let active = self.tasks.active();
         let mut items = Vec::with_capacity(hidden.len());
         for g in &hidden {
             let sources = self.icon_sources(g);
             let icon = self.icons.get(&self.dev, &g.key, &sources, px);
-            items.push(MenuItem::item(
-                self.group_name(g),
-                None,
-                icon,
-                active.is_some_and(|a| g.windows.contains(&a)),
-                MenuCmd::Open(g.key.clone()),
-            ));
+            let close = (!g.windows.is_empty()).then(|| MenuCmd::CloseAll(g.key.clone()));
+            items.push(
+                MenuItem::item(self.group_name(g), None, icon, active.is_some_and(|a| g.windows.contains(&a)), MenuCmd::Open(g.key.clone()))
+                    .closing(close),
+            );
         }
-        let anchor = self.bars[i].part_on_screen(BarHit::More);
-        self.toggle_menu(i, MenuOf::More, items, anchor, flyout::MENU_W);
+        items
+    }
+
+    /// Keeps the open "more" list in step with the apps that don't fit:
+    /// one closed from it leaves the list, which stays up for the next.
+    fn refresh_more(&mut self, i: usize) {
+        let items = if i < self.bars.len() { self.more_items(i) } else { Vec::new() };
+        let anchor = self.bars.get(i).and_then(|b| b.part_on_screen(BarHit::More));
+        let (Some(anchor), false) = (anchor, items.is_empty()) else {
+            self.close_flyout();
+            return;
+        };
+        let Some(f) = self.flyout.as_mut() else { return };
+        if f.items.len() == items.len() && f.anchor == anchor {
+            f.items = items;
+            self.redraw_menu();
+        } else {
+            // Another height: a new list in its place.
+            self.show_menu(i, FlyoutKind::Menu(MenuOf::More), items, anchor, flyout::MENU_W);
+        }
+    }
+
+    /// Draws the open menu again when its lines can show an "x": that one
+    /// is on the line under the pointer only.
+    fn redraw_menu(&self) {
+        if let Some(f) = self.flyout.as_ref().filter(|f| f.is_menu() && f.items.iter().any(|it| it.close.is_some())) {
+            self.draw_menu(f);
+        }
     }
 
     /// The keyboard languages, the one in use in bold; picking one switches.
@@ -743,6 +784,11 @@ impl Host {
         if !flyout::should_reopen(last, &kind, now_ms()) {
             return;
         }
+        self.show_menu(i, kind, items, anchor, width);
+    }
+
+    /// Puts a glass menu up beside `anchor`, in place of any flyout showing.
+    fn show_menu(&mut self, i: usize, kind: FlyoutKind, items: Vec<MenuItem>, anchor: RectI, width: f32) {
         let kinds: Vec<MenuRowKind> = items.iter().map(|it| it.kind).collect();
         let (_, size) = flyout::menu_layout(&kinds, width);
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
@@ -761,7 +807,7 @@ impl Host {
         let (rows, _) = flyout::menu_layout(&kinds, f.menu_width);
         let theme = &self.theme;
         let res = f.flyout.draw(&self.dev, &self.text, theme, |p| {
-            for (r, it) in rows.iter().zip(&f.items) {
+            for (k, (r, it)) in rows.iter().zip(&f.items).enumerate() {
                 match it.kind {
                     MenuRowKind::Header => {
                         let st = TextStyle { size: HEADER_TEXT, weight: 600, color: theme.subtext, align: Align::Left, ..TextStyle::default() };
@@ -780,7 +826,14 @@ impl Host {
                         }
                         let st = TextStyle { size: ROW_TEXT, weight: if it.bold { 600 } else { 400 }, color: theme.text, align: Align::Left, ..TextStyle::default() };
                         let tx = lead.x + MENU_ICON + MENU_GAP;
-                        p.text(&it.label, RectF { x: tx, w: r.x + r.w - tx - ROW_INDENT, ..*r }, &st);
+                        // A line that can close keeps the room of its "x",
+                        // which shows while the pointer is on the line.
+                        let end = if it.close.is_some() { flyout::CLOSE_W } else { ROW_INDENT };
+                        p.text(&it.label, RectF { x: tx, w: r.x + r.w - tx - end, ..*r }, &st);
+                        if it.close.is_some() && f.hover.is_some_and(|h| h.row() == k) {
+                            let close = RectF { x: r.x + r.w - flyout::CLOSE_W, w: flyout::CLOSE_W, ..*r };
+                            p.icon(GLYPH_CLOSE, close, CLOSE_SIZE, theme.subtext);
+                        }
                     }
                 }
             }
@@ -982,6 +1035,11 @@ impl Host {
     /// Keeps an open windows list in step with the app's windows.
     pub(super) fn refresh_flyout(&mut self) {
         let Some(f) = &self.flyout else { return };
+        if f.flyout.kind == FlyoutKind::Menu(MenuOf::More) {
+            let i = f.bar;
+            self.refresh_more(i);
+            return;
+        }
         let FlyoutKind::Windows(key) = &f.flyout.kind else { return };
         let rows = self.group_windows(key);
         if rows == f.rows {
@@ -1079,8 +1137,12 @@ impl Host {
                     f.tracking = true;
                 }
                 if hit != f.hover {
+                    let other_row = hit.map(RowHit::row) != f.hover.map(RowHit::row);
                     f.hover = hit;
                     f.flyout.show_hover(found.map(|(_, r)| r), &self.theme);
+                    if other_row {
+                        self.redraw_menu();
+                    }
                 }
             }
             WM_MOUSELEAVE => {
@@ -1088,6 +1150,7 @@ impl Host {
                 f.tracking = false;
                 if f.hover.take().is_some() {
                     f.flyout.show_hover(None, &self.theme);
+                    self.redraw_menu();
                 }
             }
             WM_LBUTTONUP | WM_LBUTTONDBLCLK | WM_RBUTTONUP if self.flyout.as_ref().is_some_and(OpenFlyout::is_overflow) => {
@@ -1099,12 +1162,22 @@ impl Host {
                 let (x, y) = f.flyout.to_dip(px, py);
                 let hit = f.hit(x, y).map(|(h, _)| h);
                 if f.is_menu() {
-                    if let Some(RowHit::Open(k)) = hit
-                        && let Some(cmd) = f.items.get(k).and_then(|it| it.cmd.clone())
-                    {
-                        let bar = f.bar;
-                        self.close_flyout();
-                        self.run_menu(bar, cmd);
+                    let bar = f.bar;
+                    match hit {
+                        Some(RowHit::Open(k)) => {
+                            if let Some(cmd) = f.items.get(k).and_then(|it| it.cmd.clone()) {
+                                self.close_flyout();
+                                self.run_menu(bar, cmd);
+                            }
+                        }
+                        // The "x" at a line's end: the menu stays up for
+                        // the next one (see `refresh_more`).
+                        Some(RowHit::Close(k)) => {
+                            if let Some(cmd) = f.items.get(k).and_then(|it| it.close.clone()) {
+                                self.run_menu(bar, cmd);
+                            }
+                        }
+                        None => {}
                     }
                     return Some(LRESULT(0));
                 }
