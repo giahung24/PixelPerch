@@ -19,11 +19,14 @@ use super::flyout::{self, Flyout, FlyoutKind, MenuOf, MenuRowKind, RowHit};
 use super::geometry;
 use super::jumplist::{self, JumpAction};
 use super::lens::GROWTH;
+use super::musicbar::MusicPop;
 use super::pieces::Grid;
 use super::pins::{self, PinTarget};
+use super::quickbar::QuickPop;
 use super::soundpop::SoundPop;
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
 use super::tray::host::Icon;
+use super::weatherbar::WeatherPop;
 use super::{Host, LANG_MS, TIMER_FADE, TIMER_LANG, TIMER_TRAY_MENU, WM_MOUSELEAVE, badges, icons, lang, point, relaunch, winwatch};
 use crate::config::{BarApps, BarHide, Rgba};
 use crate::events::AppEvent;
@@ -360,12 +363,18 @@ pub(super) struct OpenFlyout {
     pub sound: Option<SoundPop>,
     /// The calendar popup's day and month (this fork, see `calpop`).
     pub cal: Option<CalPop>,
+    /// The quick-settings popup's switches (this fork, see `quickbar`).
+    pub quick: Option<QuickPop>,
+    /// The music popup's track (this fork, see `musicbar`).
+    pub music: Option<MusicPop>,
+    /// The weather popup's report (this fork, see `weatherbar`).
+    pub weather: Option<WeatherPop>,
 }
 
 impl OpenFlyout {
     /// The "^" flyout with `tray`'s icons.
     pub fn tray(flyout: Flyout, bar: usize, anchor: RectI, tray: Vec<Icon>, grid: Grid) -> OpenFlyout {
-        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray, grid, sound: None, cal: None }
+        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray, grid, sound: None, cal: None, quick: None, music: None, weather: None }
     }
 
     /// The calendar popup showing `cal`.
@@ -376,6 +385,21 @@ impl OpenFlyout {
     /// The sound popup showing `sound`.
     pub fn sound(flyout: Flyout, bar: usize, anchor: RectI, sound: SoundPop) -> OpenFlyout {
         OpenFlyout { sound: Some(sound), ..OpenFlyout::tray(flyout, bar, anchor, Vec::new(), Grid::SQUARE) }
+    }
+
+    /// The quick-settings popup showing `quick`.
+    pub fn quick(flyout: Flyout, bar: usize, anchor: RectI, quick: QuickPop) -> OpenFlyout {
+        OpenFlyout { quick: Some(quick), ..OpenFlyout::tray(flyout, bar, anchor, Vec::new(), Grid::SQUARE) }
+    }
+
+    /// The music popup showing `music`.
+    pub fn music(flyout: Flyout, bar: usize, anchor: RectI, music: MusicPop) -> OpenFlyout {
+        OpenFlyout { music: Some(music), ..OpenFlyout::tray(flyout, bar, anchor, Vec::new(), Grid::SQUARE) }
+    }
+
+    /// The weather popup showing `weather`.
+    pub fn weather(flyout: Flyout, bar: usize, anchor: RectI, weather: WeatherPop) -> OpenFlyout {
+        OpenFlyout { weather: Some(weather), ..OpenFlyout::tray(flyout, bar, anchor, Vec::new(), Grid::SQUARE) }
     }
 
     fn is_menu(&self) -> bool {
@@ -809,7 +833,7 @@ impl Host {
         let (_, size) = flyout::menu_layout(&kinds, width);
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE, sound: None, cal: None };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE, sound: None, cal: None, quick: None, music: None, weather: None };
                 self.draw_menu(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -1002,7 +1026,7 @@ impl Host {
         let kind = FlyoutKind::Windows(key.to_string());
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE, sound: None, cal: None };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE, sound: None, cal: None, quick: None, music: None, weather: None };
                 self.draw_windows_flyout(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -1121,6 +1145,16 @@ impl Host {
         // And so has the calendar popup.
         if self.flyout.as_ref().is_some_and(|f| f.cal.is_some()) {
             return self.on_cal(msg, wp, lp);
+        }
+        // And the quick settings, the music and the weather.
+        if self.flyout.as_ref().is_some_and(|f| f.quick.is_some()) {
+            return self.on_quick(msg, wp, lp);
+        }
+        if self.flyout.as_ref().is_some_and(|f| f.music.is_some()) {
+            return self.on_music(msg, wp, lp);
+        }
+        if self.flyout.as_ref().is_some_and(|f| f.weather.is_some()) {
+            return self.on_weather_pop(msg, wp, lp);
         }
         let overflow = self.flyout.as_ref().is_some_and(OpenFlyout::is_overflow);
         let icon_at = |f: &OpenFlyout| {

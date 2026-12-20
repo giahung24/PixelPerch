@@ -453,12 +453,16 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Keyboard language"), k!("Shown when you have more than one; a click switches"), toggle("taskbar", "language", |c| c.taskbar.language)),
                 row(
                     k!("Battery opens"),
-                    k!("PixelPerch's controls on the island, or Windows' quick settings"),
+                    k!("The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings"),
                     Control::Choice {
                         table: "taskbar",
                         key: "battery",
-                        options: &[("island", k!("Island")), ("windows", k!("Windows"))],
-                        get: |c| if c.taskbar.battery == BatteryOpens::Windows { "windows" } else { "island" },
+                        options: &[("dock", k!("Dock")), ("island", k!("Island")), ("windows", k!("Windows"))],
+                        get: |c| match c.taskbar.battery {
+                            BatteryOpens::Dock => "dock",
+                            BatteryOpens::Island => "island",
+                            BatteryOpens::Windows => "windows",
+                        },
                     },
                 ),
                 row(

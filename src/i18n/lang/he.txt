@@ -422,7 +422,6 @@ PixelPerch is still in use: {}	PixelPerch עדיין בשימוש: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch עדיין פועל ולא ניתן היה לסגור אותו: {}
 PixelPerch isn't in that folder any more	PixelPerch כבר לא נמצא בתיקייה זו
 PixelPerch needs Windows 11.	PixelPerch דורש Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings	הפקדים של PixelPerch באי, או ההגדרות המהירות של Windows
 PixelPerch's own dock	תחנת העגינה של PixelPerch
 Player to follow	נגן למעקב
 Point at the closed island, or click it	הצבע על האי הסגור, או לחץ עליו
@@ -767,3 +766,5 @@ Year of the Monkey	שנת הקוף
 Year of the Rooster	שנת התרנגול
 Year of the Dog	שנת הכלב
 Year of the Pig	שנת החזיר
+Dock	תחנת העגינה
+The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	החלון הקופץ של תחנת העגינה, הפקדים של PixelPerch באי, או ההגדרות המהירות של Windows

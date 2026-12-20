@@ -378,7 +378,6 @@ PixelPerch is still in use: {}	PixelPerch vẫn đang được sử dụng: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch vẫn đang chạy và không thể đóng: {}
 PixelPerch isn't in that folder any more	PixelPerch không còn ở trong thư mục đó nữa
 PixelPerch needs Windows 11.	PixelPerch cần Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings	Các điều khiển của PixelPerch trên island, hoặc cài đặt nhanh của Windows
 PixelPerch's own dock	Dock riêng của PixelPerch
 Popup time	Thời gian hiện popup
 Popups	Popup
@@ -766,3 +765,5 @@ Year of the Monkey	Năm Thân
 Year of the Rooster	Năm Dậu
 Year of the Dog	Năm Tuất
 Year of the Pig	Năm Hợi
+Dock	Dock
+The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Popup riêng của dock, các điều khiển của PixelPerch trên island, hoặc cài đặt nhanh của Windows

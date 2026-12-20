@@ -394,7 +394,6 @@ PixelPerch is still in use: {}	PixelPerch hâlâ kullanımda: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch hâlâ çalışıyor ve kapatılamadı: {}
 PixelPerch isn't in that folder any more	PixelPerch artık o klasörde değil
 PixelPerch needs Windows 11.	PixelPerch için Windows 11 gerekir.
-PixelPerch's controls on the island, or Windows' quick settings	Adadaki PixelPerch denetimleri veya Windows hızlı ayarları
 PixelPerch's own dock	PixelPerch'ün kendi dock'u
 Popup time	Açılır pencere süresi
 Popups	Açılır pencereler
@@ -766,3 +765,5 @@ Year of the Monkey	Maymun Yılı
 Year of the Rooster	Horoz Yılı
 Year of the Dog	Köpek Yılı
 Year of the Pig	Domuz Yılı
+Dock	Dock
+The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Dock'un kendi açılır penceresi, adadaki PixelPerch denetimleri veya Windows hızlı ayarları

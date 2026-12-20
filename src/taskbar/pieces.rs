@@ -187,6 +187,19 @@ pub fn over_end(anchor: RectI, w: i32, h: i32, monitor: RectI, gap: i32, side: S
     RectI { left, right: left + w, ..r }
 }
 
+/// A popup of the left piece (the music's, the weather's) where
+/// `geometry::flyout_rect` puts it over `anchor`, the piece: along a top
+/// or bottom dock it starts where that piece does, and no nearer than
+/// `margin` to the screen's start (px), as `over_end` at the other end.
+pub fn over_start(anchor: RectI, w: i32, h: i32, monitor: RectI, gap: i32, side: Side, margin: i32) -> RectI {
+    let r = geometry::flyout_rect(anchor, w, h, monitor, gap, side);
+    if side.is_vertical() {
+        return r;
+    }
+    let left = anchor.left.max(monitor.left + margin).min(monitor.right - w);
+    RectI { left, right: left + w, ..r }
+}
+
 /// Between a pill's edge and the highlight of what is on it (DIP): on the
 /// status piece, and round the cells of the hidden icons over it.
 pub const PILL_PAD: f32 = 4.0;
@@ -444,6 +457,22 @@ mod tests {
         // Over the flat dock, which goes to the corner: at the same place.
         let flat = RectI { left: 0, top: 1036, right: 1920, bottom: 1080 };
         assert_eq!((over_end(flat, 300, 200, screen, 8, Side::Bottom, 16).left, over.left), (1604, 1604));
+    }
+
+    #[test]
+    fn a_popup_of_the_left_piece_starts_where_the_piece_does() {
+        let screen = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
+        // Over the pill, 16 from the screen's start.
+        let pill = RectI { left: 16, top: 1016, right: 316, bottom: 1062 };
+        let over = over_start(pill, 300, 200, screen, 8, Side::Bottom, 16);
+        assert_eq!((over.left, over.right, over.bottom), (16, 316, 1008));
+        // Over the flat dock, which starts in the corner: at the same place.
+        let flat = RectI { left: 0, top: 1036, right: 1920, bottom: 1080 };
+        assert_eq!(over_start(flat, 300, 200, screen, 8, Side::Bottom, 16).left, 16);
+        // On a second screen to the right, from that screen's start.
+        let second = RectI { left: 1920, top: 0, right: 3840, bottom: 1080 };
+        let there = RectI { left: 1920, top: 1036, right: 3840, bottom: 1080 };
+        assert_eq!(over_start(there, 300, 200, second, 8, Side::Bottom, 16).left, 1936);
     }
 
     #[test]

@@ -67,6 +67,12 @@ pub enum FlyoutKind {
     Sound,
     /// The calendar popup (this fork, see `calpop`).
     Calendar,
+    /// The quick-settings popup (this fork, see `quickpop`).
+    Quick,
+    /// The music popup, over the left piece (this fork, see `musicpop`).
+    Music,
+    /// The weather popup, over the left piece (this fork, see `weatherpop`).
+    Weather,
 }
 
 /// Which menu a flyout is.
@@ -328,9 +334,12 @@ impl Flyout {
             // icons open from it towards the dock's end (see `pieces`).
             let px = |d: f32| (d * s).round() as i32;
             pieces::from_start(anchor, w, h, mon.rect, gap, side, px(PAD), px(pieces::END_MARGIN))
-        } else if kind == FlyoutKind::Sound || kind == FlyoutKind::Calendar {
+        } else if matches!(kind, FlyoutKind::Sound | FlyoutKind::Calendar | FlyoutKind::Quick) {
             // Over the end of the piece with the status items (`anchor`).
             pieces::over_end(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
+        } else if matches!(kind, FlyoutKind::Music | FlyoutKind::Weather) {
+            // Over the start of the left piece (`anchor`).
+            pieces::over_start(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
         } else {
             geometry::flyout_rect(anchor, w, h, mon.rect, gap, side)
         };

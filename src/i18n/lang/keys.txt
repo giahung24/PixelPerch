@@ -133,6 +133,7 @@ Desktop PCs only
 Disconnect
 Disconnected
 Display
+Dock
 Down and up beside the icon, every second
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
@@ -434,7 +435,6 @@ PixelPerch is still in use: {}
 PixelPerch is still running and couldn't be closed: {}
 PixelPerch isn't in that folder any more
 PixelPerch needs Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings
 PixelPerch's own dock
 Player doesn't report progress
 Player to follow
@@ -564,6 +564,7 @@ The Windows logo in your accent colour, or in Windows' blue
 The clipboard has no link or program path.
 The closed island stays a thin line; hover it to see the music
 The dock sits in the middle of this edge
+The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings
 The faint light across the dock and its popups, from above
 The last ones show here
 The light line round the dock and its popups

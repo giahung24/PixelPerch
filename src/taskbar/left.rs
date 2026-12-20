@@ -34,10 +34,10 @@ const TEXT: f32 = 12.5;
 const GLYPH: f32 = 12.0;
 const LINE: f32 = 16.0;
 
-const GLYPH_PLAY: char = '\u{E768}';
-const GLYPH_PAUSE: char = '\u{E769}';
-const GLYPH_PREV: char = '\u{E892}';
-const GLYPH_NEXT: char = '\u{E893}';
+pub const GLYPH_PLAY: char = '\u{E768}';
+pub const GLYPH_PAUSE: char = '\u{E769}';
+pub const GLYPH_PREV: char = '\u{E892}';
+pub const GLYPH_NEXT: char = '\u{E893}';
 
 /// How long the weather and the player are along the dock (DIP).
 pub const WEATHER_LEN: f32 = SIDE + SKY + SKY_GAP + TEMP_W + SIDE;

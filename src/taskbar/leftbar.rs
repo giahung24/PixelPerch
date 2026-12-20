@@ -42,6 +42,7 @@ impl Host {
         self.ask_weather(super::buttons::now_ms());
         if changed {
             self.redraw_all();
+            self.follow_weather();
         }
     }
 
@@ -64,6 +65,7 @@ impl Host {
             Some(report) => {
                 self.weather = Some(report);
                 self.redraw_all();
+                self.follow_weather();
             }
             // The last one stays, and it is asked for again sooner.
             None => self.weather_asked = super::buttons::now_ms().saturating_sub(WEATHER_EVERY_MS - WEATHER_RETRY_MS).max(1),
@@ -76,6 +78,9 @@ impl Host {
             self.track = track;
             self.redraw_all();
         }
+        // The open popup shows more of it than the piece: where it is in
+        // the track, its picture.
+        self.follow_music();
     }
 
     /// The weather's tip: the place and the sky in words.

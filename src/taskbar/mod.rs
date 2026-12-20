@@ -31,6 +31,8 @@ pub mod jumplist;
 pub mod layout;
 pub mod left;
 mod leftbar;
+mod musicbar;
+pub mod musicpop;
 pub mod lang;
 pub mod lens;
 pub mod numkeys;
@@ -41,6 +43,8 @@ pub mod shadow;
 mod soundbar;
 pub mod soundpop;
 mod quick;
+mod quickbar;
+pub mod quickpop;
 pub mod pins;
 mod relaunch;
 pub mod tasks;
@@ -49,6 +53,8 @@ pub mod tray;
 mod traybar;
 mod tuck;
 pub mod watchdog;
+mod weatherbar;
+pub mod weatherpop;
 pub mod winwatch;
 pub mod workarea;
 
@@ -184,6 +190,9 @@ enum Deferred {
     Sound(Option<(f32, bool)>),
     /// The output devices were listed, for the sound popup.
     Outputs(Vec<crate::controls::audio::Output>),
+    /// The quick controls' service says how the switches are, for the
+    /// quick-settings popup.
+    Controls(Box<crate::controls::service::ControlsState>),
     /// The followed calendars were fetched, or a reminder's time has come:
     /// for the calendar popup.
     Calendar,
@@ -220,6 +229,9 @@ thread_local! {
     /// What plays, as the music service last said: a host made anew (a
     /// setting that rebuilds the docks) has it at once.
     static LAST_TRACK: RefCell<Option<left::Track>> = const { RefCell::new(None) };
+    /// And all the service said of it (its picture, where it is in the
+    /// track): what the music popup shows.
+    static LAST_MEDIA: RefCell<Option<crate::music::MediaSnapshot>> = const { RefCell::new(None) };
     /// Where each window's button is on screen, as last drawn: the answer
     /// to `HSHELL_GETMINRECT` when it comes while the host is busy (`route`).
     static MIN_RECTS: RefCell<HashMap<isize, RectI>> = RefCell::new(HashMap::new());
@@ -398,6 +410,7 @@ fn run(job: Deferred) {
         Deferred::Mic => slot.iter_mut().for_each(Host::refresh_mic),
         Deferred::Sound(now) => slot.iter_mut().for_each(|h| h.refresh_sound(now)),
         Deferred::Outputs(list) => slot.iter_mut().for_each(|h| h.on_outputs(list.clone())),
+        Deferred::Controls(state) => slot.iter_mut().for_each(|h| h.on_controls(crate::controls::service::ControlsState::clone(&state))),
         Deferred::Calendar => slot.iter_mut().for_each(Host::refresh_calendar),
         Deferred::Shell(code, lp) => slot.iter_mut().for_each(|h| h.on_shell(code, lp)),
         Deferred::Window(w) => slot.iter_mut().for_each(|h| h.on_window(w)),
@@ -476,11 +489,13 @@ pub fn on_event(e: &AppEvent) {
         }
         AppEvent::Volume { level, muted, .. } => run(Deferred::Sound(Some((*level, *muted)))),
         AppEvent::AudioOutputs(list) => run(Deferred::Outputs(list.clone())),
+        AppEvent::Controls(state) => run(Deferred::Controls(Box::new(state.clone()))),
         AppEvent::CalendarsChanged | AppEvent::ReminderDue => run(Deferred::Calendar),
         AppEvent::Weather { place, answer } => run(Deferred::Weather(place.clone(), answer.clone().ok())),
         AppEvent::Media(snap) => {
             let track = snap.as_ref().and_then(left::Track::of);
             LAST_TRACK.with_borrow_mut(|t| *t = track.clone());
+            LAST_MEDIA.with_borrow_mut(|m| m.clone_from(snap));
             run(Deferred::Media(track));
         }
         AppEvent::Notifications(all) => {
@@ -976,6 +991,7 @@ impl Host {
     fn refresh_sound(&mut self, now: Option<(f32, bool)>) {
         self.update_sound_tip(now);
         self.follow_sound(now);
+        self.follow_quick_sound(now);
         let now = match now {
             Some((level, muted)) => Some(Sound::of(level, muted)),
             None => speaker(),
@@ -1421,6 +1437,10 @@ impl Host {
                     // And the dock's own calendar, where the clock opened
                     // Windows' notifications: the popup's bell still does.
                     Some(BarHit::Clock) => self.toggle_calendar(i),
+                    // The dock's own quick settings, music and weather.
+                    Some(BarHit::Battery | BarHit::Quick) if self.cfg.battery == BatteryOpens::Dock => self.toggle_quick(i),
+                    Some(BarHit::Track) => self.toggle_music(i),
+                    Some(BarHit::Weather) => self.toggle_weather(i),
                     Some(BarHit::Start) if self.start_was_open => winwatch::close_start(),
                     Some(BarHit::Search) if self.search_was_open => winwatch::close_search(),
                     Some(h) => click(h, &self.tx, self.cfg.battery, self.quick_was_open),
@@ -1503,6 +1523,12 @@ fn turn_volume(delta: i16) {
     }
 }
 
+/// What plays, with all the music service said of it; none while nothing
+/// does.
+fn last_media() -> Option<crate::music::MediaSnapshot> {
+    LAST_MEDIA.with_borrow(Clone::clone)
+}
+
 /// The speaker's level and mute; `None` without one.
 fn speaker() -> Option<Sound> {
     let (level, muted) = crate::controls::audio::Audio::new().ok()?.volume()?;
@@ -1529,6 +1555,8 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
         BarHit::Battery | BarHit::Quick | BarHit::Sound => match battery {
             BatteryOpens::Island => tx.send(AppEvent::OpenControls),
             BatteryOpens::Windows => quick::toggle(quick_was_open),
+            // The dock's own popup: opened by the host, which has it.
+            BatteryOpens::Dock => {}
         },
         // The small player's buttons go to whatever is playing.
         BarHit::Prev => crate::music::session::act_live(crate::music::MusicAction::Prev),

@@ -376,7 +376,6 @@ PixelPerch is still in use: {}	O PixelPerch ainda está em uso: {}
 PixelPerch is still running and couldn't be closed: {}	O PixelPerch ainda está em execução e não pôde ser fechado: {}
 PixelPerch isn't in that folder any more	O PixelPerch não está mais nessa pasta
 PixelPerch needs Windows 11.	O PixelPerch requer o Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings	Os controles do PixelPerch na ilha ou as configurações rápidas do Windows
 PixelPerch's own dock	O dock do próprio PixelPerch
 Popup time	Tempo dos pop-ups
 Popups	Pop-ups
@@ -766,3 +765,5 @@ Year of the Monkey	Ano do Macaco
 Year of the Rooster	Ano do Galo
 Year of the Dog	Ano do Cão
 Year of the Pig	Ano do Porco
+Dock	Dock
+The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	O pop-up do próprio dock, os controles do PixelPerch na ilha ou as configurações rápidas do Windows

@@ -376,7 +376,6 @@ PixelPerch is still in use: {}	PixelPerch はまだ使用中です：{}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch はまだ実行中で、閉じられませんでした：{}
 PixelPerch isn't in that folder any more	PixelPerch はそのフォルダーにありません
 PixelPerch needs Windows 11.	PixelPerch には Windows 11 が必要です。
-PixelPerch's controls on the island, or Windows' quick settings	アイランドの PixelPerch コントロール、または Windows のクイック設定
 PixelPerch's own dock	PixelPerch 独自のドック
 Popup time	ポップアップの表示時間
 Popups	ポップアップ
@@ -766,3 +765,5 @@ Year of the Monkey	申年
 Year of the Rooster	酉年
 Year of the Dog	戌年
 Year of the Pig	亥年
+Dock	ドック
+The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	ドック独自のポップアップ、アイランドの PixelPerch コントロール、または Windows のクイック設定

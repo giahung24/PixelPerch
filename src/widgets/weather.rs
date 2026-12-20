@@ -33,7 +33,8 @@ pub struct Report {
     pub sky: Sky,
     pub words: &'static str,
     pub is_day: bool,
-    /// Today, then the next `DAYS`.
+    /// Today, then the days ahead: `DAYS` at least, as many as the
+    /// forecast was asked for (`days_asked`).
     pub days: Vec<DayAhead>,
 }
 
@@ -137,6 +138,17 @@ fn forecast_path(country: &str) -> &'static str {
     if country.eq_ignore_ascii_case("FR") { "meteofrance" } else { "forecast" }
 }
 
+/// The days a forecast is asked for, today among them. Météo-France's
+/// says four at most; the usual one is asked for the five ahead that the
+/// dock's weather popup has room for (the Widgets tab shows `DAYS` of
+/// either).
+fn days_asked(path: &str) -> usize {
+    if path == "meteofrance" { METEOFRANCE_DAYS } else { 1 + crate::taskbar::weatherpop::DAYS_MOST }
+}
+
+/// Open-Meteo: "Up to 4 days of forecast are possible" from Météo-France.
+const METEOFRANCE_DAYS: usize = 4;
+
 fn look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
     let net = Net::new()?;
     let find = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count=1&language=en&format=json", url_encode(asked));
@@ -151,7 +163,7 @@ fn look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
             "https://api.open-meteo.com/v1/{path}?latitude={lat:.2}&longitude={lon:.2}\
              &current=temperature_2m,apparent_temperature,weather_code,is_day\
              &daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days={}",
-            DAYS + 1
+            days_asked(path)
         );
         report = net.json(&url)?.and_then(|v| parse_report(place.clone(), &v));
         if report.is_some() || path == "forecast" {
@@ -186,6 +198,10 @@ mod tests {
     #[test]
     fn a_place_in_france_is_asked_of_meteo_frances_models() {
         assert_eq!((forecast_path("FR"), forecast_path("fr")), ("meteofrance", "meteofrance"));
+        // Which says four days at most; the usual one today and five more.
+        // Both have the days the Widgets tab shows.
+        assert_eq!((days_asked("meteofrance"), days_asked("forecast")), (4, 6));
+        assert!(days_asked("meteofrance") > DAYS);
         assert_eq!((forecast_path("GB"), forecast_path(""), forecast_path("VN")), ("forecast", "forecast", "forecast"));
     }
 

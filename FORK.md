@@ -41,6 +41,9 @@ this file says what the fork changes and what is decided. Keep it true.
 | The "more" list | an app with a window has an "x" at its line's end, shown while the pointer is on the line; it closes the app's windows and the list stays up, without that app | `MenuItem::closing`, `flyout::menu_line_hit`, `Host::refresh_more` in `buttons.rs` |
 | The speaker | opens the dock's own sound popup, not Windows' panel: the level, the output devices, Windows' sound settings | `taskbar/soundpop.rs` (what is where, drawing), `taskbar/soundbar.rs` (the host's part), `FlyoutKind::Sound` |
 | The clock | opens the dock's own calendar popup, not Windows' notifications (the popup's bell still does): the day, its lunar date and year, its events and reminders, the month with a lunar date under each day | `taskbar/calpop.rs`, `taskbar/calbar.rs`, `FlyoutKind::Calendar` |
+| The battery, the quick settings button | open the dock's own quick-settings popup: `[taskbar] battery = "dock"`, the fork's default beside `"island"` and `"windows"` | `taskbar/quickpop.rs`, `taskbar/quickbar.rs`, `FlyoutKind::Quick`, `BatteryOpens::Dock` |
+| The title on the left piece | opens the dock's own music popup: the picture, the player's name, a line to seek on, the buttons | `taskbar/musicpop.rs`, `taskbar/musicbar.rs`, `FlyoutKind::Music`, `LAST_MEDIA` in `taskbar/mod.rs` |
+| The weather on the left piece | opens the dock's own weather popup: now, today's low and high, the days ahead | `taskbar/weatherpop.rs`, `taskbar/weatherbar.rs`, `FlyoutKind::Weather`, `weather::days_asked` |
 | Lunar dates | the Vietnamese lunar calendar, worked out in the program; `[calendar] lunar` (on), "Lunar dates" on Settings' Calendar page | `calendar/lunar.rs` |
 | An event's time | with the time it ends ("09:30 – 10:00"), in the popup and in the Calendar tab | `calendar/when.rs` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
@@ -308,8 +311,8 @@ tells by its length alone).
   (`timeline::passed_over`). It starts as Facebook, Instagram and TikTok;
   `skip = []` shows everything. No field in Settings yet (step 7).
 - With neither, the piece hides.
-- Clicking the weather or the title does nothing yet: their popups are
-  step 5.
+- A click on the weather or on the title opens its popup (step 5d, under
+  "Milestones"), over the start of the piece (`pieces::over_start`).
 - On a dock in one piece, or down a side, there is no lead.
 
 The highlight under the pointer is the same on both pills and in the pill
@@ -415,6 +418,56 @@ is done.
   - The bell in the popup's title row opens Windows' notifications
     (Win+N), which a click on the clock did before; the dock has no bell
     of its own yet.
+  **The quick-settings popup** (5c: *written, not yet built*) is opened
+  by the battery and by the quick settings button when `[taskbar] battery`
+  is `"dock"` (`Host::toggle_quick`, `Host::on_quick`). Six tiles, three to
+  a row: Wi-Fi, Bluetooth, airplane mode, energy saver, night light,
+  project; under them the brightness and the volume.
+  - The switches are the Quick Controls tab's own (`controls::service`).
+    Its thread is started when the popup opens and ends when it closes
+    (the `Service` is dropped with the popup's state), so nothing runs
+    while the popup is shut. It answers with `AppEvent::Controls`, which
+    the dock takes too now (`Deferred::Controls`).
+  - It opens at the click, as the sound popup must, with what it showed
+    the last time (`LAST` in `quickbar.rs`), and faint the very first
+    time, until the service has looked.
+  - A press on a tile shows the other state at once; an answer from before
+    that press is skipped (`Service::is_old`), or the tile would flick
+    back. A tile whose state is `None` is not on this PC: faint, and a
+    press does nothing.
+  - Wi-Fi and Bluetooth have an arrow at their end: it opens Windows' own
+    list (`ms-availablenetworks:`, `ms-settings:bluetooth`); the rest of
+    the tile switches. Under a tile stand the network or the device it is
+    connected to. "Project" presses Win+P; the gear opens Windows'
+    Settings.
+  - The brightness is one screen's: a press on the sun goes on to the
+    next (`ControlAction::SwitchScreen`), and which one it is stands after
+    the slider when there are several. Over a slider's row the wheel moves
+    that slider. A held slider keeps the hand's level (`kept_in_hand`).
+  - An owner's `config.toml` that says `battery = "windows"` keeps
+    Windows' panel: the new default only holds where the key is not
+    written.
+
+  **The music popup** (5d: *written, not yet built*) is opened by the
+  title on the left piece (`Host::toggle_music`, `Host::on_music`). What
+  the music service last said is kept whole for it (`LAST_MEDIA`): the
+  piece itself needs only a line of it.
+  - The seek line is dragged and the player told once, when it is let go;
+    the line stays there until the player says where it is, or a second
+    and a half at most (`sought`). A track without a length (a live
+    stream) has a faint line and no times.
+  - While something plays, a timer on the popup's window (four times a
+    second) draws again when another second shows; paused or closed,
+    there is none.
+  - When nothing is left to show it closes.
+
+  **The weather popup** (5d, the same) is opened by the weather on the
+  left piece and only shows: the place, now, what it feels like, today's
+  low and high, and a column for each day ahead.
+  - Météo-France's forecast says four days at most (Open-Meteo: "Up to 4
+    days of forecast are possible"), so a place in France has three days
+    ahead; the usual forecast is asked for five (`weather::days_asked`).
+    The row has as many columns as there are days.
 - **6. Clipboard and Tools** from the dock: they need the keyboard.
 - **7. Settings, once all of that is done:** take out what this fork has no
   use for (the notch's pages and rows), add what its docks lack (the

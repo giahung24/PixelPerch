@@ -548,6 +548,8 @@ pub enum BatteryOpens {
     Island,
     /// Windows' own quick settings.
     Windows,
+    /// The dock's own quick-settings popup (this fork).
+    Dock,
 }
 
 /// How long the dock is (#21).
@@ -811,7 +813,7 @@ impl Default for TaskbarCfg {
             sound: true,
             quick: QuickButton::Auto,
             // The original: the island, which is off here.
-            battery: BatteryOpens::Windows,
+            battery: BatteryOpens::Dock,
             // The original: true.
             language: false,
             start_logo: StartLogo::Accent,
@@ -1315,7 +1317,9 @@ speed = \"quick\"
 
     #[test]
     fn the_battery_opens_the_island_unless_windows_is_chosen() {
-        assert_eq!(parse("").unwrap().taskbar.battery, BatteryOpens::Windows);
+        // This fork: its own popup, unless another is chosen.
+        assert_eq!(parse("").unwrap().taskbar.battery, BatteryOpens::Dock);
+        assert_eq!(parse("[taskbar]\nbattery = \"dock\"").unwrap().taskbar.battery, BatteryOpens::Dock);
         assert_eq!(parse("[taskbar]\nbattery = \"island\"").unwrap().taskbar.battery, BatteryOpens::Island);
         assert_eq!(parse("[taskbar]\nbattery = \"windows\"").unwrap().taskbar.battery, BatteryOpens::Windows);
     }

@@ -181,6 +181,19 @@ pub fn shown(mut all: Vec<Output>) -> Vec<Output> {
     all
 }
 
+/// A slider in `t` at `level` (0 to 1): its line, the part reached in
+/// `colour`, and its knob, which stays inside the ends (`level_at`). The
+/// other popups' sliders are drawn with it too.
+pub fn paint_slider(p: &mut Painter, t: RectF, level: f32, colour: Rgba, theme: &Theme) {
+    let (from, to, mid) = (t.x + KNOB, t.x + t.w - KNOB, t.y + t.h / 2.0);
+    let at = from + (to - from) * level.clamp(0.0, 1.0);
+    let line = |x0: f32, x1: f32| RectF { x: x0, y: mid - LINE / 2.0, w: (x1 - x0).max(0.0), h: LINE };
+    p.round_rect(line(t.x, t.x + t.w), LINE / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, LINE_ALPHA));
+    p.round_rect(line(t.x, at), LINE / 2.0, colour);
+    p.circle(at, mid, KNOB, colour);
+    p.circle(at, mid, KNOB - KNOB_RING, WHITE);
+}
+
 /// Draws the popup's contents.
 pub fn paint(p: &mut Painter, parts: &Parts, s: &SoundPop, theme: &Theme) {
     let faint = |a: u8| Rgba(theme.text.0, theme.text.1, theme.text.2, a);
@@ -188,16 +201,8 @@ pub fn paint(p: &mut Painter, parts: &Parts, s: &SoundPop, theme: &Theme) {
 
     // The level: the speaker as the dock shows it, the slider, the number.
     p.icon(Sound::of(s.level, s.muted).glyph(), parts.speaker, GLYPH, theme.text);
-    let t = parts.slider;
-    let (from, to, mid) = (t.x + KNOB, t.x + t.w - KNOB, t.y + t.h / 2.0);
-    let at = from + (to - from) * s.level.clamp(0.0, 1.0);
-    let line = |x0: f32, x1: f32| RectF { x: x0, y: mid - LINE / 2.0, w: (x1 - x0).max(0.0), h: LINE };
     // A muted speaker's slider has no colour.
-    let colour = if s.muted { theme.subtext } else { theme.accent };
-    p.round_rect(line(t.x, t.x + t.w), LINE / 2.0, faint(LINE_ALPHA));
-    p.round_rect(line(t.x, at), LINE / 2.0, colour);
-    p.circle(at, mid, KNOB, colour);
-    p.circle(at, mid, KNOB - KNOB_RING, WHITE);
+    paint_slider(p, parts.slider, s.level, if s.muted { theme.subtext } else { theme.accent }, theme);
     p.text(&percent(s.level).to_string(), parts.value, &TextStyle { mono: true, ..text(400, theme.text, Align::Right) });
 
     if let Some(h) = parts.header {

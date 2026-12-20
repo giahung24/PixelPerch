@@ -376,7 +376,6 @@ PixelPerch is still in use: {}	PixelPerch가 아직 사용 중입니다: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch가 아직 실행 중이며 닫을 수 없습니다: {}
 PixelPerch isn't in that folder any more	PixelPerch가 더 이상 그 폴더에 없습니다
 PixelPerch needs Windows 11.	PixelPerch를 사용하려면 Windows 11이 필요합니다.
-PixelPerch's controls on the island, or Windows' quick settings	아일랜드의 PixelPerch 컨트롤 또는 Windows 빠른 설정
 PixelPerch's own dock	PixelPerch 전용 독
 Popup time	팝업 표시 시간
 Popups	팝업
@@ -766,3 +765,5 @@ Year of the Monkey	원숭이의 해
 Year of the Rooster	닭의 해
 Year of the Dog	개의 해
 Year of the Pig	돼지의 해
+Dock	독
+The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	독 자체 팝업, 아일랜드의 PixelPerch 컨트롤 또는 Windows 빠른 설정
