@@ -26,7 +26,7 @@ on Linux, tests included (`cargo check --all-targets`, no warnings), and
 the tests that need no Windows call are run: the `windows` crates and the
 app are compiled with `--cfg windows`, Windows' imports are left unresolved
 and bound lazily, and the four files using Windows' own parts of std get
-stand-ins. Of 1170 tests, 1074 pass there; 78 call Windows and can't run;
+stand-ins. Of 1176 tests (after step 7), 1080 pass there; 78 call Windows and can't run;
 18 fail only because Linux reads `C:\...` paths differently (setup,
 wallpaper, jumplist, tools names...): none of them in what changed. What
 this can't catch: anything Windows does at run time.
