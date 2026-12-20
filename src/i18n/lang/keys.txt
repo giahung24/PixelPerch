@@ -297,6 +297,7 @@ More accessibility settings
 More apps
 More display settings
 More files
+More sound settings
 Mostly clear
 Mouse
 Move
@@ -403,6 +404,7 @@ Opens Windows' search
 Opens or closes the island from any app
 Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
+Output device
 Over maximised windows
 PC screen only
 Paired

@@ -203,7 +203,7 @@ impl Sound {
         Sound { muted, waves }
     }
 
-    fn glyph(self) -> char {
+    pub fn glyph(self) -> char {
         if self.muted { GLYPH_SOUND_MUTED } else { GLYPH_SOUND[usize::from(self.waves.min(3))] }
     }
 }

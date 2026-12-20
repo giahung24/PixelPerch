@@ -744,3 +744,5 @@ Glass shadow	Ombre du verre
 The soft shadow under the dock's floating pieces	L'ombre douce sous les éléments flottants du dock
 Bar size	Taille de la barre
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	L'épaisseur du dock sur toute la largeur du bord, sous une fenêtre agrandie. Au minimum, elle suit la taille du dock
+Output device	Périphérique de sortie
+More sound settings	Plus de paramètres de son

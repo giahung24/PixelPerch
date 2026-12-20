@@ -173,6 +173,20 @@ pub fn from_start(anchor: RectI, w: i32, h: i32, monitor: RectI, gap: i32, side:
     RectI { left, right: left + w, ..r }
 }
 
+/// A popup of the status items (the sound's) where `geometry::flyout_rect`
+/// puts it over `anchor`, the piece they are on: along a top or bottom
+/// dock it ends where that piece does, and no nearer than `margin` to the
+/// screen's end (px). So it stands over the flat dock, which goes to the
+/// corner, where it stands over the pill.
+pub fn over_end(anchor: RectI, w: i32, h: i32, monitor: RectI, gap: i32, side: Side, margin: i32) -> RectI {
+    let r = geometry::flyout_rect(anchor, w, h, monitor, gap, side);
+    if side.is_vertical() {
+        return r;
+    }
+    let left = (anchor.right - w).min(monitor.right - margin - w).max(monitor.left);
+    RectI { left, right: left + w, ..r }
+}
+
 /// Between a pill's edge and the highlight of what is on it (DIP): on the
 /// status piece, and round the cells of the hidden icons over it.
 pub const PILL_PAD: f32 = 4.0;
@@ -419,6 +433,17 @@ mod tests {
         assert_eq!(snug_thick(64.0, 56.0, false), 64.0);
         // Icons that grow keep their room.
         assert_eq!(snug_thick(58.0, 33.6, true), 58.0);
+    }
+
+    #[test]
+    fn a_popup_of_the_status_items_ends_where_their_pill_does() {
+        let screen = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
+        let pill = RectI { left: 1500, top: 1030, right: 1904, bottom: 1070 };
+        let over = over_end(pill, 300, 200, screen, 8, Side::Bottom, 16);
+        assert_eq!(over, RectI { left: 1604, top: 822, right: 1904, bottom: 1022 });
+        // Over the flat dock, which goes to the corner: at the same place.
+        let flat = RectI { left: 0, top: 1036, right: 1920, bottom: 1080 };
+        assert_eq!((over_end(flat, 300, 200, screen, 8, Side::Bottom, 16).left, over.left), (1604, 1604));
     }
 
     #[test]

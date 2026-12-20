@@ -20,6 +20,7 @@ use super::jumplist::{self, JumpAction};
 use super::lens::GROWTH;
 use super::pieces::Grid;
 use super::pins::{self, PinTarget};
+use super::soundpop::SoundPop;
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
 use super::tray::host::Icon;
 use super::{Host, LANG_MS, TIMER_FADE, TIMER_LANG, TIMER_TRAY_MENU, WM_MOUSELEAVE, badges, icons, lang, point, relaunch, winwatch};
@@ -354,12 +355,19 @@ pub(super) struct OpenFlyout {
     pub tray: Vec<Icon>,
     /// How those cells are laid out.
     pub grid: Grid,
+    /// The sound popup's level and devices (this fork, see `soundpop`).
+    pub sound: Option<SoundPop>,
 }
 
 impl OpenFlyout {
     /// The "^" flyout with `tray`'s icons.
     pub fn tray(flyout: Flyout, bar: usize, anchor: RectI, tray: Vec<Icon>, grid: Grid) -> OpenFlyout {
-        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray, grid }
+        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray, grid, sound: None }
+    }
+
+    /// The sound popup showing `sound`.
+    pub fn sound(flyout: Flyout, bar: usize, anchor: RectI, sound: SoundPop) -> OpenFlyout {
+        OpenFlyout { sound: Some(sound), ..OpenFlyout::tray(flyout, bar, anchor, Vec::new(), Grid::SQUARE) }
     }
 
     fn is_menu(&self) -> bool {
@@ -793,7 +801,7 @@ impl Host {
         let (_, size) = flyout::menu_layout(&kinds, width);
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE, sound: None };
                 self.draw_menu(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -986,7 +994,7 @@ impl Host {
         let kind = FlyoutKind::Windows(key.to_string());
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE, sound: None };
                 self.draw_windows_flyout(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -1098,6 +1106,10 @@ impl Host {
 
     /// Messages for the open flyout's window.
     pub(super) fn on_flyout(&mut self, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
+        // The sound popup has presses, drags and a wheel of its own.
+        if self.flyout.as_ref().is_some_and(|f| f.sound.is_some()) {
+            return self.on_sound(msg, wp, lp);
+        }
         let overflow = self.flyout.as_ref().is_some_and(OpenFlyout::is_overflow);
         let icon_at = |f: &OpenFlyout| {
             let (px, py) = point(lp);

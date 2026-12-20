@@ -744,3 +744,5 @@ Glass shadow	Тень стекла
 The soft shadow under the dock's floating pieces	Мягкая тень под парящими частями дока
 Bar size	Размер панели
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	Толщина дока вдоль всего края под развёрнутым окном. В крайнем нижнем положении она следует размеру дока
+Output device	Устройство вывода
+More sound settings	Другие параметры звука

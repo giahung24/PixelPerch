@@ -745,3 +745,5 @@ Glass shadow	צל הזכוכית
 The soft shadow under the dock's floating pieces	הצל הרך מתחת לחלקים הצפים של תחנת העגינה
 Bar size	גודל הסרגל
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	עובי תחנת העגינה לאורך כל הקצה, מתחת לחלון מוגדל. במינימום הוא נקבע לפי גודל תחנת העגינה
+Output device	התקן פלט
+More sound settings	הגדרות צליל נוספות

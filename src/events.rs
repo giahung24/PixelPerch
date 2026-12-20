@@ -62,6 +62,8 @@ pub enum AppEvent {
     WifiChanged { name: String, connected: bool },
     /// The default audio device changed; re-bind volume watchers.
     AudioDeviceChanged,
+    /// The output devices, listed for the dock's sound popup (this fork).
+    AudioOutputs(Vec<crate::controls::audio::Output>),
     /// The media session to show changed (None: nothing is playing anywhere).
     Media(Option<crate::music::MediaSnapshot>),
     /// Lyrics for (title, artist); empty when none were found.

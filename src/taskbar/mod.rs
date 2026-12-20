@@ -36,6 +36,8 @@ pub mod peek;
 mod peekbar;
 pub mod pieces;
 pub mod shadow;
+mod soundbar;
+pub mod soundpop;
 mod quick;
 pub mod pins;
 mod relaunch;
@@ -178,6 +180,8 @@ enum Deferred {
     /// The volume changed (level, muted), or the speaker may be another
     /// one (`None`: read it again).
     Sound(Option<(f32, bool)>),
+    /// The output devices were listed, for the sound popup.
+    Outputs(Vec<crate::controls::audio::Output>),
     /// Windows' own taskbar pins changed.
     Pins,
     /// The network connection changed.
@@ -388,6 +392,7 @@ fn run(job: Deferred) {
         Deferred::Battery => slot.iter_mut().for_each(Host::refresh_battery),
         Deferred::Mic => slot.iter_mut().for_each(Host::refresh_mic),
         Deferred::Sound(now) => slot.iter_mut().for_each(|h| h.refresh_sound(now)),
+        Deferred::Outputs(list) => slot.iter_mut().for_each(|h| h.on_outputs(list.clone())),
         Deferred::Shell(code, lp) => slot.iter_mut().for_each(|h| h.on_shell(code, lp)),
         Deferred::Window(w) => slot.iter_mut().for_each(|h| h.on_window(w)),
         Deferred::PeekClick(w, msg, lp) => {
@@ -463,6 +468,7 @@ pub fn on_event(e: &AppEvent) {
             run(Deferred::Sound(None));
         }
         AppEvent::Volume { level, muted, .. } => run(Deferred::Sound(Some((*level, *muted)))),
+        AppEvent::AudioOutputs(list) => run(Deferred::Outputs(list.clone())),
         AppEvent::Weather { place, answer } => run(Deferred::Weather(place.clone(), answer.clone().ok())),
         AppEvent::Media(snap) => {
             let track = snap.as_ref().and_then(left::Track::of);
@@ -653,6 +659,8 @@ impl Host {
         // The left piece's weather is on its way while the rest starts.
         h.place = cfg.widgets.place.trim().to_string();
         h.ask_weather(buttons::now_ms());
+        // And the output devices, for the sound popup's first opening.
+        h.ask_sound_devices();
         h.load_pins();
         h.watch_tasks();
         for w in winwatch::enum_tasks() {
@@ -959,6 +967,7 @@ impl Host {
     /// Redraws only when the speaker's glyph would change.
     fn refresh_sound(&mut self, now: Option<(f32, bool)>) {
         self.update_sound_tip(now);
+        self.follow_sound(now);
         let now = match now {
             Some((level, muted)) => Some(Sound::of(level, muted)),
             None => speaker(),
@@ -1399,6 +1408,8 @@ impl Host {
                     Some(BarHit::More) => self.more_menu(i),
                     Some(BarHit::Lang) => self.lang_menu(i),
                     Some(BarHit::Net) => self.toggle_speed(i),
+                    // The dock's own popup, where Windows' panel opened.
+                    Some(BarHit::Sound) => self.toggle_sound(i),
                     Some(BarHit::Start) if self.start_was_open => winwatch::close_start(),
                     Some(BarHit::Search) if self.search_was_open => winwatch::close_search(),
                     Some(h) => click(h, &self.tx, self.cfg.battery, self.quick_was_open),

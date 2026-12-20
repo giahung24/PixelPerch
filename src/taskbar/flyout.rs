@@ -50,10 +50,10 @@ pub const MENU_ROW_H: f32 = 32.0;
 pub const MENU_HEADER_H: f32 = 26.0;
 pub const MENU_SEP_H: f32 = 9.0;
 /// The hover highlight, as on the dock.
-const HOVER_RADIUS: f32 = 12.0;
+pub const HOVER_RADIUS: f32 = 12.0;
 /// The highlight is this far inside its row or cell (DIP): with `PAD`, as
 /// far from the flyout's edge as its corners need (see `glass::around`).
-const HOVER_INSET: f32 = 2.0;
+pub const HOVER_INSET: f32 = 2.0;
 const HOVER_ALPHA: u8 = 0x24;
 
 /// What a flyout shows.
@@ -63,6 +63,8 @@ pub enum FlyoutKind {
     Windows(String),
     Menu(MenuOf),
     TrayOverflow,
+    /// The sound popup (this fork, see `soundpop`).
+    Sound,
 }
 
 /// Which menu a flyout is.
@@ -324,6 +326,9 @@ impl Flyout {
             // icons open from it towards the dock's end (see `pieces`).
             let px = |d: f32| (d * s).round() as i32;
             pieces::from_start(anchor, w, h, mon.rect, gap, side, px(PAD), px(pieces::END_MARGIN))
+        } else if kind == FlyoutKind::Sound {
+            // Over the end of the piece with the status items (`anchor`).
+            pieces::over_end(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
         } else {
             geometry::flyout_rect(anchor, w, h, mon.rect, gap, side)
         };

@@ -744,3 +744,5 @@ Glass shadow	玻璃阴影
 The soft shadow under the dock's floating pieces	程序坞各浮动部分下方的柔和阴影
 Bar size	横条大小
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	在最大化窗口下方、程序坞沿整条边缘展开时的厚度。调到最低时跟随程序坞的大小
+Output device	输出设备
+More sound settings	更多声音设置

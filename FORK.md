@@ -39,6 +39,7 @@ this file says what the fork changes and what is decided. Keep it true.
 | Media to pass over | `[music] skip`: words; a session with one in its title, artist or player's id is not shown (Facebook, Instagram and TikTok to begin with) | `timeline::passed_over`, the choice in `session::refresh`, `config::MUSIC_SKIP` |
 | Show desktop | a strip 12 long (the original: 22) with a slim capsule for its highlight | `DESKTOP_W`, `desktop_highlight` in `bar.rs` |
 | The "more" list | an app with a window has an "x" at its line's end, shown while the pointer is on the line; it closes the app's windows and the list stays up, without that app | `MenuItem::closing`, `flyout::menu_line_hit`, `Host::refresh_more` in `buttons.rs` |
+| The speaker | opens the dock's own sound popup, not Windows' panel: the level, the output devices, Windows' sound settings | `taskbar/soundpop.rs` (what is where, drawing), `taskbar/soundbar.rs` (the host's part), `FlyoutKind::Sound` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
 | Building | GitHub Actions | `.github/workflows/build.yml` |
 
@@ -352,9 +353,35 @@ is done.
   switch for the pieces in Settings (4b) goes with step 7.
 - **5. Popups of our own**, in the dock's glass instead of Windows' panels:
   first one that can be clicked, dragged and scrolled, with the sound
-  (level, output device); then the calendar from the clock, with the lunar
-  date; quick settings; the player. The bell keeps opening Windows'
-  notifications.
+  (level, output device): *5a, written, not yet built*. Then the calendar
+  from the clock, with the lunar date; quick settings; the player. The
+  bell keeps opening Windows' notifications.
+
+  **The sound popup** (5a) is a `Flyout` of a kind of its own, with its
+  own messages (`Host::on_sound`): a press on the slider takes the mouse
+  (`SetCapture`) until it is let go, the wheel turns the level anywhere on
+  it, a press on the speaker mutes, one on a device makes it the one in
+  use, the last row opens Windows' sound settings. It stands over the end
+  of the piece with the status items (`pieces::over_end`), over the pill
+  and over the flat dock alike.
+  - It opens at the click, with the devices last listed, and has them
+    listed again in the background (`ask_outputs`, a thread;
+    `AppEvent::AudioOutputs`). It can't wait for the list: it must take
+    the focus while the click is the last thing that happened, or it
+    never learns that it is to close. The list is also read at the dock's
+    start and when the speaker becomes another one. Windows doesn't tell
+    when a device is only plugged in, hence the reading at each opening.
+  - When the list has another length, a new popup takes the open one's
+    place (a flyout can't change its size); not while the slider is held.
+  - The level is sent once for each step of a hundred. A held slider keeps
+    the level of the hand; what Windows reports meanwhile only says
+    whether it is muted (`follow_sound`).
+  - At most six devices, the one in use always among them
+    (`soundpop::shown`). The apps' own levels are not on it.
+  - Switching the device uses what the Quick Controls tab uses
+    (`controls::audio::set_default_output`), which Windows has no public
+    way for: on a build without it nothing happens, and the list says
+    again what plays in truth.
 - **6. Clipboard and Tools** from the dock: they need the keyboard.
 - **7. Settings, once all of that is done:** take out what this fork has no
   use for (the notch's pages and rows), add what its docks lack (the

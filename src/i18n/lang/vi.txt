@@ -744,3 +744,5 @@ Glass shadow	Bóng kính
 The soft shadow under the dock's floating pieces	Bóng đổ mềm bên dưới các cụm nổi của dock
 Bar size	Cỡ thanh phẳng
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	Độ dày của dock khi nằm dọc cả cạnh màn hình, dưới cửa sổ phóng to. Ở mức thấp nhất, nó tự theo cỡ của dock
+Output device	Thiết bị phát
+More sound settings	Cài đặt âm thanh khác
