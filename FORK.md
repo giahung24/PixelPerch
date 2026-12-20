@@ -92,7 +92,11 @@ switch in Settings.
 
 The look follows one reference: three glass pieces along the bottom edge.
 
-- **Left:** the weather and a small music player.
+- **Left:** the weather and a small music player. Decided 2026-12-20:
+  the place is a town's name typed once in Settings; for a place in France
+  the forecast is Météo-France's own models (AROME, ARPEGE) through
+  Open-Meteo's `/v1/meteofrance`, elsewhere Open-Meteo's usual one; and
+  with no music playing the piece is only as long as the weather.
 - **Middle:** the apps, as the dock has them now, with the Recycle Bin last.
 - **Right:** the tray's "^", tray icons, the keyboard language, the sound,
   the time and date, quick settings, notifications.
@@ -279,7 +283,7 @@ is done.
 - **2. The left piece:** weather and the small player. It opens nothing
   until step 5.
 - **3. The bar's own height setting**, following the dock's height and icon
-  size. *(written, not built)*
+  size. *(built; to be tried)*
 - **4. Tidying:** apps make room before the status piece; a switch for the
   pieces in Settings; the fork's defaults as the design wants them.
 - **5. Popups of our own**, in the dock's glass instead of Windows' panels:
