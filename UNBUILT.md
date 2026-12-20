@@ -16,7 +16,7 @@ Last build tried: run 50642075148, commit `b86d3a4` (5b, the calendar popup).
 | `f57588d` | 5d | Météo-France's four days carried on to five by the usual forecast | `widgets/weather.rs` (`days_after`, `usual_forecast`, `forecast_url`) | two requests for a place in France; `is_none_or` needs Rust 1.82 |
 
 | `7b8714d` | 6a | the tabs popup: Clipboard and Tools from a button in the status piece | new: `app/docktabs.rs`, `taskbar/tabsbar.rs`; changed: `app.rs` (field `tabs`, `WM_APP_TABS`, two timers, `expand`, `route_to_panels`), `events.rs`, `config/mod.rs` (`StatusItem::Tabs`, `[taskbar] tabs`), `taskbar/layout.rs`, `bar.rs`, `pieces.rs`, `mod.rs` (`route`), `flyout.rs` (`Tabs`, `show_lit`), `traybar.rs`, i18n | the popup's messages go through the app's window (`SendMessageW`); focus given back on close; a card's paste 80 ms later |
-| (next) | 6b | reminders typed in the calendar popup | `taskbar/calpop.rs` (`Write`, `take_reminder`, the box), `calbar.rs` (`WM_CHAR`), `events.rs` (`AddReminder`), `calendar/panel.rs`, `app.rs` | the popup has the keyboard when the box is clicked; Esc closes the whole popup |
+| `08cdbd6` | 6b | reminders typed in the calendar popup | `taskbar/calpop.rs` (`Write`, `take_reminder`, the box), `calbar.rs` (`WM_CHAR`), `events.rs` (`AddReminder`), `calendar/panel.rs`, `app.rs` | the popup has the keyboard when the box is clicked; Esc closes the whole popup |
 
 ## How these were checked
 
