@@ -323,7 +323,7 @@ pub struct Bar {
     merged: bool,
     /// A status piece with nothing to show.
     empty: bool,
-    /// Its clock is on one line (see `clock_on_a_line`).
+    /// Its clock is on one line: the time, then the date.
     clock_line: bool,
 }
 
@@ -547,11 +547,6 @@ impl Bar {
     /// (see `pieces::fixed_strip`).
     pub fn flat_strip(&self) -> RectI {
         geometry::reserve_rect(self.monitor.rect, self.monitor.scale, self.thick + rest_swell(), 0.0, self.side)
-    }
-
-    /// Whether its clock is on one line: the time, then the day and date.
-    pub fn clock_on_a_line(&self) -> bool {
-        self.clock_line
     }
 
     /// A status piece that isn't there: gone into its dock, or empty.
@@ -1388,8 +1383,8 @@ fn clock(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, St
     p.text(date, RectF { y: mid, h: LINE_H, ..cell }, &sub);
 }
 
-/// The clock on one line (this fork's pieces): the time, then the weekday
-/// and the date, fainter, the two centred together in the cell.
+/// The clock on one line (this fork's pieces): the time, then the date,
+/// fainter, the two centred together in the cell.
 fn clock_line(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, String)) {
     const GAP: f32 = 7.0;
     let st = TextStyle { size: TEXT_SIZE, weight: 600, color: theme.text, align: Align::Left, ..TextStyle::default() };

@@ -22,9 +22,8 @@ pub const BATTERY_LEN_V: f32 = 40.0;
 /// Time over date (the short two-line clock on a vertical dock).
 pub const CLOCK_LEN: f32 = 74.0;
 pub const CLOCK_LEN_V: f32 = 40.0;
-/// The clock on one line (this fork's pieces): the time, then the weekday
-/// and the date.
-pub const CLOCK_LINE_LEN: f32 = 164.0;
+/// The clock on one line (this fork's pieces): the time, then the date.
+pub const CLOCK_LINE_LEN: f32 = 132.0;
 /// The keyboard language: three letters over two (one line down a side).
 pub const LANG_LEN: f32 = 48.0;
 pub const LANG_LEN_V: f32 = 36.0;

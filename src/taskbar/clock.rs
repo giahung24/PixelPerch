@@ -24,16 +24,6 @@ pub fn clock_text() -> (String, String) {
     (time_text(TIME_NOSECONDS), date_text())
 }
 
-/// The clock on one line, as this fork's pieces have it: the time, then the
-/// weekday and the date ("8:45 PM", "Mon 12/6/2026").
-pub fn clock_text_line() -> (String, String) {
-    let mut buf = [0u16; 32];
-    let n = unsafe { GetDateFormatEx(PCWSTR::null(), ENUM_DATE_FORMATS_FLAGS(0), None, w!("ddd"), Some(&mut buf), PCWSTR::null()) };
-    let day = wide_to_string(&buf, n);
-    let date = date_text();
-    (time_text(TIME_NOSECONDS), if day.is_empty() { date } else { format!("{day} {date}") })
-}
-
 /// The narrow bar's clock, as Windows shows it there: ("8:45", "12/6").
 pub fn clock_text_short() -> (String, String) {
     let year = unsafe { GetLocalTime() }.wYear;

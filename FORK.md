@@ -180,10 +180,11 @@ tint = "#2A2E3373"   # the glass's colour; the last two digits are how solid
 Tips and window previews are popups too: the same line, light and lighter
 shade (a tip keeps its own small corners).
 
-**The clock** on the pieces is on one line, as in the design: the time, then
-the weekday and the date, fainter (`clock::clock_text_line`, `clock_line` in
-`bar.rs`, `CLOCK_LINE_LEN`). Down a side, and on the original's dock in one
-piece, it keeps its two lines.
+**The clock** on the pieces is on one line: the time, then the date,
+fainter, both as Windows formats them ("08:59 20/12/2026"). No weekday: the
+owner asked for it without. (`clock_line` in `bar.rs`, `CLOCK_LINE_LEN`.)
+Down a side, and on the original's dock in one piece, it keeps its two
+lines.
 
 The lines are drawn one pixel inside the glass's edge (`glass::line_inset`):
 on the edge itself the compositor's clip takes part of each pixel along a

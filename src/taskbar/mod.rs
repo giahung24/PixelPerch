@@ -799,15 +799,7 @@ impl Host {
         let tasks = self.task_cells(i);
         let (tray, chevron) = self.tray_scene(i);
         let scene = BarScene {
-            clock: self.cfg.clock.then(|| {
-                if self.side.is_vertical() {
-                    clock::clock_text_short()
-                } else if self.bars[i].clock_on_a_line() {
-                    clock::clock_text_line()
-                } else {
-                    clock::clock_text()
-                }
-            }),
+            clock: self.cfg.clock.then(|| if self.side.is_vertical() { clock::clock_text_short() } else { clock::clock_text() }),
             accent: self.theme.accent,
             hover: self.hover.filter(|(h, _)| *h == hwnd.0 as isize).map(|(_, p)| p),
             search: self.cfg.search,
