@@ -67,6 +67,9 @@ pub struct DockParts {
     pub clock: Option<RectF>,
     /// The "Show desktop" strip, when it's switched on.
     pub desktop: Option<RectF>,
+    /// The weather and the small player, before Start (this fork, see
+    /// `left.rs`).
+    pub lead: Option<RectF>,
 }
 
 /// What a dock holds besides Start.
@@ -93,6 +96,9 @@ pub struct Contents {
     pub no_divider: bool,
     /// The clock on one line rather than two, along a top or bottom dock.
     pub clock_line: bool,
+    /// How long the weather and the small player are before Start (DIP);
+    /// 0: none. Never down a side.
+    pub lead: f32,
     pub status_order: [StatusItem; 8],
 }
 
@@ -101,6 +107,7 @@ impl Contents {
         no_start: false, search: false, tasks: 0, tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
         quick: false, battery: false, clock: false, desktop: false, no_divider: false, clock_line: false,
+        lead: 0.0,
         status_order: DEFAULT_STATUS_ORDER,
     };
 }
@@ -114,7 +121,8 @@ impl Default for Contents {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, no_divider, clock_line, status_order } = contents;
+    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, no_divider, clock_line, lead, status_order } = contents;
+    let lead_len = if vertical { 0.0 } else { lead.max(0.0) };
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
@@ -142,7 +150,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let tail = divider_len + if chevron { CHEVRON_W } else { 0.0 } + TRAY_W * tray as f32 + mic_len + lang_len + icons_len + battery_len + clock_len + desktop_len;
     let search_len = if search { button } else { 0.0 };
     let start_len = if no_start { 0.0 } else { button };
-    let fixed = DOCK_PAD + start_len + search_len + tail + DOCK_PAD;
+    let fixed = DOCK_PAD + lead_len + start_len + search_len + tail + DOCK_PAD;
 
     // When the apps don't fit, keep a slot for "more".
     let (shown, more) = if fixed + button * tasks as f32 <= max_len {
@@ -157,12 +165,13 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
         at += size;
         r
     };
+    let lead = (lead_len > 0.0).then(|| take(lead_len));
     let start = take(start_len);
     let search = search.then(|| take(search_len));
     let task_cells = (0..shown).map(|_| take(button)).collect();
     let more = more.then(|| take(button));
     let divider = take(divider_len);
-    let mut parts = DockParts { start, search, tasks: task_cells, more, divider, ..DockParts::default() };
+    let mut parts = DockParts { lead, start, search, tasks: task_cells, more, divider, ..DockParts::default() };
     for item in status_order {
         match item {
             StatusItem::Tray => {
@@ -217,6 +226,8 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, top: bool) -> DockP
         battery: parts.battery.map(t),
         clock: parts.clock.map(t),
         desktop: parts.desktop.map(t),
+        // It stays at the start of the edge, where its own piece has it.
+        lead: parts.lead,
     }
 }
 
@@ -242,6 +253,7 @@ impl DockParts {
             battery: self.battery.map(m),
             clock: self.clock.map(m),
             desktop: self.desktop.map(m),
+            lead: self.lead.map(m),
         }
     }
 }
@@ -552,6 +564,23 @@ mod tests {
     #[test]
     fn zero_tasks_still_place_the_start_button() {
         assert_eq!(layout_dock(48.0, 1536.0, false, ENDS, BUTTON_W).start.w, 36.0);
+    }
+
+    #[test]
+    fn the_lead_stands_before_start_and_stays_there_when_the_dock_is_stretched() {
+        let with = layout_dock(48.0, 1536.0, false, Contents { lead: 69.0, tasks: 2, clock: true, ..Contents::default() }, BUTTON_W);
+        let without = layout_dock(48.0, 1536.0, false, Contents { tasks: 2, clock: true, ..Contents::default() }, BUTTON_W);
+        assert_eq!(with.lead, Some(RectF { x: DOCK_PAD, y: 0.0, w: 69.0, h: 48.0 }));
+        assert_eq!((with.start.x, with.len), (without.start.x + 69.0, without.len + 69.0));
+        let wide = stretch(&with, 1536.0, false, false);
+        assert_eq!(wide.lead, with.lead);
+        // Start and the apps are in the middle of the edge all the same.
+        let last = wide.tasks[1];
+        assert!(((wide.start.x + last.x + last.w) / 2.0 - 768.0).abs() < 0.01);
+        // On its own piece there is nothing else; down a side there is none.
+        let alone = layout_dock(36.0, 1536.0, false, Contents { lead: 69.0, no_start: true, no_divider: true, ..Contents::default() }, BUTTON_W);
+        assert_eq!((alone.lead.map(|r| r.w), alone.len), (Some(69.0), 2.0 * DOCK_PAD + 69.0));
+        assert_eq!(layout_dock(48.0, 900.0, true, Contents { lead: 69.0, ..Contents::default() }, BUTTON_W).lead, None);
     }
 
     #[test]

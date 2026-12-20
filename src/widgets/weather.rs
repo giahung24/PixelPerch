@@ -129,19 +129,36 @@ fn parse_report(place: Place, v: &Value) -> Option<Report> {
     Some(Report { place: place.name, country: place.country, now: num(now, "temperature_2m")?, feels: num(now, "apparent_temperature")?, sky, words, is_day, days })
 }
 
+/// Which of Open-Meteo's forecasts to ask for a place in `country`: for
+/// France, Météo-France's own models (AROME over the country, ARPEGE
+/// beyond), the best there is for it; elsewhere the one that picks a model
+/// by itself. (This fork; both answer alike.)
+fn forecast_path(country: &str) -> &'static str {
+    if country.eq_ignore_ascii_case("FR") { "meteofrance" } else { "forecast" }
+}
+
 fn look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
     let net = Net::new()?;
     let find = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count=1&language=en&format=json", url_encode(asked));
     let Some(found) = net.json(&find)? else { return Ok(Err(Trouble::Offline)) };
     let Some(place) = parse_place(&found) else { return Ok(Err(Trouble::NoSuchPlace)) };
     let (lat, lon) = place.at;
-    let url = format!(
-        "https://api.open-meteo.com/v1/forecast?latitude={lat:.2}&longitude={lon:.2}\
-         &current=temperature_2m,apparent_temperature,weather_code,is_day\
-         &daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days={}",
-        DAYS + 1
-    );
-    Ok(net.json(&url)?.and_then(|v| parse_report(place, &v)).ok_or(Trouble::Offline))
+    // Its country's own forecast first; should that have no answer, the
+    // usual one.
+    let mut report = None;
+    for path in [forecast_path(&place.country), "forecast"] {
+        let url = format!(
+            "https://api.open-meteo.com/v1/{path}?latitude={lat:.2}&longitude={lon:.2}\
+             &current=temperature_2m,apparent_temperature,weather_code,is_day\
+             &daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days={}",
+            DAYS + 1
+        );
+        report = net.json(&url)?.and_then(|v| parse_report(place.clone(), &v));
+        if report.is_some() || path == "forecast" {
+            break;
+        }
+    }
+    Ok(report.ok_or(Trouble::Offline))
 }
 
 /// Asks in the background; `AppEvent::Weather` brings the answer.
@@ -164,6 +181,12 @@ mod tests {
 
     fn london() -> Place {
         Place { name: "London".into(), country: "GB".into(), at: (51.5, -0.12) }
+    }
+
+    #[test]
+    fn a_place_in_france_is_asked_of_meteo_frances_models() {
+        assert_eq!((forecast_path("FR"), forecast_path("fr")), ("meteofrance", "meteofrance"));
+        assert_eq!((forecast_path("GB"), forecast_path(""), forecast_path("VN")), ("forecast", "forecast", "forecast"));
     }
 
     #[test]

@@ -32,6 +32,7 @@ use super::glass::{self, Glass};
 use super::hide::{self, Hiding, Place};
 use super::drop;
 use super::layout::{BUTTON_W, Contents, DOCK_PAD, DockParts, TRAY_W, layout_dock, stretch};
+use super::left::{self, Lead};
 use super::lens::{GROWTH, Lens};
 use super::pieces::{self, Piece};
 use super::shadow::{self, Shadow};
@@ -152,6 +153,13 @@ pub enum BarHit {
     Clock,
     /// The strip that shows the desktop.
     Desktop,
+    /// The left piece's parts (this fork, see `left.rs`): the weather, the
+    /// title of what plays, and the player's three buttons.
+    Weather,
+    Track,
+    Prev,
+    Play,
+    Next,
 }
 
 /// The microphone, as its button shows it.
@@ -200,6 +208,8 @@ impl Sound {
 pub struct BarScene {
     /// (time, date), when the dock has a clock.
     pub clock: Option<(String, String)>,
+    /// The weather and the small player (this fork); `None`: neither.
+    pub lead: Option<Lead>,
     pub accent: Rgba,
     pub hover: Option<BarHit>,
     /// With the button for Windows' search.
@@ -478,7 +488,8 @@ impl Bar {
 
     /// One piece of the dock on `side` of `mon` (see `pieces`).
     pub fn of(dev: &RenderDevice, mon: &MonitorInfo, cfg: &TaskbarCfg, side: Side, piece: Piece) -> Result<Bar> {
-        let status = piece == Piece::Status;
+        // A pill at an end of the edge: the status piece, or the left one.
+        let status = piece.is_side();
         let (thick, gap) = (cfg.height_dip(), cfg.gap_dip());
         let (thick, gap) = if status { pieces::status_size(thick, gap, rest_swell()) } else { (thick, gap) };
         let notch = cfg.shape == BarShape::Notch;
@@ -603,7 +614,7 @@ impl Bar {
     /// (`pieces::one_window`), and how thick it is flat on the edge. A
     /// hanging dock and the status piece have one shape, and neither.
     pub fn follow_cfg(&mut self, dev: &RenderDevice, cfg: &TaskbarCfg) -> Result<()> {
-        let own = self.hang.is_none() && self.piece != Piece::Status;
+        let own = self.hang.is_none() && !self.piece.is_side();
         let roomy = own && pieces::one_window(cfg);
         let (flat_thick, flat_icons) = flat_sizes(cfg, self.thick, self.icons, own);
         if (roomy, flat_thick, flat_icons) == (self.roomy, self.flat_thick, self.flat_icons) {
@@ -655,8 +666,10 @@ impl Bar {
     /// Where a dock with contents `len` long goes, swollen by `swell` (DIP).
     fn dock_for(&self, len: f32, swell: f32) -> RectI {
         let (thick, gap, len) = (self.thick_now() + swell, self.edge_gap(), self.dock_len(len));
-        if self.piece == Piece::Status {
-            return pieces::end_rect(self.area, self.monitor.scale, thick, gap, len, self.side, pieces::END_MARGIN);
+        match self.piece {
+            Piece::Status => return pieces::end_rect(self.area, self.monitor.scale, thick, gap, len, self.side, pieces::END_MARGIN),
+            Piece::Left => return pieces::start_rect(self.area, self.monitor.scale, thick, gap, len, self.side, pieces::END_MARGIN),
+            Piece::Whole | Piece::Apps => {}
         }
         geometry::dock_rect(self.area, self.monitor.scale, thick, gap, len, self.side, self.top)
     }
@@ -715,8 +728,8 @@ impl Bar {
     }
 
     fn radius_dip(&self) -> f32 {
-        // The status piece is a pill: its ends are half circles.
-        if self.piece == Piece::Status {
+        // The status and left pieces are pills: their ends are half circles.
+        if self.piece.is_side() {
             return (self.thick + rest_swell()) / 2.0;
         }
         let r = flat(self.full, self.gap).1;
@@ -1051,8 +1064,9 @@ impl Bar {
             battery: scene.battery.is_some(),
             clock: scene.clock.is_some(),
             desktop: scene.desktop,
-            no_divider: self.piece == Piece::Status,
+            no_divider: self.piece.is_side(),
             clock_line: self.clock_line,
+            lead: scene.lead.as_ref().map_or(0.0, Lead::len),
             status_order: self.status_order,
         };
         let swell = rest_swell() + bump(&self.lens);
@@ -1135,7 +1149,7 @@ impl Bar {
         let vertical = self.side.is_vertical();
         // On a pill the status buttons light up as the hidden icons' cells
         // do over it (this fork).
-        let pill = self.piece == Piece::Status;
+        let pill = self.piece.is_side();
         // It glides straight to the size its icon is growing to: across
         // the dock at its thickest, which starts at the window's corner,
         // or wherever a roomy window has it.
@@ -1158,7 +1172,8 @@ impl Bar {
             let grows = app && full.is_some();
             let r = match hit {
                 BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick
-                | BarHit::Battery | BarHit::Clock | BarHit::Lang | BarHit::Net => {
+                | BarHit::Battery | BarHit::Clock | BarHit::Lang | BarHit::Net
+                | BarHit::Weather | BarHit::Track | BarHit::Prev | BarHit::Play | BarHit::Next => {
                     if pill { pill_highlight(cell, self.side) } else { tray_highlight(cell, self.side) }
                 }
                 BarHit::Desktop => wide_highlight(cell, self.side, self.thick_now() - 2.0 * WIDE_INSET),
@@ -1293,6 +1308,11 @@ pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
     v.extend(p.battery.map(|r| (r, BarHit::Battery)));
     v.extend(p.clock.map(|r| (r, BarHit::Clock)));
     v.extend(p.desktop.map(|r| (to_the_end(r), BarHit::Desktop)));
+    if let Some(lead) = p.lead {
+        let at = left::parts(lead);
+        let all = [(at.weather, BarHit::Weather), (at.track, BarHit::Track), (at.prev, BarHit::Prev), (at.play, BarHit::Play), (at.next, BarHit::Next)];
+        v.extend(all.into_iter().filter_map(|(r, hit)| r.map(|r| (r, hit))));
+    }
     v
 }
 
@@ -1373,6 +1393,9 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     // the glass's clipped edge; elsewhere where the original has it.
     let edge = if look.outline { glass::line_inset(hair) } else { 0.0 };
     p.fading_stroke(&rim_path(body, look.radius, edge + hair / 2.0, side), hair, look.glass.lit(), lit, dark);
+    if let (Some(cell), Some(lead)) = (parts.lead, &scene.lead) {
+        left::paint(p, cell, lead, theme);
+    }
     if has_room(parts.start) {
         windows_logo(p, parts.start, logo_colours(scene.start_logo, scene.accent), look.zoom(parts.start));
     }
@@ -1854,6 +1877,7 @@ mod tests {
     #[test]
     fn a_secondary_dock_without_a_tray_keeps_only_the_clock_after_apps() {
         let make = || BarScene {
+            lead: None,
             clock: Some(("16:00".into(), "17/12/2026".into())),
             accent: Theme::default().accent, hover: None, search: true, start: true, start_logo: StartLogo::Accent,
             mic: Some(Mic { muted: false, in_use: false }),
@@ -2062,6 +2086,7 @@ mod tests {
             ];
             let theme = Theme::default();
             let scene = BarScene {
+                lead: None,
                 clock: Some(super::super::clock::clock_text()),
                 accent: theme.accent,
                 hover: None,

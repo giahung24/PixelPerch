@@ -25,6 +25,17 @@ pub enum Piece {
     Apps,
     /// The status items, while the dock is only as long as its apps.
     Status,
+    /// The weather and the small player (`left.rs`), at the other end of
+    /// the edge, likewise.
+    Left,
+}
+
+impl Piece {
+    /// A pill at an end of the edge, beside the dock with the apps: thinner
+    /// than it, never flat, and gone into the dock while that is.
+    pub fn is_side(self) -> bool {
+        matches!(self, Piece::Status | Piece::Left)
+    }
 }
 
 /// How far a piece at the end of the edge stays from the corner (DIP).
@@ -36,7 +47,7 @@ const STATUS_LEAST: f32 = 32.0;
 
 /// The pieces a screen's dock is made of, the one with the apps first.
 pub fn pieces(split: bool) -> &'static [Piece] {
-    if split { &[Piece::Apps, Piece::Status] } else { &[Piece::Whole] }
+    if split { &[Piece::Apps, Piece::Status, Piece::Left] } else { &[Piece::Whole] }
 }
 
 /// The status piece beside a dock `thick` thick and `gap` from its edge,
@@ -57,6 +68,22 @@ pub fn end_rect(area: RectI, scale: f32, thick_dip: f32, gap_dip: f32, len_dip: 
     let (from, to) = if side.is_vertical() { (area.top, area.bottom) } else { (area.left, area.right) };
     let len = px(len_dip).min(to - from);
     let a = (to - m - len).max(from);
+    match side {
+        Side::Bottom => RectI { left: a, top: area.bottom - g - t, right: a + len, bottom: area.bottom - g },
+        Side::Top => RectI { left: a, top: area.top + g, right: a + len, bottom: area.top + g + t },
+        Side::Left => RectI { left: area.left + g, top: a, right: area.left + g + t, bottom: a + len },
+        Side::Right => RectI { left: area.right - g - t, top: a, right: area.right - g, bottom: a + len },
+    }
+}
+
+/// A piece at the near end of `area`, as `end_rect` has one at the far end:
+/// the left of a dock along the top or bottom, the top of one down a side.
+pub fn start_rect(area: RectI, scale: f32, thick_dip: f32, gap_dip: f32, len_dip: f32, side: Side, margin_dip: f32) -> RectI {
+    let px = |d: f32| (d * scale).round() as i32;
+    let (t, g, m) = (px(thick_dip), px(gap_dip), px(margin_dip));
+    let (from, to) = if side.is_vertical() { (area.top, area.bottom) } else { (area.left, area.right) };
+    let len = px(len_dip).min(to - from);
+    let a = (from + m).min(to - len).max(from);
     match side {
         Side::Bottom => RectI { left: a, top: area.bottom - g - t, right: a + len, bottom: area.bottom - g },
         Side::Top => RectI { left: a, top: area.top + g, right: a + len, bottom: area.top + g + t },
@@ -215,8 +242,9 @@ pub fn piece_scene(scene: BarScene, piece: Piece, full: bool) -> BarScene {
     match piece {
         Piece::Whole => scene,
         Piece::Apps if full => scene,
-        Piece::Apps => BarScene { clock: None, ..scene }.with_tray(false),
-        Piece::Status => BarScene { start: false, search: false, tasks: Vec::new(), ..scene },
+        Piece::Apps => BarScene { clock: None, lead: None, ..scene }.with_tray(false),
+        Piece::Status => BarScene { start: false, search: false, tasks: Vec::new(), lead: None, ..scene },
+        Piece::Left => BarScene { start: false, search: false, tasks: Vec::new(), clock: None, ..scene }.with_tray(false),
     }
 }
 
@@ -260,7 +288,7 @@ impl Host {
 
     /// How many screens have a dock, however many pieces each is in.
     pub(super) fn docks(&self) -> usize {
-        self.bars.iter().filter(|b| b.piece != Piece::Status).count()
+        self.bars.iter().filter(|b| !b.piece.is_side()).count()
     }
 }
 
@@ -269,6 +297,7 @@ mod tests {
     use super::*;
     use crate::config::{StartLogo, Theme};
     use crate::taskbar::bar::{Mic, Net, Sound, TaskCell};
+    use crate::taskbar::left::{Lead, Track};
 
     fn scene() -> BarScene {
         BarScene {
@@ -283,6 +312,7 @@ mod tests {
             battery: Some((80, true)),
             net: Some(Net::Wired),
             net_rates: None,
+            lead: Some(Lead { weather: None, track: Some(Track { line: "Song".into(), playing: true }) }),
             sound: Some(Sound::of(0.5, false)),
             quick: true,
             tray: vec![None, None],
@@ -432,8 +462,30 @@ mod tests {
     }
 
     #[test]
+    fn the_left_piece_has_the_weather_and_the_player_and_nothing_else() {
+        let left = piece_scene(scene(), Piece::Left, false);
+        assert!(left.lead.is_some() && !has_status(&left));
+        assert!(!left.start && !left.search && left.tasks.is_empty());
+        // Floating, neither other piece has them; flat, the dock has all.
+        assert!(piece_scene(scene(), Piece::Apps, false).lead.is_none() && piece_scene(scene(), Piece::Status, false).lead.is_none());
+        assert!(piece_scene(scene(), Piece::Apps, true).lead.is_some());
+    }
+
+    #[test]
+    fn a_piece_at_the_start_mirrors_one_at_the_end() {
+        let bottom = RectI { left: 0, top: 1000, right: 1920, bottom: 1080 };
+        assert_eq!(start_rect(bottom, 1.0, 46.0, 18.0, 300.0, Side::Bottom, 16.0), RectI { left: 16, top: 1016, right: 316, bottom: 1062 });
+        let left = RectI { left: 0, top: 0, right: 80, bottom: 1080 };
+        assert_eq!(start_rect(left, 1.0, 46.0, 18.0, 300.0, Side::Left, 16.0), RectI { left: 18, top: 16, right: 64, bottom: 316 });
+        // Never longer than its edge.
+        let long = start_rect(bottom, 1.0, 46.0, 18.0, 5000.0, Side::Bottom, 16.0);
+        assert_eq!((long.left, long.right), (0, 1920));
+    }
+
+    #[test]
     fn a_dock_is_split_only_when_asked() {
-        assert_eq!(pieces(true), [Piece::Apps, Piece::Status]);
+        assert_eq!(pieces(true), [Piece::Apps, Piece::Status, Piece::Left]);
+        assert!(Piece::Status.is_side() && Piece::Left.is_side() && !Piece::Apps.is_side() && !Piece::Whole.is_side());
         assert_eq!(pieces(false), [Piece::Whole]);
     }
 }

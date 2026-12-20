@@ -14,7 +14,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, w};
 
 use super::hide::{Hiding, Place, Seen, cover_of};
-use super::pieces::Piece;
 use super::{Host, winwatch};
 use crate::config::BarWidth;
 use crate::layout::RectI;
@@ -168,7 +167,7 @@ impl Host {
             let strip = super::pieces::fixed_strip(self.cfg.width).then(|| self.bars[self.lead_of(i)].flat_strip());
             let against = |s: &Seen| s.maximised || strip.is_some_and(|strip| s.snapped && touches(strip, s.rect));
             let full = wants_full(self.cfg.width, here.iter().any(against));
-            if self.bars[i].piece == Piece::Status {
+            if self.bars[i].piece.is_side() {
                 self.merge_status(i, full);
                 continue;
             }

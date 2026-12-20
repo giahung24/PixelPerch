@@ -27,6 +27,8 @@ pub mod hide;
 pub mod icons;
 pub mod jumplist;
 pub mod layout;
+pub mod left;
+mod leftbar;
 pub mod lang;
 pub mod lens;
 pub mod numkeys;
@@ -191,6 +193,10 @@ enum Deferred {
     Tray,
     /// Explorer made a taskbar (it restarted), or changed the work area.
     Explorer,
+    /// The weather at a place (as typed), or that there is none for now.
+    Weather(String, Option<crate::widgets::weather::Report>),
+    /// What plays, or that nothing does.
+    Media(Option<left::Track>),
     /// Every notification Windows holds.
     Notifications(Vec<NotifItem>),
     /// Win and a digit (the app, and whether for a new window).
@@ -202,6 +208,9 @@ thread_local! {
     /// True while the host runs; see the module notes.
     static BUSY: Cell<bool> = const { Cell::new(false) };
     static QUEUE: RefCell<VecDeque<Deferred>> = const { RefCell::new(VecDeque::new()) };
+    /// What plays, as the music service last said: a host made anew (a
+    /// setting that rebuilds the docks) has it at once.
+    static LAST_TRACK: RefCell<Option<left::Track>> = const { RefCell::new(None) };
     /// Where each window's button is on screen, as last drawn: the answer
     /// to `HSHELL_GETMINRECT` when it comes while the host is busy (`route`).
     static MIN_RECTS: RefCell<HashMap<isize, RectI>> = RefCell::new(HashMap::new());
@@ -339,6 +348,14 @@ struct Host {
     over: drop::DragOver,
     /// Win+1 to 9, while ours replaces Windows' taskbar.
     number_keys: Option<numkeys::NumberKeys>,
+    /// For the left piece (see `leftbar.rs`): the place whose weather it
+    /// shows and the unit, the last report, when it was last asked for
+    /// (tick ms; 0: never), and what plays.
+    place: String,
+    units: crate::config::TempUnit,
+    weather: Option<crate::widgets::weather::Report>,
+    weather_asked: u64,
+    track: Option<left::Track>,
 }
 
 /// Runs `f` on the host unless it is already running; `None` when busy.
@@ -383,6 +400,8 @@ fn run(job: Deferred) {
         Deferred::Close(w) => slot.iter_mut().for_each(|h| h.on_close(w)),
         Deferred::Tray => slot.iter_mut().for_each(Host::on_tray_changed),
         Deferred::Explorer => slot.iter_mut().for_each(Host::check_explorer),
+        Deferred::Weather(place, answer) => slot.iter_mut().for_each(|h| h.on_weather(&place, answer.clone())),
+        Deferred::Media(track) => slot.iter_mut().for_each(|h| h.on_media(track.clone())),
         Deferred::Notifications(all) => slot.iter_mut().for_each(|h| h.on_notifications(&all)),
         Deferred::Number(n, new) => slot.iter_mut().for_each(|h| h.on_number(n, new)),
         Deferred::Pins => slot.iter_mut().for_each(Host::on_windows_pins),
@@ -403,6 +422,7 @@ fn sync_slot(slot: &mut Option<Host>, cfg: &Config, dev: &RenderDevice, tx: &Eve
     {
         let pins_changed = h.cfg.pinned != cfg.taskbar.pinned;
         h.cfg = cfg.taskbar.clone();
+        h.set_place(&cfg.widgets.place, cfg.widgets.units);
         PACE.with(|p| p.set(h.cfg.speed.pace()));
         glass::set(&h.cfg);
         shadow::set(&h.cfg);
@@ -443,6 +463,12 @@ pub fn on_event(e: &AppEvent) {
             run(Deferred::Sound(None));
         }
         AppEvent::Volume { level, muted, .. } => run(Deferred::Sound(Some((*level, *muted)))),
+        AppEvent::Weather { place, answer } => run(Deferred::Weather(place.clone(), answer.clone().ok())),
+        AppEvent::Media(snap) => {
+            let track = snap.as_ref().and_then(left::Track::of);
+            LAST_TRACK.with_borrow_mut(|t| *t = track.clone());
+            run(Deferred::Media(track));
+        }
         AppEvent::Notifications(all) => {
             // An app turned off in Windows gets no badge either.
             use crate::notifications::windows_settings::{Allowed, for_app};
@@ -603,6 +629,11 @@ impl Host {
             flyout_press: None,
             over: drop::DragOver::default(),
             number_keys: None,
+            place: String::new(),
+            units: cfg.widgets.units,
+            weather: None,
+            weather_asked: 0,
+            track: LAST_TRACK.with_borrow(Clone::clone),
         };
         if mode == Mode::Real {
             // The watchdog first: from the moment Windows' bar is hidden,
@@ -619,6 +650,9 @@ impl Host {
             return None; // Drop gives Windows' bar back.
         }
         h.keep_space();
+        // The left piece's weather is on its way while the rest starts.
+        h.place = cfg.widgets.place.trim().to_string();
+        h.ask_weather(buttons::now_ms());
         h.load_pins();
         h.watch_tasks();
         for w in winwatch::enum_tasks() {
@@ -711,11 +745,11 @@ impl Host {
         let fixed = pieces::fixed_strip(self.cfg.width);
         let strip = |b: &Bar| if fixed { b.flat_strip() } else { b.area };
         for b in &mut self.bars {
-            let want = (stays && b.piece != Piece::Status).then(|| strip(&*b));
+            let want = (stays && !b.piece.is_side()).then(|| strip(&*b));
             b.appbar = appbar::apply(b.hwnd, b.side, b.appbar, want);
         }
         let ours: Vec<RectI> = self.bars.iter().filter_map(|b| b.appbar).collect();
-        let here: Vec<RectI> = self.bars.iter().filter(|b| stays && b.appbar.is_none() && b.piece != Piece::Status).map(strip).collect();
+        let here: Vec<RectI> = self.bars.iter().filter(|b| stays && b.appbar.is_none() && !b.piece.is_side()).map(strip).collect();
         let mut gone = explorer::hidden_tray_rects();
         gone.append(&mut self.held);
         let now = buttons::now_ms();
@@ -817,6 +851,7 @@ impl Host {
         let (tray, chevron) = self.tray_scene(i);
         let scene = BarScene {
             clock: self.cfg.clock.then(|| if self.side.is_vertical() { clock::clock_text_short() } else { clock::clock_text() }),
+            lead: self.lead(),
             accent: self.theme.accent,
             hover: self.hover.filter(|(h, _)| *h == hwnd.0 as isize).map(|(_, p)| p),
             search: self.cfg.search,
@@ -844,10 +879,15 @@ impl Host {
             return;
         }
         let scene = self.scene(i);
-        if self.bars[i].piece == Piece::Status {
+        let empty = match self.bars[i].piece {
+            Piece::Status => Some(!pieces::has_status(&scene)),
+            Piece::Left => Some(scene.lead.is_none()),
+            Piece::Whole | Piece::Apps => None,
+        };
+        if let Some(empty) = empty {
             // With nothing on it, or gone into its dock, it isn't drawn.
-            if let Err(e) = self.bars[i].set_empty(!pieces::has_status(&scene)) {
-                log::debug(&format!("taskbar status piece failed: {e}"));
+            if let Err(e) = self.bars[i].set_empty(empty) {
+                log::debug(&format!("taskbar side piece failed: {e}"));
             }
             if self.bars[i].hidden() {
                 return;
@@ -857,7 +897,7 @@ impl Host {
         if self.main_bar().map(|m| self.status_holder(m)) == Some(i) {
             self.publish_tray_rects_for(Some(i));
         }
-        if self.bars[i].piece != Piece::Status {
+        if !self.bars[i].piece.is_side() {
             self.note_buttons();
         }
     }
@@ -951,6 +991,7 @@ impl Host {
         self.lang = shown_lang(self.cfg.language);
         // Signal bars change without a word from Windows.
         self.net = net::link();
+        self.ask_weather(buttons::now_ms());
         self.redraw_all();
         self.arm_clock();
     }
@@ -1115,7 +1156,7 @@ impl Host {
         let b = &mut self.bars[i];
         // Nothing grows on the status piece, nor on a dock that is going
         // from one shape to the other.
-        if b.hiding.place() != Place::Out || b.piece == Piece::Status || b.busy() {
+        if b.hiding.place() != Place::Out || b.piece.is_side() || b.busy() {
             return;
         }
         let next = match at {
@@ -1464,7 +1505,11 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
             BatteryOpens::Island => tx.send(AppEvent::OpenControls),
             BatteryOpens::Windows => quick::toggle(quick_was_open),
         },
-        BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net => {}
+        // The small player's buttons go to whatever is playing.
+        BarHit::Prev => crate::music::session::act_live(crate::music::MusicAction::Prev),
+        BarHit::Play => crate::music::session::act_live(crate::music::MusicAction::PlayPause),
+        BarHit::Next => crate::music::session::act_live(crate::music::MusicAction::Next),
+        BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net | BarHit::Weather | BarHit::Track => {}
     }
 }
 

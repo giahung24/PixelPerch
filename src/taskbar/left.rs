@@ -1,0 +1,204 @@
+//! The left piece of the dock (this fork, see FORK.md): the weather and a
+//! small music player.
+//!
+//! To the dock both together are one stretch before Start, the "lead"
+//! (`layout::DockParts::lead`): on the left piece it is all there is, and
+//! on the dock lying flat along the whole edge it stays at the start of it.
+//! This file says what is in that stretch, where, and draws it. Its parts
+//! have fixed lengths: a title coming and going never moves the dock.
+//!
+//! The weather is asked for by the host (`leftbar.rs`); what plays comes
+//! from the music tab's service, which runs while that tab is switched on.
+
+use super::layout::TRAY_W;
+use crate::config::Theme;
+use crate::layout::RectF;
+use crate::music::MediaSnapshot;
+use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::widgets::sky::{self, Sky};
+
+/// The weather (DIP): the room at both its ends, its picture, the gap after
+/// that and the room for its number ("-12°").
+const SIDE: f32 = 6.0;
+const SKY: f32 = 18.0;
+const SKY_GAP: f32 = 5.0;
+const TEMP_W: f32 = 34.0;
+/// The player (DIP): the room before and after the title, the title, and
+/// each of its three buttons, as long as a tray button.
+const TRACK_GAP: f32 = 8.0;
+const TRACK_W: f32 = 150.0;
+const BUTTON: f32 = TRAY_W;
+/// Text and glyph sizes, and a line's height.
+const TEXT: f32 = 12.5;
+const GLYPH: f32 = 12.0;
+const LINE: f32 = 16.0;
+
+const GLYPH_PLAY: char = '\u{E768}';
+const GLYPH_PAUSE: char = '\u{E769}';
+const GLYPH_PREV: char = '\u{E892}';
+const GLYPH_NEXT: char = '\u{E893}';
+
+/// How long the weather and the player are along the dock (DIP).
+pub const WEATHER_LEN: f32 = SIDE + SKY + SKY_GAP + TEMP_W + SIDE;
+pub const PLAYER_LEN: f32 = TRACK_GAP + TRACK_W + TRACK_GAP + 3.0 * BUTTON;
+
+/// The weather as the piece shows it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Weather {
+    pub sky: Sky,
+    pub day: bool,
+    /// "12°", in the user's unit.
+    pub temp: String,
+}
+
+/// What is playing: one line for it, and whether it plays or is paused.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Track {
+    pub line: String,
+    pub playing: bool,
+}
+
+impl Track {
+    /// From the music service's word; none while nothing has a title.
+    pub fn of(s: &MediaSnapshot) -> Option<Track> {
+        let (title, artist) = (s.title.trim(), s.artist.trim());
+        let line = match (title.is_empty(), artist.is_empty()) {
+            (true, _) => return None,
+            (false, true) => title.to_string(),
+            (false, false) => format!("{title} \u{2013} {artist}"),
+        };
+        Some(Track { line, playing: s.playing })
+    }
+}
+
+/// What the left piece shows.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct Lead {
+    pub weather: Option<Weather>,
+    pub track: Option<Track>,
+}
+
+impl Lead {
+    pub fn is_empty(&self) -> bool {
+        self.weather.is_none() && self.track.is_none()
+    }
+
+    /// How long it is along the dock (DIP): with nothing playing, only as
+    /// long as the weather.
+    pub fn len(&self) -> f32 {
+        self.weather.as_ref().map_or(0.0, |_| WEATHER_LEN) + self.track.as_ref().map_or(0.0, |_| PLAYER_LEN)
+    }
+}
+
+/// Where the parts of a lead are.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct LeadParts {
+    pub weather: Option<RectF>,
+    /// The title.
+    pub track: Option<RectF>,
+    pub prev: Option<RectF>,
+    pub play: Option<RectF>,
+    pub next: Option<RectF>,
+}
+
+/// The parts of the lead that is `r`. Which there are is told by its
+/// length alone (`Lead::len`), so the dock's layout need not know more of
+/// a lead than how long it is.
+pub fn parts(r: RectF) -> LeadParts {
+    let (weather, player) = if r.w >= WEATHER_LEN + PLAYER_LEN - 0.5 {
+        (true, true)
+    } else if r.w >= PLAYER_LEN - 0.5 {
+        (false, true)
+    } else {
+        (r.w > 0.0, false)
+    };
+    let mut x = r.x;
+    let mut take = |w: f32| {
+        let cell = RectF { x, w, ..r };
+        x += w;
+        cell
+    };
+    let weather = weather.then(|| take(WEATHER_LEN));
+    if !player {
+        return LeadParts { weather, ..LeadParts::default() };
+    }
+    take(TRACK_GAP);
+    let track = take(TRACK_W);
+    take(TRACK_GAP);
+    LeadParts { weather, track: Some(track), prev: Some(take(BUTTON)), play: Some(take(BUTTON)), next: Some(take(BUTTON)) }
+}
+
+/// Draws `lead` in its stretch `r`.
+pub fn paint(p: &mut Painter, r: RectF, lead: &Lead, theme: &Theme) {
+    let at = parts(r);
+    // Text only as high as its line: the painter centres it in its box.
+    let line = |c: RectF, x: f32, w: f32| RectF { x, y: c.y + (c.h - LINE) / 2.0, w, h: LINE };
+    if let (Some(c), Some(w)) = (at.weather, &lead.weather) {
+        let picture = RectF { x: c.x + SIDE, y: c.y + (c.h - SKY) / 2.0, w: SKY, h: SKY };
+        sky::draw(p, picture, w.sky, w.day);
+        let st = TextStyle { size: TEXT, weight: 600, color: theme.text, align: Align::Left, ..TextStyle::default() };
+        p.text(&w.temp, line(c, picture.x + SKY + SKY_GAP, TEMP_W), &st);
+    }
+    if let (Some(c), Some(t)) = (at.track, &lead.track) {
+        // Paused, the title steps back.
+        let color = if t.playing { theme.text } else { theme.subtext };
+        let st = TextStyle { size: TEXT, weight: 400, color, align: Align::Left, ..TextStyle::default() };
+        p.text(&t.line, line(c, c.x, c.w), &st);
+        let play = if t.playing { GLYPH_PAUSE } else { GLYPH_PLAY };
+        for (cell, glyph) in [(at.prev, GLYPH_PREV), (at.play, play), (at.next, GLYPH_NEXT)] {
+            if let Some(cell) = cell {
+                p.icon(glyph, cell, GLYPH, theme.text);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lead(weather: bool, track: bool) -> Lead {
+        Lead {
+            weather: weather.then(|| Weather { sky: Sky::Clear, day: true, temp: "12°".into() }),
+            track: track.then(|| Track { line: "Song".into(), playing: true }),
+        }
+    }
+
+    #[test]
+    fn with_nothing_playing_the_lead_is_only_as_long_as_the_weather() {
+        assert_eq!(lead(true, false).len(), WEATHER_LEN);
+        assert_eq!(lead(true, true).len(), WEATHER_LEN + PLAYER_LEN);
+        assert_eq!(lead(false, true).len(), PLAYER_LEN);
+        assert!(lead(false, false).is_empty() && lead(false, false).len() == 0.0);
+    }
+
+    #[test]
+    fn a_leads_parts_are_told_by_its_length() {
+        for (weather, track) in [(true, false), (true, true), (false, true), (false, false)] {
+            let l = lead(weather, track);
+            let at = parts(RectF { x: 6.0, y: 0.0, w: l.len(), h: 36.0 });
+            assert_eq!((at.weather.is_some(), at.track.is_some()), (weather, track), "{weather} {track}");
+            assert_eq!((at.prev.is_some(), at.play.is_some(), at.next.is_some()), (track, track, track));
+        }
+    }
+
+    #[test]
+    fn the_parts_stand_in_a_row_and_end_with_the_lead() {
+        let r = RectF { x: 6.0, y: 0.0, w: WEATHER_LEN + PLAYER_LEN, h: 36.0 };
+        let at = parts(r);
+        let (w, t, prev, play, next) = (at.weather.unwrap(), at.track.unwrap(), at.prev.unwrap(), at.play.unwrap(), at.next.unwrap());
+        assert_eq!((w.x, w.w), (6.0, WEATHER_LEN));
+        assert_eq!((t.x, t.w), (w.x + w.w + TRACK_GAP, TRACK_W));
+        assert_eq!((prev.x, play.x, next.x), (t.x + t.w + TRACK_GAP, prev.x + BUTTON, play.x + BUTTON));
+        assert_eq!(next.x + next.w, r.x + r.w);
+        assert!([w, t, prev, play, next].iter().all(|c| c.y == r.y && c.h == r.h));
+    }
+
+    #[test]
+    fn a_track_is_its_title_and_artist_and_none_without_a_title() {
+        let snap = |title: &str, artist: &str, playing| MediaSnapshot { title: title.into(), artist: artist.into(), playing, ..MediaSnapshot::default() };
+        assert_eq!(Track::of(&snap("Song", "Band", true)), Some(Track { line: "Song \u{2013} Band".into(), playing: true }));
+        assert_eq!(Track::of(&snap("Song", " ", false)), Some(Track { line: "Song".into(), playing: false }));
+        assert_eq!(Track::of(&snap("  ", "Band", true)), None);
+    }
+}

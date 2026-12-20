@@ -18,7 +18,7 @@ use super::flyout::{self, Flyout, FlyoutKind, MenuOf, MenuRowKind, RowHit};
 use super::geometry;
 use super::jumplist::{self, JumpAction};
 use super::lens::GROWTH;
-use super::pieces::{Grid, Piece};
+use super::pieces::Grid;
 use super::pins::{self, PinTarget};
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
 use super::tray::host::Icon;
@@ -1137,7 +1137,7 @@ impl Host {
     /// the window is on, else on the first dock that has one for it.
     fn buttons_on_screen(&self) -> HashMap<isize, RectI> {
         let mut out = HashMap::new();
-        for (i, bar) in self.bars.iter().enumerate().filter(|(_, b)| b.piece != Piece::Status) {
+        for (i, bar) in self.bars.iter().enumerate().filter(|(_, b)| !b.piece.is_side()) {
             for (g, group) in self.bar_groups(i).iter().enumerate() {
                 let part = if g < bar.shown_tasks() { BarHit::Task(g) } else { BarHit::More };
                 let Some(r) = bar.part_on_screen(part) else { continue };

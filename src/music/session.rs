@@ -141,7 +141,21 @@ impl MusicService {
 
     /// Sends a button press to the shown session. Never blocks the caller.
     pub fn act(&self, a: MusicAction) {
-        let Ok(shown) = self.shared.shown.lock() else { return };
+        press(&self.shared, a);
+    }
+}
+
+/// A button press for the session being shown, from outside the music tab:
+/// the dock's small player (this fork). Nothing while no service runs.
+pub fn act_live(a: MusicAction) {
+    if let Some(shared) = LIVE.lock().ok().and_then(|l| l.clone()).and_then(|w| w.upgrade()) {
+        press(&shared, a);
+    }
+}
+
+fn press(shared: &Shared, a: MusicAction) {
+    {
+        let Ok(shown) = shared.shown.lock() else { return };
         let Some(s) = &shown.session else { return };
         let r = match a {
             MusicAction::PlayPause => s.TryTogglePlayPauseAsync().map(drop),

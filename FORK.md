@@ -35,6 +35,7 @@ this file says what the fork changes and what is decided. Keep it true.
 | Corners | by the concentric rule, see below | `glass::around`, `dock_radius` in `bar.rs`, the constants in `flyout.rs` and `peek.rs` |
 | A shadow | under each floating piece: `[taskbar] shadow` | `taskbar/shadow.rs`, `cast` in `bar.rs`, `Painter::rings` |
 | Going flat and back | the glass springs from one shape to the other | `room`, `set_full` and `reshape_to` in `bar.rs`, `IslandVisual::glide_content` |
+| The left piece | the weather and a small player, see "The left piece" below | `taskbar/left.rs`, `leftbar.rs`, `Piece::Left`, `DockParts::lead`, `weather::forecast_path`, `session::act_live` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
 | Building | GitHub Actions | `.github/workflows/build.yml` |
 
@@ -238,13 +239,44 @@ window as small as the dock, the dock would be seen to jump.
 - A dock that hides, hangs or is always full keeps the original's window:
   as small as the dock, moved with it.
 
-**A window that minimises** flies into its app's button, on the dock of
-its own screen (`Host::buttons_on_screen`). Windows asks where
+**A window that minimises** should fly into its app's button, on the dock
+of its own screen (`Host::buttons_on_screen`); on the owner's PC it still
+doesn't, see "Put off" under Milestones. Windows asks where
 (`HSHELL_GETMINRECT`) and wants the answer at once; when a click on the
 button did the minimising, it asks while the host is busy, and the
 original then gave none, so the window flew to a corner of the screen or
 only faded. Where the buttons are is noted at every draw for that
 (`note_buttons`, `min_rect_noted`).
+
+## The left piece
+
+A third pill, at the start of the edge (`Piece::Left`, after `Apps` and
+`Status` in `Host::bars`; `Piece::is_side` is true of both pills). It is as
+thick as the status piece and goes into the dock with it when that lies
+flat; there its contents stay at the start of the edge, the "lead"
+(`DockParts::lead`, one stretch before Start whose parts `left::parts`
+tells by its length alone).
+
+- **The weather**: the sky's picture and the temperature at `[widgets]
+  place`, the town the Widgets tab asks for too. There is no field for it in
+  Settings yet: type it into `data\config.toml`. It is asked for at the
+  start, when the place changes, and every half hour on the clock's own
+  tick (`leftbar.rs`); nothing while no place is set. For a place in France
+  the answer is Météo-France's own models through Open-Meteo's
+  `/v1/meteofrance` (`weather::forecast_path`), with the usual forecast as
+  the fallback; elsewhere the usual one.
+- **The player**: the title and artist of what the music tab's service
+  follows, and previous, play or pause, next (`session::act_live`). With
+  nothing playing it isn't there, and the piece is only as long as the
+  weather. It needs the Music tab switched on (`panels`): that tab owns the
+  service.
+- With neither, the piece hides.
+- Clicking the weather or the title does nothing yet: their popups are
+  step 5.
+- On a dock in one piece, or down a side, there is no lead.
+
+The highlight under the pointer is the same on both pills and in the pill
+of hidden icons: `PILL_PAD` from the edge, corners by `glass::soft`.
 
 ## Icons
 
@@ -281,7 +313,7 @@ is done.
 - **1. The look:** a shadow, motion between the two shapes, larger icons.
   *(built, tests green; not yet tried on the PC)*
 - **2. The left piece:** weather and the small player. It opens nothing
-  until step 5.
+  until step 5. *(written, not built)*
 - **3. The bar's own height setting**, following the dock's height and icon
   size. *(built; to be tried)*
 - **4. Tidying:** apps make room before the status piece; a switch for the
@@ -292,6 +324,17 @@ is done.
   date; quick settings; the player. The bell keeps opening Windows'
   notifications.
 - **6. Clipboard and Tools** from the dock: they need the keyboard.
+- **7. Settings, once all of that is done:** take out what this fork has no
+  use for (the notch's pages and rows), add what its docks lack (the
+  weather's place, a switch for the pieces), and put the pages in an order
+  that suits a dock.
+
+Put off, to look at again: **a window minimised from its dock button**
+still flies to the top of the screen or only fades. Answering
+`HSHELL_GETMINRECT` while the host is busy (`min_rect_noted`) did not
+change it on the owner's PC, so the cause is elsewhere: perhaps the
+question never reaches the dock's window, or Windows wants it answered by
+the window it knows as the taskbar.
 
 ## Not proven yet
 
