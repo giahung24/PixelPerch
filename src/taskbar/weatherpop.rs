@@ -21,7 +21,8 @@ const SKY: f32 = 58.0;
 const DAY_H: f32 = 66.0;
 const BOTTOM: f32 = 12.0;
 /// As many days ahead as are shown at most. Météo-France, which a place
-/// in France is asked of, says three; the others five.
+/// in France is asked of, says three; the usual forecast adds the other
+/// two (`weather::days_after`).
 pub const DAYS_MOST: usize = 5;
 const SEP_ALPHA: u8 = 0x1E;
 

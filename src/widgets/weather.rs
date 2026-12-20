@@ -141,7 +141,8 @@ fn forecast_path(country: &str) -> &'static str {
 /// The days a forecast is asked for, today among them. Météo-France's
 /// says four at most; the usual one is asked for the five ahead that the
 /// dock's weather popup has room for (the Widgets tab shows `DAYS` of
-/// either).
+/// either). A place in France gets its last days from the usual one
+/// (`days_after`).
 fn days_asked(path: &str) -> usize {
     if path == "meteofrance" { METEOFRANCE_DAYS } else { 1 + crate::taskbar::weatherpop::DAYS_MOST }
 }
@@ -149,28 +150,52 @@ fn days_asked(path: &str) -> usize {
 /// Open-Meteo: "Up to 4 days of forecast are possible" from Météo-France.
 const METEOFRANCE_DAYS: usize = 4;
 
+/// `own`'s days, then those of `usual` that come after its last: a
+/// forecast that stops early (Météo-France's, after four days) is carried
+/// on by another one. The days `own` has stay its own.
+fn days_after(mut own: Report, usual: &Report) -> Report {
+    let last = own.days.last().map(|d| d.day);
+    own.days.extend(usual.days.iter().filter(|d| last.is_none_or(|l| d.day > l)).cloned());
+    own
+}
+
+/// The usual forecast for `place`, for all the days the popup shows.
+fn usual_forecast(net: &Net, place: &Place) -> windows::core::Result<Option<Report>> {
+    let (lat, lon) = place.at;
+    let url = forecast_url("forecast", lat, lon);
+    Ok(net.json(&url)?.and_then(|v| parse_report(place.clone(), &v)))
+}
+
+fn forecast_url(path: &str, lat: f64, lon: f64) -> String {
+    format!(
+        "https://api.open-meteo.com/v1/{path}?latitude={lat:.2}&longitude={lon:.2}\
+         &current=temperature_2m,apparent_temperature,weather_code,is_day\
+         &daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days={}",
+        days_asked(path)
+    )
+}
+
 fn look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
     let net = Net::new()?;
     let find = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count=1&language=en&format=json", url_encode(asked));
     let Some(found) = net.json(&find)? else { return Ok(Err(Trouble::Offline)) };
     let Some(place) = parse_place(&found) else { return Ok(Err(Trouble::NoSuchPlace)) };
     let (lat, lon) = place.at;
-    // Its country's own forecast first; should that have no answer, the
-    // usual one.
-    let mut report = None;
-    for path in [forecast_path(&place.country), "forecast"] {
-        let url = format!(
-            "https://api.open-meteo.com/v1/{path}?latitude={lat:.2}&longitude={lon:.2}\
-             &current=temperature_2m,apparent_temperature,weather_code,is_day\
-             &daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days={}",
-            days_asked(path)
-        );
-        report = net.json(&url)?.and_then(|v| parse_report(place.clone(), &v));
-        if report.is_some() || path == "forecast" {
-            break;
-        }
+    let path = forecast_path(&place.country);
+    if path == "forecast" {
+        return Ok(usual_forecast(&net, &place)?.ok_or(Trouble::Offline));
     }
-    Ok(report.ok_or(Trouble::Offline))
+    // Its country's own forecast first, carried on by the usual one for
+    // the days it doesn't reach; should it have no answer, the usual one
+    // alone.
+    let usual = usual_forecast(&net, &place).ok().flatten();
+    let own = net.json(&forecast_url(path, lat, lon)).ok().flatten().and_then(|v| parse_report(place.clone(), &v));
+    Ok(match (own, usual) {
+        (Some(own), Some(usual)) => Ok(days_after(own, &usual)),
+        (Some(own), None) => Ok(own),
+        (None, Some(usual)) => Ok(usual),
+        (None, None) => Err(Trouble::Offline),
+    })
 }
 
 /// Asks in the background; `AppEvent::Weather` brings the answer.
@@ -203,6 +228,22 @@ mod tests {
         assert_eq!((days_asked("meteofrance"), days_asked("forecast")), (4, 6));
         assert!(days_asked("meteofrance") > DAYS);
         assert_eq!((forecast_path("GB"), forecast_path(""), forecast_path("VN")), ("forecast", "forecast", "forecast"));
+    }
+
+    #[test]
+    fn a_forecast_that_stops_early_is_carried_on_by_the_usual_one() {
+        let day = |n: u8, high: f32| DayAhead { day: Day { year: 2026, month: 12, day: n }, sky: Sky::Clear, high, low: 0.0 };
+        let report = |days: Vec<DayAhead>| Report { place: "Bordeaux".into(), country: "FR".into(), now: 7.0, feels: 5.0, sky: Sky::Clear, words: "Clear", is_day: true, days };
+        let own = report((20..24).map(|n| day(n, 10.0)).collect());
+        let usual = report((20..26).map(|n| day(n, 20.0)).collect());
+        let both = days_after(own, &usual);
+        // Météo-France's four days stay its own; the usual one adds two.
+        let highs: Vec<(u8, f32)> = both.days.iter().map(|d| (d.day.day, d.high)).collect();
+        assert_eq!(highs, [(20, 10.0), (21, 10.0), (22, 10.0), (23, 10.0), (24, 20.0), (25, 20.0)]);
+        // What it says now is its own too.
+        assert_eq!((both.now, both.place.as_str()), (7.0, "Bordeaux"));
+        // Without days of its own, the usual ones.
+        assert_eq!(days_after(report(Vec::new()), &usual).days.len(), 6);
     }
 
     #[test]
@@ -250,7 +291,7 @@ mod tests {
             let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
         }
         let r = look_up("London").unwrap().unwrap();
-        assert_eq!((r.place.as_str(), r.country.as_str(), r.days.len()), ("London", "GB", DAYS + 1));
+        assert_eq!((r.place.as_str(), r.country.as_str(), r.days.len()), ("London", "GB", days_asked("forecast")));
         assert_eq!(look_up("Qqzzxxyyvv").unwrap(), Err(Trouble::NoSuchPlace));
     }
 }

@@ -465,9 +465,11 @@ is done.
   left piece and only shows: the place, now, what it feels like, today's
   low and high, and a column for each day ahead.
   - Météo-France's forecast says four days at most (Open-Meteo: "Up to 4
-    days of forecast are possible"), so a place in France has three days
-    ahead; the usual forecast is asked for five (`weather::days_asked`).
-    The row has as many columns as there are days.
+    days of forecast are possible"). For a place in France the usual
+    forecast is asked too, and its days after Météo-France's last carry
+    the row on to five days ahead (`weather::days_after`); the first four
+    stay Météo-France's. Should one of the two not answer, the other
+    alone is shown. The row has as many columns as there are days.
 - **6. Clipboard and Tools** from the dock: they need the keyboard.
 - **7. Settings, once all of that is done:** take out what this fork has no
   use for (the notch's pages and rows), add what its docks lack (the
