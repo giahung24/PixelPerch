@@ -313,7 +313,7 @@ is done.
 - **1. The look:** a shadow, motion between the two shapes, larger icons.
   *(built, tests green; not yet tried on the PC)*
 - **2. The left piece:** weather and the small player. It opens nothing
-  until step 5. *(written, not built)*
+  until step 5. *(built, tests green; to be tried)*
 - **3. The bar's own height setting**, following the dock's height and icon
   size. *(built; to be tried)*
 - **4. Tidying:** apps make room before the status piece; a switch for the
