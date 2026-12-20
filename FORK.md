@@ -40,6 +40,9 @@ this file says what the fork changes and what is decided. Keep it true.
 | Show desktop | a strip 12 long (the original: 22) with a slim capsule for its highlight | `DESKTOP_W`, `desktop_highlight` in `bar.rs` |
 | The "more" list | an app with a window has an "x" at its line's end, shown while the pointer is on the line; it closes the app's windows and the list stays up, without that app | `MenuItem::closing`, `flyout::menu_line_hit`, `Host::refresh_more` in `buttons.rs` |
 | The speaker | opens the dock's own sound popup, not Windows' panel: the level, the output devices, Windows' sound settings | `taskbar/soundpop.rs` (what is where, drawing), `taskbar/soundbar.rs` (the host's part), `FlyoutKind::Sound` |
+| The clock | opens the dock's own calendar popup, not Windows' notifications (the popup's bell still does): the day, its lunar date and year, its events and reminders, the month with a lunar date under each day | `taskbar/calpop.rs`, `taskbar/calbar.rs`, `FlyoutKind::Calendar` |
+| Lunar dates | the Vietnamese lunar calendar, worked out in the program; `[calendar] lunar` (on), "Lunar dates" on Settings' Calendar page | `calendar/lunar.rs` |
+| An event's time | with the time it ends ("09:30 – 10:00"), in the popup and in the Calendar tab | `calendar/when.rs` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
 | Building | GitHub Actions | `.github/workflows/build.yml` |
 
@@ -382,6 +385,32 @@ is done.
     (`controls::audio::set_default_output`), which Windows has no public
     way for: on a build without it nothing happens, and the list says
     again what plays in truth.
+
+  **The calendar popup** (5b: *written, not yet built*) is the same kind
+  of thing, opened by the clock (`Host::toggle_calendar`, `Host::on_cal`).
+  At the left the day that is picked: weekday, number, month, lunar date,
+  the lunar year's animal, then that day's events and reminders, or, with
+  none, how far the lunar new year is. At the right its month: arrows and
+  the wheel turn it, a press on a day picks it, one on the month's name
+  goes back to today.
+  - **The lunar dates** are Vietnam's, worked out in `calendar/lunar.rs`
+    from the new moons and the sun's place on Vietnam's clock. Windows has
+    the Chinese calendar only (its name for Vietnam's is "reserved for a
+    future update", not to be used, says Microsoft), and that one is a day
+    or a month off now and then: the new year of 1985, 2007 and 2030. A followed calendar could
+    not do it either: it brings events, not a date for every day. The
+    tests hold it against the new years that were kept, the leap months of
+    2023 and 2025, and thirty years day by day.
+  - **Events** are those of the calendars followed by their link, which
+    the Calendar tab's code fetches (`calendar::feeds`; the popup starts
+    that if the tab hasn't). A `webcal://` link, as iCloud gives for a
+    public calendar, was always taken as `https://`.
+  - **Reminders are only shown**: read from `data\reminders.json` when the
+    popup opens. Writing one needs the keyboard in a popup, which comes
+    with step 6; until then it is the Calendar tab's.
+  - The bell in the popup's title row opens Windows' notifications
+    (Win+N), which a click on the clock did before; the dock has no bell
+    of its own yet.
 - **6. Clipboard and Tools** from the dock: they need the keyboard.
 - **7. Settings, once all of that is done:** take out what this fork has no
   use for (the notch's pages and rows), add what its docks lack (the

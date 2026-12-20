@@ -175,6 +175,7 @@ Found {} events in {} ✓
 Frequent
 From the section you switch "Daily" on for in the Wallpapers tab
 From the top
+From {}
 Full over maximised windows
 Full width
 GPU
@@ -219,6 +220,7 @@ Icons grow under the pointer
 Icons on a side dock
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
+In the dock's calendar: the lunar date under each day, and the lunar year
 In {} days
 Install
 Install and restart
@@ -271,6 +273,11 @@ Looking outside…
 Looking…
 Looking… Windows may ask for your location first
 Lower shows more of what is behind the island and the dock
+Lunar New Year is today
+Lunar New Year is tomorrow
+Lunar dates
+Lunar {}/{}
+Lunar {}/{} (leap month)
 Lyrics and colours while something plays
 Lyrics on closed island
 Magnifier
@@ -698,6 +705,18 @@ Without it, the strip lights up only under the pointer
 Working on it…
 Write something down…
 W{}
+Year of the Buffalo
+Year of the Cat
+Year of the Dog
+Year of the Dragon
+Year of the Goat
+Year of the Horse
+Year of the Monkey
+Year of the Pig
+Year of the Rat
+Year of the Rooster
+Year of the Snake
+Year of the Tiger
 Yesterday
 You're all caught up
 Your calendars
@@ -715,6 +734,7 @@ under 1 min
 {} a day
 {} bytes
 {} days ago
+{} days until Lunar New Year
 {} documents
 {} done
 {} events

@@ -746,3 +746,23 @@ Bar size	バーのサイズ
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	最大化したウィンドウの下で、端いっぱいに広がったドックの厚さ。最小にするとドックのサイズに合わせます
 Output device	出力デバイス
 More sound settings	サウンドの詳細設定
+From {}	{} から
+Lunar {}/{}	旧暦 {}/{}
+Lunar {}/{} (leap month)	旧暦 {}/{}（閏月）
+{} days until Lunar New Year	旧正月まであと {} 日
+Lunar New Year is tomorrow	明日は旧正月
+Lunar New Year is today	今日は旧正月
+Lunar dates	旧暦の日付
+In the dock's calendar: the lunar date under each day, and the lunar year	ドックのカレンダーに、各日の下の旧暦の日付と旧暦の年を表示
+Year of the Rat	子年
+Year of the Buffalo	丑年
+Year of the Tiger	寅年
+Year of the Cat	卯年
+Year of the Dragon	辰年
+Year of the Snake	巳年
+Year of the Horse	午年
+Year of the Goat	未年
+Year of the Monkey	申年
+Year of the Rooster	酉年
+Year of the Dog	戌年
+Year of the Pig	亥年

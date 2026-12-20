@@ -14,6 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::bar::{BarHit, ICON, TaskCell};
+use super::calpop::CalPop;
 use super::flyout::{self, Flyout, FlyoutKind, MenuOf, MenuRowKind, RowHit};
 use super::geometry;
 use super::jumplist::{self, JumpAction};
@@ -357,12 +358,19 @@ pub(super) struct OpenFlyout {
     pub grid: Grid,
     /// The sound popup's level and devices (this fork, see `soundpop`).
     pub sound: Option<SoundPop>,
+    /// The calendar popup's day and month (this fork, see `calpop`).
+    pub cal: Option<CalPop>,
 }
 
 impl OpenFlyout {
     /// The "^" flyout with `tray`'s icons.
     pub fn tray(flyout: Flyout, bar: usize, anchor: RectI, tray: Vec<Icon>, grid: Grid) -> OpenFlyout {
-        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray, grid, sound: None }
+        OpenFlyout { flyout, bar, anchor, rows: Vec::new(), items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray, grid, sound: None, cal: None }
+    }
+
+    /// The calendar popup showing `cal`.
+    pub fn calendar(flyout: Flyout, bar: usize, anchor: RectI, cal: CalPop) -> OpenFlyout {
+        OpenFlyout { cal: Some(cal), ..OpenFlyout::tray(flyout, bar, anchor, Vec::new(), Grid::SQUARE) }
     }
 
     /// The sound popup showing `sound`.
@@ -801,7 +809,7 @@ impl Host {
         let (_, size) = flyout::menu_layout(&kinds, width);
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE, sound: None };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows: Vec::new(), items, menu_width: width, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE, sound: None, cal: None };
                 self.draw_menu(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -994,7 +1002,7 @@ impl Host {
         let kind = FlyoutKind::Windows(key.to_string());
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
-                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE, sound: None };
+                let open = OpenFlyout { flyout: f, bar: i, anchor, rows, items: Vec::new(), menu_width: flyout::MENU_W, hover: None, tracking: false, tray: Vec::new(), grid: Grid::SQUARE, sound: None, cal: None };
                 self.draw_windows_flyout(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
@@ -1109,6 +1117,10 @@ impl Host {
         // The sound popup has presses, drags and a wheel of its own.
         if self.flyout.as_ref().is_some_and(|f| f.sound.is_some()) {
             return self.on_sound(msg, wp, lp);
+        }
+        // And so has the calendar popup.
+        if self.flyout.as_ref().is_some_and(|f| f.cal.is_some()) {
+            return self.on_cal(msg, wp, lp);
         }
         let overflow = self.flyout.as_ref().is_some_and(OpenFlyout::is_overflow);
         let icon_at = |f: &OpenFlyout| {

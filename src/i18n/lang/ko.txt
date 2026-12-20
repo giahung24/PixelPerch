@@ -746,3 +746,23 @@ Bar size	바 크기
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	최대화된 창 아래에서 가장자리 전체에 걸친 독의 두께. 가장 낮게 두면 독의 크기를 따릅니다
 Output device	출력 장치
 More sound settings	소리 설정 더 보기
+From {}	{}부터
+Lunar {}/{}	음력 {}/{}
+Lunar {}/{} (leap month)	음력 {}/{} (윤달)
+{} days until Lunar New Year	설날까지 {}일
+Lunar New Year is tomorrow	내일은 설날
+Lunar New Year is today	오늘은 설날
+Lunar dates	음력 날짜
+In the dock's calendar: the lunar date under each day, and the lunar year	독의 달력에서 각 날짜 아래 음력 날짜와 음력 해를 표시
+Year of the Rat	쥐의 해
+Year of the Buffalo	물소의 해
+Year of the Tiger	호랑이의 해
+Year of the Cat	고양이의 해
+Year of the Dragon	용의 해
+Year of the Snake	뱀의 해
+Year of the Horse	말의 해
+Year of the Goat	염소의 해
+Year of the Monkey	원숭이의 해
+Year of the Rooster	닭의 해
+Year of the Dog	개의 해
+Year of the Pig	돼지의 해

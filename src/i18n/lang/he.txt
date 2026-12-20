@@ -747,3 +747,23 @@ Bar size	גודל הסרגל
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	עובי תחנת העגינה לאורך כל הקצה, מתחת לחלון מוגדל. במינימום הוא נקבע לפי גודל תחנת העגינה
 Output device	התקן פלט
 More sound settings	הגדרות צליל נוספות
+From {}	מ-{}
+Lunar {}/{}	ירחי {}/{}
+Lunar {}/{} (leap month)	ירחי {}/{} (חודש מעובר)
+{} days until Lunar New Year	עוד {} ימים לראש השנה הירחי
+Lunar New Year is tomorrow	ראש השנה הירחי מחר
+Lunar New Year is today	ראש השנה הירחי היום
+Lunar dates	תאריכים ירחיים
+In the dock's calendar: the lunar date under each day, and the lunar year	בלוח השנה של ה-Dock: התאריך הירחי מתחת לכל יום, והשנה הירחית
+Year of the Rat	שנת העכברוש
+Year of the Buffalo	שנת התאו
+Year of the Tiger	שנת הנמר
+Year of the Cat	שנת החתול
+Year of the Dragon	שנת הדרקון
+Year of the Snake	שנת הנחש
+Year of the Horse	שנת הסוס
+Year of the Goat	שנת העז
+Year of the Monkey	שנת הקוף
+Year of the Rooster	שנת התרנגול
+Year of the Dog	שנת הכלב
+Year of the Pig	שנת החזיר

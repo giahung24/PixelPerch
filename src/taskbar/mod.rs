@@ -15,6 +15,8 @@ pub mod appbar;
 mod net;
 pub mod badges;
 pub mod bar;
+mod calbar;
+pub mod calpop;
 mod buttons;
 pub mod clock;
 mod drag;
@@ -182,6 +184,9 @@ enum Deferred {
     Sound(Option<(f32, bool)>),
     /// The output devices were listed, for the sound popup.
     Outputs(Vec<crate::controls::audio::Output>),
+    /// The followed calendars were fetched, or a reminder's time has come:
+    /// for the calendar popup.
+    Calendar,
     /// Windows' own taskbar pins changed.
     Pins,
     /// The network connection changed.
@@ -393,6 +398,7 @@ fn run(job: Deferred) {
         Deferred::Mic => slot.iter_mut().for_each(Host::refresh_mic),
         Deferred::Sound(now) => slot.iter_mut().for_each(|h| h.refresh_sound(now)),
         Deferred::Outputs(list) => slot.iter_mut().for_each(|h| h.on_outputs(list.clone())),
+        Deferred::Calendar => slot.iter_mut().for_each(Host::refresh_calendar),
         Deferred::Shell(code, lp) => slot.iter_mut().for_each(|h| h.on_shell(code, lp)),
         Deferred::Window(w) => slot.iter_mut().for_each(|h| h.on_window(w)),
         Deferred::PeekClick(w, msg, lp) => {
@@ -420,6 +426,7 @@ pub fn sync(cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
 }
 
 fn sync_slot(slot: &mut Option<Host>, cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
+    calbar::set_lunar(cfg.calendar.lunar);
     let want = mode_of(&cfg.taskbar);
     if let Some(h) = slot.as_mut()
         && Some(h.mode) == want
@@ -469,6 +476,7 @@ pub fn on_event(e: &AppEvent) {
         }
         AppEvent::Volume { level, muted, .. } => run(Deferred::Sound(Some((*level, *muted)))),
         AppEvent::AudioOutputs(list) => run(Deferred::Outputs(list.clone())),
+        AppEvent::CalendarsChanged | AppEvent::ReminderDue => run(Deferred::Calendar),
         AppEvent::Weather { place, answer } => run(Deferred::Weather(place.clone(), answer.clone().ok())),
         AppEvent::Media(snap) => {
             let track = snap.as_ref().and_then(left::Track::of);
@@ -1410,6 +1418,9 @@ impl Host {
                     Some(BarHit::Net) => self.toggle_speed(i),
                     // The dock's own popup, where Windows' panel opened.
                     Some(BarHit::Sound) => self.toggle_sound(i),
+                    // And the dock's own calendar, where the clock opened
+                    // Windows' notifications: the popup's bell still does.
+                    Some(BarHit::Clock) => self.toggle_calendar(i),
                     Some(BarHit::Start) if self.start_was_open => winwatch::close_start(),
                     Some(BarHit::Search) if self.search_was_open => winwatch::close_search(),
                     Some(h) => click(h, &self.tx, self.cfg.battery, self.quick_was_open),

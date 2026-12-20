@@ -601,6 +601,7 @@ pub fn pages() -> Vec<Page> {
             rows: vec![
                 row(k!("Your calendars"), k!("Google Calendar, Outlook or Todoist, by their secret link"), Control::Calendars),
                 row(k!("A note before events"), k!("On the island, 10 minutes before each one starts"), toggle("calendar", "notes", |c| c.calendar.notes)),
+                row(k!("Lunar dates"), k!("In the dock's calendar: the lunar date under each day, and the lunar year"), toggle("calendar", "lunar", |c| c.calendar.lunar)),
             ],
         },
         Page {

@@ -746,3 +746,23 @@ Bar size	Tamaño de la barra
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	El grosor del dock a lo largo de todo el borde, bajo una ventana maximizada. En el mínimo sigue el tamaño del dock
 Output device	Dispositivo de salida
 More sound settings	Más opciones de sonido
+From {}	Desde {}
+Lunar {}/{}	Lunar {}/{}
+Lunar {}/{} (leap month)	Lunar {}/{} (mes bisiesto)
+{} days until Lunar New Year	Faltan {} días para el Año Nuevo Lunar
+Lunar New Year is tomorrow	Mañana es el Año Nuevo Lunar
+Lunar New Year is today	Hoy es el Año Nuevo Lunar
+Lunar dates	Fechas lunares
+In the dock's calendar: the lunar date under each day, and the lunar year	En el calendario del dock: la fecha lunar bajo cada día y el año lunar
+Year of the Rat	Año de la Rata
+Year of the Buffalo	Año del Búfalo
+Year of the Tiger	Año del Tigre
+Year of the Cat	Año del Gato
+Year of the Dragon	Año del Dragón
+Year of the Snake	Año de la Serpiente
+Year of the Horse	Año del Caballo
+Year of the Goat	Año de la Cabra
+Year of the Monkey	Año del Mono
+Year of the Rooster	Año del Gallo
+Year of the Dog	Año del Perro
+Year of the Pig	Año del Cerdo

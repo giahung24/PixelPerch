@@ -746,3 +746,23 @@ Bar size	Leistengröße
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	Wie dick das Dock entlang der ganzen Kante ist, unter einem maximierten Fenster. Ganz unten richtet es sich nach der Größe des Docks
 Output device	Ausgabegerät
 More sound settings	Weitere Soundeinstellungen
+From {}	Ab {}
+Lunar {}/{}	Mondkalender {}/{}
+Lunar {}/{} (leap month)	Mondkalender {}/{} (Schaltmonat)
+{} days until Lunar New Year	Noch {} Tage bis zum Mondneujahr
+Lunar New Year is tomorrow	Morgen ist Mondneujahr
+Lunar New Year is today	Heute ist Mondneujahr
+Lunar dates	Mondkalender
+In the dock's calendar: the lunar date under each day, and the lunar year	Im Kalender des Docks: das Monddatum unter jedem Tag und das Mondjahr
+Year of the Rat	Jahr der Ratte
+Year of the Buffalo	Jahr des Büffels
+Year of the Tiger	Jahr des Tigers
+Year of the Cat	Jahr der Katze
+Year of the Dragon	Jahr des Drachen
+Year of the Snake	Jahr der Schlange
+Year of the Horse	Jahr des Pferdes
+Year of the Goat	Jahr der Ziege
+Year of the Monkey	Jahr des Affen
+Year of the Rooster	Jahr des Hahns
+Year of the Dog	Jahr des Hundes
+Year of the Pig	Jahr des Schweins

@@ -746,3 +746,23 @@ Bar size	横条大小
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size	在最大化窗口下方、程序坞沿整条边缘展开时的厚度。调到最低时跟随程序坞的大小
 Output device	输出设备
 More sound settings	更多声音设置
+From {}	从 {} 开始
+Lunar {}/{}	农历 {}/{}
+Lunar {}/{} (leap month)	农历 {}/{}（闰月）
+{} days until Lunar New Year	距离春节还有 {} 天
+Lunar New Year is tomorrow	明天是春节
+Lunar New Year is today	今天是春节
+Lunar dates	农历日期
+In the dock's calendar: the lunar date under each day, and the lunar year	在 Dock 的日历中：每天下方的农历日期，以及农历年
+Year of the Rat	鼠年
+Year of the Buffalo	牛年
+Year of the Tiger	虎年
+Year of the Cat	猫年
+Year of the Dragon	龙年
+Year of the Snake	蛇年
+Year of the Horse	马年
+Year of the Goat	羊年
+Year of the Monkey	猴年
+Year of the Rooster	鸡年
+Year of the Dog	狗年
+Year of the Pig	猪年

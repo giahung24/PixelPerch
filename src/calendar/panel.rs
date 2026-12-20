@@ -354,14 +354,10 @@ impl Item<'_> {
     }
 }
 
-/// When an event is, as the day's list says it.
+/// When an event is, as the day's list says it: with the time it ends
+/// (this fork, see `when`).
 fn event_time(e: &Event, day: Day) -> String {
-    let midnight = day.number() * DAY_MIN;
-    match () {
-        _ if e.all_day => tr("All day").into(),
-        _ if e.start < midnight => trf("Until {}", &[&time_of((e.end - midnight).clamp(0, DAY_MIN - 1) as u16)]),
-        _ => time_of((e.start - midnight) as u16),
-    }
+    super::when::of(e, day)
 }
 
 fn event_style(p: &Painter) -> TextStyle {
@@ -606,7 +602,7 @@ mod tests {
         let midnight = d.number() * DAY_MIN;
         let ev = |start: i64, end: i64, all_day| Event { title: "".into(), start, end, all_day };
         assert_eq!(event_time(&ev(midnight, midnight + DAY_MIN, true), d), "All day");
-        assert_eq!(event_time(&ev(midnight + 570, midnight + 600, false), d), time_of(570));
+        assert_eq!(event_time(&ev(midnight + 570, midnight + 600, false), d), format!("{} – {}", time_of(570), time_of(600)));
         assert_eq!(event_time(&ev(midnight - 60, midnight + 90, false), d), format!("Until {}", time_of(90)));
     }
 

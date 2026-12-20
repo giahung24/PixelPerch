@@ -446,11 +446,14 @@ pub struct AiApp {
 pub struct CalendarCfg {
     /// A note on the island shortly before a followed calendar's events.
     pub notes: bool,
+    /// The lunar date under each day of the dock's calendar, and the lunar
+    /// year beside it (this fork).
+    pub lunar: bool,
 }
 
 impl Default for CalendarCfg {
     fn default() -> Self {
-        Self { notes: true }
+        Self { notes: true, lunar: true }
     }
 }
 

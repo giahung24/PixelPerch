@@ -65,6 +65,8 @@ pub enum FlyoutKind {
     TrayOverflow,
     /// The sound popup (this fork, see `soundpop`).
     Sound,
+    /// The calendar popup (this fork, see `calpop`).
+    Calendar,
 }
 
 /// Which menu a flyout is.
@@ -326,7 +328,7 @@ impl Flyout {
             // icons open from it towards the dock's end (see `pieces`).
             let px = |d: f32| (d * s).round() as i32;
             pieces::from_start(anchor, w, h, mon.rect, gap, side, px(PAD), px(pieces::END_MARGIN))
-        } else if kind == FlyoutKind::Sound {
+        } else if kind == FlyoutKind::Sound || kind == FlyoutKind::Calendar {
             // Over the end of the piece with the status items (`anchor`).
             pieces::over_end(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
         } else {
