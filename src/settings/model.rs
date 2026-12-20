@@ -735,7 +735,8 @@ mod tests {
     fn rows_are_grouped_into_cards() {
         assert_eq!(cards_of("General"), [0..3, 3..9, 9..12, 12..13]);
         // The theme cards stand alone; sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..5, 5..10, 10..13]);
+        // With this fork's two glass sliders in the second card.
+        assert_eq!(cards_of("Appearance"), [0..1, 1..7, 7..12, 12..15]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2]);

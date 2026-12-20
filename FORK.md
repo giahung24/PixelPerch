@@ -10,11 +10,15 @@ this file says what the fork changes and what is decided. Keep it true.
 
 - Work happens on the `dock` branch. `main` follows the original and takes
   nothing of ours, so its fixes can be merged into `dock` week by week.
-- **It is not built on a PC of its own.** Every push to `dock` is built by
+- **It is not built on a PC of its own**, but by
   `.github/workflows/build.yml` on GitHub's Windows machines; the exe is on
-  the run's page under Artifacts. `cargo test` runs beside it.
-- So a change is only known to compile once its run is green. Keep changes
-  small, and say plainly when something has not been built or tried.
+  the run's page under Artifacts, and `cargo test` runs beside it.
+- **Only when the owner asks for a build.** Pushing to `dock` builds
+  nothing. A build is `git push origin dock:build`, or "Run workflow" on
+  the Actions page. Never start one unasked: each takes minutes of his time.
+- So a change is only known to compile once a build of it is green, and
+  several changes may wait for one build. Say plainly what has not been
+  built or tried, and expect the first build after them to need fixes.
 - New code goes into new files where it can. A change inside one of the
   original's files is a merge conflict waiting to happen.
 - While trying a build, `[taskbar] preview = true` draws the dock over
