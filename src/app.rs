@@ -483,6 +483,7 @@ impl App {
         let taskbar_created = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
         crate::calendar::feeds::set_notes(cfg.calendar.notes);
         crate::music::session::set_player(&cfg.music.player);
+        crate::music::session::set_skip(&cfg.music.skip);
         let panels = arrange_panels(&panel_ids(&cfg), Vec::new(), &tx);
         config::watch::spawn(config::data_dir(), tx.clone());
         // Switched off in the config: it starts as after "Pause notch".
@@ -1767,6 +1768,7 @@ impl App {
         self.set_island_theme();
         crate::calendar::feeds::set_notes(self.cfg.current.calendar.notes);
         crate::music::session::set_player(&self.cfg.current.music.player);
+        crate::music::session::set_skip(&self.cfg.current.music.skip);
         self.tray.set_visible(tray_visible(&self.cfg.current));
         let cfg = &self.cfg.current;
         taskbar::sync(cfg, &self.dev, &self.tx);

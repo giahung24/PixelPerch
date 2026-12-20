@@ -24,7 +24,8 @@ const SKY: f32 = 18.0;
 const SKY_GAP: f32 = 5.0;
 const TEMP_W: f32 = 34.0;
 /// The player (DIP): the room before and after the title, the title, and
-/// each of its three buttons, as long as a tray button.
+/// each of its three buttons, as long as a tray button. The room belongs
+/// to the title's cell, so its highlight goes round the text.
 const TRACK_GAP: f32 = 8.0;
 const TRACK_W: f32 = 150.0;
 const BUTTON: f32 = TRAY_W;
@@ -94,7 +95,7 @@ impl Lead {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct LeadParts {
     pub weather: Option<RectF>,
-    /// The title.
+    /// The title, with the room at both its ends.
     pub track: Option<RectF>,
     pub prev: Option<RectF>,
     pub play: Option<RectF>,
@@ -122,9 +123,7 @@ pub fn parts(r: RectF) -> LeadParts {
     if !player {
         return LeadParts { weather, ..LeadParts::default() };
     }
-    take(TRACK_GAP);
-    let track = take(TRACK_W);
-    take(TRACK_GAP);
+    let track = take(TRACK_GAP + TRACK_W + TRACK_GAP);
     LeadParts { weather, track: Some(track), prev: Some(take(BUTTON)), play: Some(take(BUTTON)), next: Some(take(BUTTON)) }
 }
 
@@ -143,7 +142,7 @@ pub fn paint(p: &mut Painter, r: RectF, lead: &Lead, theme: &Theme) {
         // Paused, the title steps back.
         let color = if t.playing { theme.text } else { theme.subtext };
         let st = TextStyle { size: TEXT, weight: 400, color, align: Align::Left, ..TextStyle::default() };
-        p.text(&t.line, line(c, c.x, c.w), &st);
+        p.text(&t.line, line(c, c.x + TRACK_GAP, c.w - 2.0 * TRACK_GAP), &st);
         let play = if t.playing { GLYPH_PAUSE } else { GLYPH_PLAY };
         for (cell, glyph) in [(at.prev, GLYPH_PREV), (at.play, play), (at.next, GLYPH_NEXT)] {
             if let Some(cell) = cell {
@@ -188,8 +187,9 @@ mod tests {
         let at = parts(r);
         let (w, t, prev, play, next) = (at.weather.unwrap(), at.track.unwrap(), at.prev.unwrap(), at.play.unwrap(), at.next.unwrap());
         assert_eq!((w.x, w.w), (6.0, WEATHER_LEN));
-        assert_eq!((t.x, t.w), (w.x + w.w + TRACK_GAP, TRACK_W));
-        assert_eq!((prev.x, play.x, next.x), (t.x + t.w + TRACK_GAP, prev.x + BUTTON, play.x + BUTTON));
+        // The title's cell is wider than its text: the highlight goes round it.
+        assert_eq!((t.x, t.w), (w.x + w.w, TRACK_GAP + TRACK_W + TRACK_GAP));
+        assert_eq!((prev.x, play.x, next.x), (t.x + t.w, prev.x + BUTTON, play.x + BUTTON));
         assert_eq!(next.x + next.w, r.x + r.w);
         assert!([w, t, prev, play, next].iter().all(|c| c.y == r.y && c.h == r.h));
     }

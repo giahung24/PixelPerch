@@ -379,7 +379,7 @@ impl Default for PopupsCfg {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MusicCfg {
     /// Synced lyrics from LRCLIB. The only network feature; off by default.
@@ -396,6 +396,28 @@ pub struct MusicCfg {
     pub icons_only: bool,
     /// The time between the cover and the bars on the closed island (#57).
     pub clock: bool,
+    /// Media that is passed over (this fork): whatever has one of these
+    /// words in its title, its artist or its player's id, whatever the
+    /// case. A video on a page has the page's title, which names its site.
+    pub skip: Vec<String>,
+}
+
+/// What `music.skip` starts with: the videos of social networks, which are
+/// no music to show on the dock.
+pub const MUSIC_SKIP: [&str; 3] = ["Facebook", "Instagram", "TikTok"];
+
+impl Default for MusicCfg {
+    fn default() -> Self {
+        MusicCfg {
+            lyrics: false,
+            closed_lyrics: false,
+            tint: false,
+            player: String::new(),
+            icons_only: false,
+            clock: false,
+            skip: MUSIC_SKIP.iter().map(|s| s.to_string()).collect(),
+        }
+    }
 }
 
 /// The AI tab (#27): which of the well-known assistants it shows, and the
@@ -1426,5 +1448,13 @@ dodge = \"off\"").unwrap().island.dodge, Dodge::Off);
     fn closed_lyrics_defaults_off_and_parses() {
         assert!(!parse("").unwrap().music.closed_lyrics);
         assert!(parse("[music]\nclosed_lyrics = true\n").unwrap().music.closed_lyrics);
+    }
+
+    #[test]
+    fn media_of_social_networks_is_passed_over_unless_told() {
+        assert_eq!(parse("").unwrap().music.skip, MUSIC_SKIP);
+        assert_eq!(parse("[music]\nlyrics = true\n").unwrap().music.skip, MUSIC_SKIP, "another key leaves the list");
+        assert!(parse("[music]\nskip = []\n").unwrap().music.skip.is_empty());
+        assert_eq!(parse("[music]\nskip = [\"Chrome\"]\n").unwrap().music.skip, ["Chrome"]);
     }
 }

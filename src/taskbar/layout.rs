@@ -22,8 +22,13 @@ pub const BATTERY_LEN_V: f32 = 40.0;
 /// Time over date (the short two-line clock on a vertical dock).
 pub const CLOCK_LEN: f32 = 74.0;
 pub const CLOCK_LEN_V: f32 = 40.0;
-/// The clock on one line (this fork's pieces): the time, then the date.
-pub const CLOCK_LINE_LEN: f32 = 132.0;
+/// The clock on one line (this fork's pieces), the time, then the date:
+/// the room at both its ends, between the two, and the least and most it
+/// is long.
+const CLOCK_LINE_SIDE: f32 = 9.0;
+pub const CLOCK_LINE_GAP: f32 = 7.0;
+const CLOCK_LINE_LEAST: f32 = 72.0;
+const CLOCK_LINE_MOST: f32 = 190.0;
 /// The keyboard language: three letters over two (one line down a side).
 pub const LANG_LEN: f32 = 48.0;
 pub const LANG_LEN_V: f32 = 36.0;
@@ -33,8 +38,29 @@ pub const SPEED_LEN: f32 = 46.0;
 pub const SPEED_LEN_V: f32 = 34.0;
 /// The speed on its own, with the network icon turned off.
 pub const SPEED_ALONE_LEN: f32 = 52.0;
-/// The strip that shows the desktop, at the very end.
-pub const DESKTOP_W: f32 = 22.0;
+/// The strip that shows the desktop, at the very end. Slim (this fork;
+/// the original's is 22): the dock's end after it is the strip's too.
+pub const DESKTOP_W: f32 = 12.0;
+
+/// How long the clock on one line is for its texts (DIP), which are in the
+/// user's own formats: as long as they need and no more, so no gap opens
+/// before what comes after it. The dock's text is not measured where the
+/// dock is laid out, so each kind of character counts for what it takes
+/// there, and every digit the same: the dock keeps its length from one
+/// minute to the next.
+pub fn clock_line_len(time: &str, date: &str) -> f32 {
+    let wide = |s: &str| -> f32 {
+        s.chars()
+            .map(|c| match c {
+                '0'..='9' => 6.0,
+                c if c.is_whitespace() || c.is_ascii_punctuation() => 3.5,
+                c if c.is_ascii() => 8.5,
+                _ => 12.0,
+            })
+            .sum()
+    };
+    (2.0 * CLOCK_LINE_SIDE + wide(time) + CLOCK_LINE_GAP + wide(date)).ceil().clamp(CLOCK_LINE_LEAST, CLOCK_LINE_MOST)
+}
 
 /// Where everything on one dock goes (DIPs, from the dock's corner).
 #[derive(Clone, Debug, PartialEq, Default)]
@@ -94,8 +120,9 @@ pub struct Contents {
     pub desktop: bool,
     /// The status items alone, with no apps before them: no line between.
     pub no_divider: bool,
-    /// The clock on one line rather than two, along a top or bottom dock.
-    pub clock_line: bool,
+    /// The clock on one line rather than two, this long (`clock_line_len`),
+    /// along a top or bottom dock.
+    pub clock_line: Option<f32>,
     /// How long the weather and the small player are before Start (DIP);
     /// 0: none. Never down a side.
     pub lead: f32,
@@ -106,7 +133,7 @@ impl Contents {
     const EMPTY: Self = Self {
         no_start: false, search: false, tasks: 0, tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
-        quick: false, battery: false, clock: false, desktop: false, no_divider: false, clock_line: false,
+        quick: false, battery: false, clock: false, desktop: false, no_divider: false, clock_line: None,
         lead: 0.0,
         status_order: DEFAULT_STATUS_ORDER,
     };
@@ -126,7 +153,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
-    let (battery_len, clock_len) = if vertical { (BATTERY_LEN_V, CLOCK_LEN_V) } else { (BATTERY_LEN, if clock_line { CLOCK_LINE_LEN } else { CLOCK_LEN }) };
+    let (battery_len, clock_len) = if vertical { (BATTERY_LEN_V, CLOCK_LEN_V) } else { (BATTERY_LEN, clock_line.unwrap_or(CLOCK_LEN)) };
     let battery_len = if battery { battery_len } else { 0.0 };
     let clock_len = if clock { clock_len } else { 0.0 };
     // With nothing after it, there is nothing to divide.
@@ -287,10 +314,10 @@ mod tests {
             ];
             if vertical {
                 assert_eq!(cells.map(|r| r.y), [6.0, 42.0, 55.0, 81.0, 111.0, 141.0, 171.0, 207.0, 271.0, 301.0, 331.0, 371.0, 411.0]);
-                assert_eq!(p.len, 439.0);
+                assert_eq!(p.len, 429.0);
             } else {
                 assert_eq!(cells.map(|r| r.x), [6.0, 42.0, 55.0, 81.0, 111.0, 141.0, 171.0, 219.0, 295.0, 325.0, 355.0, 417.0, 491.0]);
-                assert_eq!(p.len, 519.0);
+                assert_eq!(p.len, 509.0);
             }
         }
     }
@@ -322,9 +349,9 @@ mod tests {
         for vertical in [false, true] {
             let p = reordered_dock(vertical);
             let lengths = if vertical {
-                [40.0, 30.0, 40.0, 30.0, 26.0, 30.0, 30.0, 64.0, 36.0, 30.0, 22.0]
+                [40.0, 30.0, 40.0, 30.0, 26.0, 30.0, 30.0, 64.0, 36.0, 30.0, DESKTOP_W]
             } else {
-                [74.0, 30.0, 62.0, 30.0, 26.0, 30.0, 30.0, 76.0, 48.0, 30.0, 22.0]
+                [74.0, 30.0, 62.0, 30.0, 26.0, 30.0, 30.0, 76.0, 48.0, 30.0, DESKTOP_W]
             };
             let mut at = if vertical { p.divider.y + p.divider.h } else { p.divider.x + p.divider.w };
             for ((r, hit), len) in reordered_cells(&p).into_iter().zip(lengths) {
@@ -337,7 +364,7 @@ mod tests {
                 at += len;
             }
             assert_eq!(p.len, at + DOCK_PAD);
-            assert_eq!(p.len, if vertical { 439.0 } else { 519.0 });
+            assert_eq!(p.len, if vertical { 429.0 } else { 509.0 });
         }
     }
 
@@ -586,11 +613,26 @@ mod tests {
     #[test]
     fn a_clock_on_one_line_is_longer_along_the_dock_and_as_before_down_a_side() {
         let two = layout_dock(46.0, 900.0, false, ENDS, BUTTON_W);
-        let one = layout_dock(46.0, 900.0, false, Contents { clock_line: true, ..ENDS }, BUTTON_W);
-        assert_eq!((two.clock.unwrap().w, one.clock.unwrap().w), (CLOCK_LEN, CLOCK_LINE_LEN));
-        assert_eq!(one.len - two.len, CLOCK_LINE_LEN - CLOCK_LEN);
+        let len = clock_line_len("12:21", "20/12/2026");
+        let one = layout_dock(46.0, 900.0, false, Contents { clock_line: Some(len), ..ENDS }, BUTTON_W);
+        assert_eq!((two.clock.unwrap().w, one.clock.unwrap().w), (CLOCK_LEN, len));
+        assert_eq!(one.len - two.len, len - CLOCK_LEN);
         let side = |clock_line| layout_dock(46.0, 900.0, true, Contents { clock_line, ..ENDS }, BUTTON_W);
-        assert_eq!(side(true), side(false));
+        assert_eq!(side(Some(len)), side(None));
+    }
+
+    #[test]
+    fn a_clock_on_one_line_is_as_long_as_its_texts_need() {
+        // 9 at each end, the time, 7 between, the date.
+        assert_eq!(clock_line_len("12:21", "20/12/2026"), 108.0);
+        // Every digit counts the same: no other length a minute later.
+        assert_eq!(clock_line_len("09:05", "01/01/2027"), 108.0);
+        // Other formats take what they need,
+        assert_eq!(clock_line_len("12:21 PM", "12/20/2026"), 128.0);
+        assert!(clock_line_len("9:05", "1/1/2027") < 108.0);
+        // within bounds.
+        assert_eq!(clock_line_len("", ""), CLOCK_LINE_LEAST);
+        assert_eq!(clock_line_len("12:21", &"x".repeat(40)), CLOCK_LINE_MOST);
     }
 
     #[test]

@@ -10,6 +10,7 @@ use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session,
     GlobalSystemMediaTransportControlsSessionManager as Manager,
+    GlobalSystemMediaTransportControlsSessionMediaProperties as MediaProperties,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
 };
 use windows::Storage::Streams::DataReader;
@@ -17,13 +18,15 @@ use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::Win32::System::SystemInformation::{GetSystemTimeAsFileTime, GetTickCount64};
 use windows::core::Result;
 
-use super::timeline::{ART_RETRIES, SessionState, art_retry_due, choose_art, pick_session, prefer};
+use super::timeline::{ART_RETRIES, SessionState, art_retry_due, choose_art, passed_over, pick_session, prefer};
 use super::{MediaSnapshot, MusicAction};
 use crate::events::{AppEvent, EventSender};
 use crate::log;
 
 /// The player the island follows (`music.player`, #27); "" = the usual rule.
 static PLAYER: Mutex<String> = Mutex::new(String::new());
+/// Words of sessions that are passed over (`music.skip`, this fork).
+static SKIP: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// Every player that had a session since PixelPerch started, for Settings.
 static SEEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// The running service, so a new choice shows at once.
@@ -36,8 +39,29 @@ pub fn set_player(player: &str) {
         *p = player.to_string();
         changed
     });
+    if changed {
+        pick_again();
+    }
+}
+
+/// Passes over sessions with one of `words` from now on (see `passed_over`).
+pub fn set_skip(words: &[String]) {
+    let changed = SKIP.lock().is_ok_and(|mut s| {
+        let changed = s.as_slice() != words;
+        if changed {
+            *s = words.to_vec();
+        }
+        changed
+    });
+    if changed {
+        pick_again();
+    }
+}
+
+/// The running service chooses its session again, on a thread of its own.
+fn pick_again() {
     let live = LIVE.lock().ok().and_then(|l| l.clone());
-    if let (true, Some(weak)) = (changed, live) {
+    if let Some(weak) = live {
         let spawned = std::thread::Builder::new().name("music-pick".into()).spawn(move || {
             unsafe {
                 let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -286,19 +310,34 @@ fn refresh(weak: &Weak<Shared>) {
     }
 
     let current = manager.GetCurrentSession().ok().and_then(|s| st.sessions.iter().position(|t| t.session == s));
-    let current_id = current.map(|i| st.sessions[i].id.clone());
-    let states: Vec<SessionState> = st
-        .sessions
-        .iter()
-        .map(|t| SessionState { id: t.id.clone(), playing: t.playing, last_active_ms: t.last_active_ms })
-        .collect();
-    // Prefer exactly Windows' current session object when ids repeat (browser tabs).
     let player = PLAYER.lock().map(|p| p.clone()).unwrap_or_default();
-    let pick = prefer(&states, &player).or_else(|| {
-        pick_session(&states, current_id.as_deref()).map(|i| if !states[i].playing && current.is_some() { current.unwrap_or(i) } else { i })
-    });
-
-    let built = pick.and_then(|i| snapshot(&mut st, i));
+    let skip = SKIP.lock().map(|s| s.clone()).unwrap_or_default();
+    // The sessions to choose from. One that is passed over (`music.skip`)
+    // leaves them, and the choice is made again among the rest; only the
+    // chosen one's title is read.
+    let mut left: Vec<usize> = (0..st.sessions.len()).collect();
+    let (pick, built) = loop {
+        let states: Vec<SessionState> = left
+            .iter()
+            .map(|&i| &st.sessions[i])
+            .map(|t| SessionState { id: t.id.clone(), playing: t.playing, last_active_ms: t.last_active_ms })
+            .collect();
+        let current = current.and_then(|c| left.iter().position(|&i| i == c));
+        let current_id = current.map(|k| states[k].id.clone());
+        // Prefer exactly Windows' current session object when ids repeat (browser tabs).
+        let chosen = prefer(&states, &player)
+            .or_else(|| pick_session(&states, current_id.as_deref()).map(|k| if !states[k].playing { current.unwrap_or(k) } else { k }));
+        let Some(k) = chosen else { break (None, None) };
+        let i = left[k];
+        let props = st.sessions[i].session.TryGetMediaPropertiesAsync().ok().and_then(|p| p.join().ok());
+        let Some(props) = props else { break (Some(i), None) };
+        let word = |h: Result<windows::core::HSTRING>| h.map(|h| h.to_string_lossy()).unwrap_or_default();
+        if !skip.is_empty() && passed_over(&skip, &st.sessions[i].id, &word(props.Title()), &word(props.Artist())) {
+            left.remove(k);
+            continue;
+        }
+        break (Some(i), snapshot(&mut st, i, &props));
+    };
     if let Ok(mut shown) = shared.shown.lock() {
         *shown = match (&built, pick) {
             (Some((s, start_ticks)), Some(i)) => Shown {
@@ -389,9 +428,8 @@ fn parse_timeline(start: i64, end: i64, min_seek: i64, max_seek: i64, pos: i64) 
     (pos_ms, dur_ms, origin)
 }
 
-fn snapshot(st: &mut State, i: usize) -> Option<(MediaSnapshot, i64)> {
+fn snapshot(st: &mut State, i: usize, props: &MediaProperties) -> Option<(MediaSnapshot, i64)> {
     let t = &st.sessions[i];
-    let props = t.session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
     let title = props.Title().map(|h| h.to_string_lossy()).unwrap_or_default();
     let artist = props.Artist().map(|h| h.to_string_lossy()).unwrap_or_default();
     let album = props.AlbumTitle().map(|h| h.to_string_lossy()).unwrap_or_default();
@@ -425,7 +463,7 @@ fn snapshot(st: &mut State, i: usize) -> Option<(MediaSnapshot, i64)> {
     // it is read again until the last late look.
     if st.art_tries <= ART_RETRIES {
         let settled = st.art_tries == ART_RETRIES && !st.art_pending;
-        let read = read_thumbnail(&props).map(Arc::new);
+        let read = read_thumbnail(props).map(Arc::new);
         st.art = choose_art(read, st.art.take(), st.art_before.as_ref(), settled);
         if settled {
             st.art_tries += 1;
@@ -448,7 +486,7 @@ fn snapshot(st: &mut State, i: usize) -> Option<(MediaSnapshot, i64)> {
     ))
 }
 
-fn read_thumbnail(props: &windows::Media::Control::GlobalSystemMediaTransportControlsSessionMediaProperties) -> Option<Vec<u8>> {
+fn read_thumbnail(props: &MediaProperties) -> Option<Vec<u8>> {
     let stream = props.Thumbnail().ok()?.OpenReadAsync().ok()?.join().ok()?;
     let size = stream.Size().ok()?;
     if size == 0 || size > MAX_ART_BYTES as u64 {

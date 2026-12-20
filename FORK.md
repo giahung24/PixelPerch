@@ -36,6 +36,8 @@ this file says what the fork changes and what is decided. Keep it true.
 | A shadow | under each floating piece: `[taskbar] shadow` | `taskbar/shadow.rs`, `cast` in `bar.rs`, `Painter::rings` |
 | Going flat and back | the glass springs from one shape to the other | `room`, `set_full` and `reshape_to` in `bar.rs`, `IslandVisual::glide_content` |
 | The left piece | the weather and a small player, see "The left piece" below | `taskbar/left.rs`, `leftbar.rs`, `Piece::Left`, `DockParts::lead`, `weather::forecast_path`, `session::act_live` |
+| Media to pass over | `[music] skip`: words; a session with one in its title, artist or player's id is not shown (Facebook, Instagram and TikTok to begin with) | `timeline::passed_over`, the choice in `session::refresh`, `config::MUSIC_SKIP` |
+| Show desktop | a strip 12 long (the original: 22) with a slim capsule for its highlight | `DESKTOP_W`, `desktop_highlight` in `bar.rs` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
 | Building | GitHub Actions | `.github/workflows/build.yml` |
 
@@ -199,7 +201,10 @@ shade (a tip keeps its own small corners).
 
 **The clock** on the pieces is on one line: the time, then the date,
 fainter, both as Windows formats them ("08:59 20/12/2026"). No weekday: the
-owner asked for it without. (`clock_line` in `bar.rs`, `CLOCK_LINE_LEN`.)
+owner asked for it without. Its cell is as long as its texts need
+(`layout::clock_line_len`, by the kind of each character: the dock's text
+is not measured where the dock is laid out), so no gap opens between the
+date and what comes after it. (`clock_line` in `bar.rs`.)
 Down a side, and on the original's dock in one piece, it keeps its two
 lines.
 
@@ -269,7 +274,16 @@ tells by its length alone).
   follows, and previous, play or pause, next (`session::act_live`). With
   nothing playing it isn't there, and the piece is only as long as the
   weather. It needs the Music tab switched on (`panels`): that tab owns the
-  service.
+  service. The title's cell takes in the room at both its ends, so the
+  highlight goes round the text.
+- **Media that is no music**: Windows names every tab with a video, and
+  tells neither site nor address, only the player (the browser), the
+  title and the artist. A page that sets no title of its own gets its
+  tab's, which names the site. So `[music] skip` is a list of words, and a
+  session with one of them in its title, artist or player's id is passed
+  over: the service chooses again among the rest
+  (`timeline::passed_over`). It starts as Facebook, Instagram and TikTok;
+  `skip = []` shows everything. No field in Settings yet (step 7).
 - With neither, the piece hides.
 - Clicking the weather or the title does nothing yet: their popups are
   step 5.
@@ -313,7 +327,9 @@ is done.
 - **1. The look:** a shadow, motion between the two shapes, larger icons.
   *(built, tests green; not yet tried on the PC)*
 - **2. The left piece:** weather and the small player. It opens nothing
-  until step 5. *(built, tests green; to be tried)*
+  until step 5. *(tried: fine. After that, not yet built: media to pass
+  over, the title's highlight round its text, a slim Show desktop strip
+  and a clock cell as long as its text.)*
 - **3. The bar's own height setting**, following the dock's height and icon
   size. *(built; to be tried)*
 - **4. Tidying:** apps make room before the status piece; a switch for the
@@ -326,7 +342,8 @@ is done.
 - **6. Clipboard and Tools** from the dock: they need the keyboard.
 - **7. Settings, once all of that is done:** take out what this fork has no
   use for (the notch's pages and rows), add what its docks lack (the
-  weather's place, a switch for the pieces), and put the pages in an order
+  weather's place, the words of `[music] skip`, a switch for the pieces),
+  and put the pages in an order
   that suits a dock.
 
 Put off, to look at again: **a window minimised from its dock button**

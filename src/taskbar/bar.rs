@@ -31,7 +31,7 @@ use super::geometry::{self, Side};
 use super::glass::{self, Glass};
 use super::hide::{self, Hiding, Place};
 use super::drop;
-use super::layout::{BUTTON_W, Contents, DOCK_PAD, DockParts, TRAY_W, layout_dock, stretch};
+use super::layout::{BUTTON_W, CLOCK_LINE_GAP, Contents, DOCK_PAD, DockParts, TRAY_W, clock_line_len, layout_dock, stretch};
 use super::left::{self, Lead};
 use super::lens::{GROWTH, Lens};
 use super::pieces::{self, Piece};
@@ -75,6 +75,10 @@ const HIGHLIGHT_APART: f32 = 4.0;
 const HIGHLIGHT_RADIUS: f32 = 8.0;
 /// The battery's and clock's highlight: this far inside their cell (DIP).
 const WIDE_INSET: f32 = 3.0;
+/// The "Show desktop" strip's highlight (this fork): this far inside the
+/// strip at its start, and its corners this far inside a pill's round end.
+const DESKTOP_LEAD: f32 = 2.0;
+const DESKTOP_CLEAR: f32 = 2.0;
 const HOVER_ALPHA: u8 = 0x1A;
 /// The glass's lit rim, on the side facing the middle of the screen.
 const RIM: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x1A);
@@ -1065,7 +1069,7 @@ impl Bar {
             clock: scene.clock.is_some(),
             desktop: scene.desktop,
             no_divider: self.piece.is_side(),
-            clock_line: self.clock_line,
+            clock_line: scene.clock.as_ref().filter(|_| self.clock_line).map(|(time, date)| clock_line_len(time, date)),
             lead: scene.lead.as_ref().map_or(0.0, Lead::len),
             status_order: self.status_order,
         };
@@ -1176,7 +1180,8 @@ impl Bar {
                 | BarHit::Weather | BarHit::Track | BarHit::Prev | BarHit::Play | BarHit::Next => {
                     if pill { pill_highlight(cell, self.side) } else { tray_highlight(cell, self.side) }
                 }
-                BarHit::Desktop => wide_highlight(cell, self.side, self.thick_now() - 2.0 * WIDE_INSET),
+                BarHit::Desktop if pill => desktop_highlight(cell, self.side, self.drawn_thick() - 2.0 * pieces::PILL_PAD, Some(self.radius_dip())),
+                BarHit::Desktop => desktop_highlight(cell, self.side, self.thick_now() - 2.0 * WIDE_INSET, None),
                 _ => {
                     highlight_rect(cell, self.side, if grows { 1.0 + GROWTH } else { 1.0 } * if app { self.icons_now() } else { 1.0 })
                 }
@@ -1188,7 +1193,10 @@ impl Bar {
         // app in front: grown with the icon.
         let app = matches!(part, Some(BarHit::Start | BarHit::Search | BarHit::Task(_)));
         let on_pill = pill && !app && !matches!(part, Some(BarHit::Desktop | BarHit::More));
-        let radius = if on_pill {
+        let radius = if part == Some(BarHit::Desktop) {
+            // A capsule: its ends are half circles.
+            cell.map_or(0.0, |r| r.w.min(r.h) / (2.0 * s))
+        } else if on_pill {
             glass::soft(self.drawn_thick() - 2.0 * pieces::PILL_PAD)
         } else {
             HIGHLIGHT_RADIUS * if app { self.icons_now() } else { 1.0 }
@@ -1462,13 +1470,50 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     }
 }
 
-/// The "Show desktop" strip's short line across the dock, like the divider.
+/// The "Show desktop" strip's short line across the dock, like the divider:
+/// in the middle of the strip's highlight, which goes on into the dock's end.
 fn desktop_mark(cell: RectF, side: Side) -> RectF {
     const W: f32 = 2.0;
-    if side.is_vertical() {
-        RectF { x: cell.x + cell.w * 0.35, y: cell.y + (cell.h - W) / 2.0, w: cell.w * 0.3, h: W }
+    let vertical = side.is_vertical();
+    let (from, len) = desktop_span(if vertical { cell.h } else { cell.w } + DOCK_PAD);
+    let mid = from + (len - W) / 2.0;
+    if vertical {
+        RectF { x: cell.x + cell.w * 0.35, y: cell.y + mid, w: cell.w * 0.3, h: W }
     } else {
-        RectF { x: cell.x + (cell.w - W) / 2.0, y: cell.y + cell.h * 0.35, w: W, h: cell.h * 0.3 }
+        RectF { x: cell.x + mid, y: cell.y + cell.h * 0.35, w: W, h: cell.h * 0.3 }
+    }
+}
+
+/// Where the "Show desktop" strip's highlight starts and how long it is,
+/// along a strip that is `along` long with the dock's end: from just inside
+/// it to as far before the end as a pill's highlights are from its edge.
+fn desktop_span(along: f32) -> (f32, f32) {
+    (DESKTOP_LEAD, (along - DESKTOP_LEAD - pieces::PILL_PAD).max(0.0))
+}
+
+/// The "Show desktop" strip's highlight (this fork): a slim capsule at the
+/// dock's end, at most `thick` across. `cell` is the strip with the end
+/// after it. `round` is the radius of a pill's half-circle end: there the
+/// capsule is only as tall as keeps its corners `DESKTOP_CLEAR` inside
+/// that curve.
+fn desktop_highlight(cell: RectF, side: Side, thick: f32, round: Option<f32>) -> RectF {
+    let vertical = side.is_vertical();
+    let (from, len) = desktop_span(if vertical { cell.h } else { cell.w });
+    let r = len / 2.0;
+    let tall = match round {
+        Some(end) => {
+            // Its corner's centre from the centre of the pill's end: how far
+            // along the dock it is, and how far it may be.
+            let (dx, reach) = ((end - pieces::PILL_PAD - r).max(0.0), (end - DESKTOP_CLEAR - r).max(0.0));
+            2.0 * ((reach * reach - dx * dx).max(0.0).sqrt() + r)
+        }
+        None => thick,
+    };
+    let tall = tall.min(thick).max(len.min(thick));
+    if vertical {
+        RectF { x: cell.x + (cell.w - tall) / 2.0, y: cell.y + from, w: tall, h: len }
+    } else {
+        RectF { x: cell.x + from, y: cell.y + (cell.h - tall) / 2.0, w: len, h: tall }
     }
 }
 
@@ -1731,7 +1776,7 @@ fn clock(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, St
 /// The clock on one line (this fork's pieces): the time, then the date,
 /// fainter, the two centred together in the cell.
 fn clock_line(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, String)) {
-    const GAP: f32 = 7.0;
+    const GAP: f32 = CLOCK_LINE_GAP;
     let st = TextStyle { size: TEXT_SIZE, weight: 600, color: theme.text, align: Align::Left, ..TextStyle::default() };
     let sub = TextStyle { weight: 400, color: theme.subtext, ..st };
     let (tw, dw) = (p.text_width(time, &st), p.text_width(date, &sub));
@@ -1746,6 +1791,27 @@ mod tests {
     use super::*;
 
     const MIC_TEST_ACCENT: Rgba = Rgba(1, 2, 3, 0xFF);
+
+    #[test]
+    fn the_show_desktop_highlight_is_a_slim_capsule_inside_the_docks_end() {
+        use super::super::layout::DESKTOP_W;
+        let cell = to_the_end(RectF { x: 100.0, y: 0.0, w: DESKTOP_W, h: 40.0 });
+        // Along the whole edge: 4 before the screen's edge, as tall as given.
+        assert_eq!(desktop_highlight(cell, Side::Bottom, 28.0, None), RectF { x: 102.0, y: 6.0, w: 12.0, h: 28.0 });
+        // In a pill's round end it is lower: its corners stay inside the curve.
+        let pill = desktop_highlight(cell, Side::Bottom, 32.0, Some(20.0));
+        assert_eq!((pill.x, pill.w, pill.y), (102.0, 12.0, (40.0 - pill.h) / 2.0));
+        assert!(pill.h > 24.0 && pill.h < 26.0, "{}", pill.h);
+        let (end_x, end_y, r) = (cell.x + cell.w - 20.0, 20.0, pill.w / 2.0);
+        let (dx, dy) = (pill.x + pill.w - r - end_x, pill.y + r - end_y);
+        assert!((dx * dx + dy * dy).sqrt() + r <= 20.0 - DESKTOP_CLEAR + 0.01);
+        // Down a side dock it lies across.
+        let down = desktop_highlight(to_the_end(RectF { x: 0.0, y: 100.0, w: 40.0, h: DESKTOP_W }), Side::Left, 28.0, None);
+        assert_eq!(down, RectF { x: 6.0, y: 102.0, w: 28.0, h: 12.0 });
+        // The strip's line is in the middle of it.
+        let mark = desktop_mark(RectF { x: 100.0, y: 0.0, w: DESKTOP_W, h: 40.0 }, Side::Bottom);
+        assert_eq!(mark.x + mark.w / 2.0, 102.0 + 6.0);
+    }
 
     #[test]
     fn the_network_button_shows_its_signal() {

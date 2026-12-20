@@ -61,6 +61,15 @@ pub fn prefer(list: &[SessionState], player: &str) -> Option<usize> {
         .map(|(i, _)| i)
 }
 
+/// Whether a session is passed over (`music.skip`, this fork): one of the
+/// words is in its title, its artist or its player's id, whatever the case.
+/// A browser gives a page's video the page's title, which names the site;
+/// Windows tells no address.
+pub fn passed_over(words: &[String], id: &str, title: &str, artist: &str) -> bool {
+    let texts = [id.to_lowercase(), title.to_lowercase(), artist.to_lowercase()];
+    words.iter().map(|w| w.trim().to_lowercase()).any(|w| !w.is_empty() && texts.iter().any(|t| t.contains(&w)))
+}
+
 /// How many times to look again for art that a player sends late.
 pub const ART_RETRIES: u8 = 4;
 
@@ -98,6 +107,16 @@ mod tests {
         assert_eq!(prefer(&list, "Spotify.exe"), None, "not open: the usual rule picks");
         let both = [session("ytm.exe", false, 90), session("ytm.exe", true, 10)];
         assert_eq!(prefer(&both, "ytm.exe"), Some(1), "its playing session first");
+    }
+
+    #[test]
+    fn a_session_with_one_of_the_words_is_passed_over() {
+        let words = ["Facebook".to_string(), " tiktok ".to_string(), String::new()];
+        assert!(passed_over(&words, "Chrome", "(3) Watch | facebook", ""));
+        assert!(passed_over(&words, "Chrome", "Clip", "TikTok"));
+        assert!(passed_over(&words, "TikTok.exe", "Clip", ""));
+        assert!(!passed_over(&words, "Chrome", "Song", "Band"), "an empty word passes nothing over");
+        assert!(!passed_over(&[], "Chrome", "Facebook", ""));
     }
 
     #[test]
