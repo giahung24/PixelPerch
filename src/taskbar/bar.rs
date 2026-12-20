@@ -432,8 +432,10 @@ fn flat(full: bool, gap: f32) -> (f32, f32) {
 /// the usual: concentric with the highlight behind its first and last icon
 /// (see `glass::around`).
 fn dock_radius(thick: f32, icons: f32) -> f32 {
-    let inner = HIGHLIGHT * icons;
-    glass::around(HIGHLIGHT_RADIUS, (thick - inner) / 2.0, DOCK_PAD + (BUTTON_W * icons - inner) / 2.0, thick)
+    // The highlight as it is drawn: no thicker than the dock has room
+    // for, its corners grown with the icon.
+    let inner = (HIGHLIGHT * icons).min(thick - 2.0 * HIGHLIGHT_EDGE);
+    glass::around(HIGHLIGHT_RADIUS * icons, (thick - inner) / 2.0, DOCK_PAD + (button_len(icons, thick) - inner) / 2.0, thick)
 }
 
 /// `dock` in the window's own coordinates, for the window's region: the
@@ -497,7 +499,7 @@ impl Bar {
             edge_touched: false,
             side,
             thick,
-            icons: icon_scale(cfg.icon_scale(), thick),
+            icons: icon_scale(cfg.icon_scale(), thick, cfg.zoom),
             gap,
             hang,
             full,
@@ -828,7 +830,7 @@ impl Bar {
             status_order: self.status_order,
         };
         let swell = rest_swell() + bump(&self.lens);
-        let parts = layout_dock(self.thick + swell, span, vertical, contents, BUTTON_W * self.icons);
+        let parts = layout_dock(self.thick + swell, span, vertical, contents, button_len(self.icons, self.thick + rest_swell()));
         let parts = if self.full { stretch(&parts, span, vertical, self.top) } else { parts };
         let dock = self.dock_for(parts.len, swell);
         let rest = self.dock_for(parts.len, rest_swell());
@@ -911,7 +913,11 @@ impl Bar {
             RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s }
         });
         let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
-        if let Err(e) = self.visual.set_highlight(cell, HIGHLIGHT_RADIUS * s, c) {
+        // An app's highlight has the corners of the one drawn behind the
+        // app in front: grown with the icon.
+        let app = matches!(part, Some(BarHit::Start | BarHit::Search | BarHit::Task(_)));
+        let radius = HIGHLIGHT_RADIUS * if app { self.icons } else { 1.0 };
+        if let Err(e) = self.visual.set_highlight(cell, radius * s, c) {
             log::debug(&format!("taskbar hover failed: {e}"));
         }
     }
@@ -926,6 +932,11 @@ impl Bar {
     pub fn part_on_screen(&self, part: BarHit) -> Option<RectI> {
         let (r, _) = self.hits.iter().find(|(_, h)| *h == part)?;
         Some(cell_on_screen(self.laid, *r, self.monitor.scale))
+    }
+
+    /// How much larger than usual the app icons are drawn here.
+    pub fn icons(&self) -> f32 {
+        self.icons
     }
 
     /// How many apps have a button; the rest are under "more".
@@ -1257,10 +1268,28 @@ fn speed_spots(cell: RectF, icon: bool, text_w: f32) -> (RectF, f32) {
 }
 
 /// The icon size chosen, made smaller where the dock is too thin for it:
-/// the grown icon keeps a little space inside its highlight.
-fn icon_scale(chosen: f32, thick: f32) -> f32 {
-    let room = (thick - 2.0 * HIGHLIGHT_EDGE - ICON_ROOM) / ICON;
+/// the grown icon keeps a little space inside its highlight. Icons that
+/// don't grow under the pointer (`grows` off) have the room growing would
+/// take: the dock is that much thicker anyway (`rest_swell`), so 48 DIP
+/// icons fit a dock drawn 64 thick (this fork).
+fn icon_scale(chosen: f32, thick: f32, grows: bool) -> f32 {
+    let across = if grows { thick } else { thick + rest_swell() };
+    let room = (across - 2.0 * HIGHLIGHT_EDGE - ICON_ROOM) / ICON;
     chosen.min(room).max(1.0)
+}
+
+/// The space between two apps' highlights grows with the icons up to this
+/// many times the usual (this fork): larger icons stand closer than that,
+/// as in a dock of large icons.
+const APART_MOST: f32 = 1.5;
+
+/// How long an app's button is along the dock (DIP), with icons `icons`
+/// times the usual on a dock `across` thick: its highlight and the space
+/// to the next one. Up to 150% that is the original's button, grown with
+/// its icon.
+fn button_len(icons: f32, across: f32) -> f32 {
+    let highlight = (HIGHLIGHT * icons).min(across - 2.0 * HIGHLIGHT_EDGE);
+    (highlight + (BUTTON_W - HIGHLIGHT) * icons.min(APART_MOST)).max(BUTTON_W)
 }
 
 /// The running pill: centred along the cell, midway between the screen-edge
@@ -1417,8 +1446,21 @@ mod tests {
     fn a_floating_dock_is_rounded_around_its_icons_highlight() {
         // 48 set, 58 as drawn: the highlight is 10 from the dock's end.
         assert_eq!(dock_radius(58.0, 1.0), 18.0);
-        assert_eq!(dock_radius(74.0, 1.5), 20.0);
+        // The highlight's own corners grow with the icon: 12 here.
+        assert_eq!(dock_radius(74.0, 1.5), 24.0);
         assert!(dock_radius(42.0, 1.0) <= 21.0);
+        // 48 DIP icons on a dock 64 thick: the highlight is 4 from its edge.
+        assert!((dock_radius(64.0, 2.4) - 23.2).abs() < 0.01);
+    }
+
+    #[test]
+    fn buttons_of_large_icons_stand_closer() {
+        // Up to 150% the button grows with its icon, as in the original.
+        assert_eq!(button_len(1.0, 58.0), BUTTON_W);
+        assert_eq!(button_len(1.5, 58.0), BUTTON_W * 1.5);
+        assert_eq!(button_len(1.0, 32.0), BUTTON_W, "never shorter than usual");
+        // 48 DIP icons on a dock 64 thick: highlights of 56, 12 apart.
+        assert!((button_len(2.4, 64.0) - 68.0).abs() < 0.01);
     }
 
     #[test]
@@ -1591,18 +1633,25 @@ mod tests {
 
     #[test]
     fn larger_icons_fit_in_the_dock_and_their_highlight() {
-        assert_eq!(icon_scale(1.0, 48.0), 1.0);
-        assert_eq!(icon_scale(1.3, 48.0), 1.3);
+        assert_eq!(icon_scale(1.0, 48.0, true), 1.0);
+        assert_eq!(icon_scale(1.3, 48.0, true), 1.3);
         // A thin dock has no room for them; never smaller than usual.
-        assert_eq!(icon_scale(1.5, 32.0), 1.0);
-        for thick in [32.0, 40.0, 48.0, 72.0] {
-            for chosen in [1.0, 1.2, 1.5] {
-                let k = icon_scale(chosen, thick);
-                let cell = RectF { x: 100.0, y: 0.0, w: BUTTON_W * k, h: thick };
-                let (hl, icon) = (highlight_rect(cell, Side::Bottom, k), centred(cell, ICON * k));
-                assert!(hl.y >= HIGHLIGHT_EDGE && hl.y + hl.h <= thick - HIGHLIGHT_EDGE, "{thick} {chosen}");
-                if k > 1.0 {
-                    assert!(icon.x >= hl.x + 2.9 && icon.y >= hl.y + 2.9, "{thick} {chosen}: {hl:?} {icon:?}");
+        assert_eq!(icon_scale(1.5, 32.0, true), 1.0);
+        // 48 DIP icons on a dock set to 54, drawn 64 thick: only where
+        // they don't grow under the pointer.
+        assert_eq!((icon_scale(2.4, 54.0, false), icon_scale(2.4, 54.0, true)), (2.4, 2.0));
+        for thick in [32.0, 40.0, 48.0, 54.0, 72.0] {
+            for chosen in [1.0, 1.2, 1.5, 2.4, 2.5] {
+                for grows in [true, false] {
+                    let k = icon_scale(chosen, thick, grows);
+                    let across = if grows { thick } else { thick + rest_swell() };
+                    let cell = RectF { x: 100.0, y: 0.0, w: button_len(k, across), h: across };
+                    let (hl, icon) = (highlight_rect(cell, Side::Bottom, k), centred(cell, ICON * k));
+                    assert!(hl.y >= HIGHLIGHT_EDGE && hl.y + hl.h <= across - HIGHLIGHT_EDGE, "{thick} {chosen} {grows}");
+                    assert!(hl.x >= cell.x && hl.x + hl.w <= cell.x + cell.w, "{thick} {chosen} {grows}: {hl:?} {cell:?}");
+                    if k > 1.0 {
+                        assert!(icon.x >= hl.x + 2.9 && icon.y >= hl.y + 2.9, "{thick} {chosen} {grows}: {hl:?} {icon:?}");
+                    }
                 }
             }
         }

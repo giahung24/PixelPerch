@@ -719,7 +719,7 @@ pub struct TaskbarCfg {
     pub height: f32,
     /// Gap between the dock and the screen edge in DIPs (0..=24).
     pub gap: f32,
-    /// The app icons' size in percent (100..=150).
+    /// The app icons' size in percent (100..=250, see `ICONS_MAX`).
     pub icons: f32,
     /// Pinned apps: paths or `shell:AppsFolder\<id>`. Absent until imported
     /// once from Windows' own pins.
@@ -732,6 +732,10 @@ pub struct TaskbarCfg {
     /// Items after the divider, before the Show desktop strip (#70).
     pub status_order: Vec<StatusItem>,
 }
+
+/// The largest the app icons go, in percent: 50 DIP, where the dock is
+/// thick enough for them (this fork; the original stops at 150).
+pub const ICONS_MAX: f32 = 250.0;
 
 impl Default for TaskbarCfg {
     fn default() -> Self {
@@ -794,9 +798,9 @@ impl TaskbarCfg {
         self.height.clamp(32.0, 72.0)
     }
 
-    /// How much larger than usual the app icons are drawn (1..=1.5).
+    /// How much larger than usual the app icons are drawn (1..=2.5).
     pub fn icon_scale(&self) -> f32 {
-        self.icons.clamp(100.0, 150.0) / 100.0
+        self.icons.clamp(100.0, ICONS_MAX) / 100.0
     }
 
     /// The space between the dock and its edge: none for a notch.

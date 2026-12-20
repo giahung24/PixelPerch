@@ -226,6 +226,14 @@ pub fn native_icon_px(dip: f32, scale: f32) -> i32 {
     STOCK_PX.into_iter().min_by(|a, b| off(*a).total_cmp(&off(*b)).then(b.cmp(a))).unwrap_or(24)
 }
 
+/// The pixels an app's icon on the dock is asked for at, `k` times the
+/// usual size at `scale`: the usual size as apps ship it, a larger one
+/// exactly. The shipped sizes are too far apart for every step of the
+/// setting, and stop at 64 (this fork).
+pub fn dock_icon_px(dip: f32, k: f32, scale: f32) -> i32 {
+    if k > 1.0 { ((dip * k * scale).round() as i32).max(1) } else { native_icon_px(dip, scale) }
+}
+
 /// BGRA pixels with their colour multiplied by their alpha. The shell hands
 /// out both kinds without saying which; only plain alpha has a colour
 /// brighter than its alpha.
@@ -516,6 +524,12 @@ mod tests {
         // A 20 DIP slot: 20 px at 100%, 24 px (not 25) at 125%, 32 at 150%.
         assert_eq!((native_icon_px(20.0, 1.0), native_icon_px(20.0, 1.25), native_icon_px(20.0, 1.5)), (20, 24, 32));
         assert_eq!((native_icon_px(20.0, 2.0), native_icon_px(16.0, 1.25)), (40, 20));
+    }
+
+    #[test]
+    fn larger_dock_icons_are_asked_for_at_exactly_their_size() {
+        assert_eq!(dock_icon_px(20.0, 1.0, 1.25), 24, "the usual size: as apps ship it");
+        assert_eq!((dock_icon_px(20.0, 1.5, 1.25), dock_icon_px(20.0, 2.4, 2.0)), (38, 96));
     }
 
     /// Live check (run with --ignored): icons come back exactly the size

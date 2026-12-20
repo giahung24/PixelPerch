@@ -15,6 +15,7 @@ use super::bar::{BarHit, ICON, TaskCell};
 use super::flyout::{self, Flyout, FlyoutKind, MenuOf, MenuRowKind, RowHit};
 use super::geometry;
 use super::jumplist::{self, JumpAction};
+use super::lens::GROWTH;
 use super::pins::{self, PinTarget};
 use super::tasks::{self, Group, PinKeys, TaskClick, TaskWindow, click_action, matches_pin};
 use super::tray::host::Icon;
@@ -383,8 +384,11 @@ impl Host {
     /// One button per app, for a bar at `scale`.
     pub(super) fn task_cells(&mut self, i: usize) -> Vec<TaskCell> {
         let scale = self.bars[i].monitor.scale;
-        let px = icons::native_icon_px(ICON, scale);
-        let large_px = LARGE_PX.max(icons::native_icon_px(ICON * 2.0, scale));
+        // Icons set larger are fetched that large, and so is the picture
+        // they grow into under the pointer (this fork).
+        let k = self.bars[i].icons();
+        let px = icons::dock_icon_px(ICON, k, scale);
+        let large_px = LARGE_PX.max(icons::native_icon_px(ICON * 2.0, scale)).max((ICON * k * (1.0 + GROWTH) * scale).ceil() as i32);
         let active = self.tasks.active();
         let groups = self.bar_groups(i);
         let mut out = Vec::with_capacity(groups.len());
