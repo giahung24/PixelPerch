@@ -485,6 +485,8 @@ impl App {
         crate::music::session::set_player(&cfg.music.player);
         let panels = arrange_panels(&panel_ids(&cfg), Vec::new(), &tx);
         config::watch::spawn(config::data_dir(), tx.clone());
+        // Switched off in the config: it starts as after "Pause notch".
+        let paused = !cfg.island.enabled;
         let mut app = App {
             cfg: ConfigHolder { current: cfg },
             config_text: read_config_text(),
@@ -506,7 +508,7 @@ impl App {
             shrinking: false,
             area: RectI::default(),
             reserved: None,
-            paused: false,
+            paused,
             polling: false,
             tracking_leave: false,
             collapse_pending: false,
@@ -554,6 +556,7 @@ impl App {
             mutex,
         };
         app.resize_content()?;
+        taskbar::set_paused(app.paused);
         taskbar::sync(&app.cfg.current, &app.dev, &app.tx);
         app.update_foreground_watch();
         app.presence = app.compute_presence();
@@ -1677,11 +1680,18 @@ impl App {
             return;
         }
         self.config_text = text;
+        let notch = self.cfg.current.island.enabled;
         if let Err(e) = self.cfg.reload(&self.config_text) {
             self.on_event(AppEvent::ConfigError(e));
             return;
         }
         self.apply_config();
+        // Only a change of the key itself: "Pause notch" and "Show notch"
+        // in the menus hold until then.
+        let now = self.cfg.current.island.enabled;
+        if now != notch {
+            self.set_paused(!now);
+        }
         self.apply_autostart();
         self.look_at_wallpaper(false);
     }

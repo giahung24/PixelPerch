@@ -118,7 +118,8 @@ pub enum SortBy {
 #[serde(default, deny_unknown_fields)]
 pub struct General {
     pub start_with_windows: bool,
-    /// Look for new versions on GitHub.
+    /// Look for new versions on GitHub. Off in this fork: the releases there
+    /// are the original's, and one of them would take this build's place.
     pub updates: bool,
     /// The tray (notification area) icon. Off: the commands it offers stay on
     /// the dock's right-click menu.
@@ -136,7 +137,7 @@ pub struct General {
 
 impl Default for General {
     fn default() -> Self {
-        Self { start_with_windows: true, updates: true, show_tray_icon: true, follow: FollowMode::Follow, fixed_monitor: None, language: crate::i18n::SYSTEM.to_string(), windows_accent: false }
+        Self { start_with_windows: true, updates: false, show_tray_icon: true, follow: FollowMode::Follow, fixed_monitor: None, language: crate::i18n::SYSTEM.to_string(), windows_accent: false }
     }
 }
 
@@ -144,6 +145,10 @@ impl Default for General {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct IslandCfg {
+    /// The notch itself. Off (as in this fork): it never shows and nothing
+    /// opens it, as after "Pause notch"; the dock and the tray icon stay.
+    /// "Show notch" in their menus brings it back until the next start.
+    pub enabled: bool,
     pub shape: Shape,
     pub collapsed_w: f32,
     pub collapsed_h: f32,
@@ -197,6 +202,7 @@ impl IslandCfg {
 impl Default for IslandCfg {
     fn default() -> Self {
         Self {
+            enabled: false,
             shape: Shape::Hanging,
             collapsed_w: 200.0,
             collapsed_h: 34.0,
@@ -1307,6 +1313,15 @@ speed = \"quick\"
         let mut h = ConfigHolder { current: parse("theme=\"black\"").unwrap() };
         assert!(h.reload("theme = ").is_err());
         assert_eq!(h.current.theme, "black");
+    }
+
+    #[test]
+    fn this_fork_starts_without_the_notch_and_does_not_look_for_updates() {
+        let cfg = parse("").unwrap();
+        assert!(!cfg.island.enabled);
+        assert!(!cfg.general.updates);
+        assert!(parse("[island]\nenabled = true").unwrap().island.enabled);
+        assert!(parse("[general]\nupdates = true").unwrap().general.updates);
     }
 
     #[test]
