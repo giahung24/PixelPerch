@@ -127,6 +127,21 @@ nothing that reads the screen. No polling, panels made once and shown or
 hidden, and Windows' own panels for the hidden tray icons, quick settings and
 notifications.
 
+## Look and feel, for a later pass
+
+Noted while trying builds; none of it is done.
+
+- **The hidden icons' flyout** (and the dock's other popups with it): over a
+  dark window its glass can't be told from what is behind it; its corners
+  are much squarer than the pill's under it. It should look like one of the
+  pieces: same roundness, an edge or tint that sets it off.
+- **Going flat and back** has no motion: the status piece is gone or there
+  at once while the dock springs.
+- **The clock** is the original's two lines. The design has one: the time,
+  then the day and date.
+- **App icons** stop at 150%. The design's are larger for their dock (48 in
+  64).
+
 ## Milestones
 
 1. Builds on GitHub; the notch and the look for updates are off. *(done)*

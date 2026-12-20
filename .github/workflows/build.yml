@@ -1,6 +1,7 @@
 # Builds this fork on GitHub's Windows machines, since it is not built on a
 # PC of its own: every push to the dock branch leaves pixelperch.exe on the
-# run's page (Artifacts). The tests run beside it and never hold the exe back.
+# run's page (Artifacts), as it is, not in a zip. The tests run beside it and
+# never hold the exe back.
 name: build
 
 on:
@@ -30,8 +31,9 @@ jobs:
         run: cargo build --release
       - uses: actions/upload-artifact@v7
         with:
-          name: pixelperch
           path: target/release/pixelperch.exe
+          # The exe itself: nothing to unpack after each download.
+          archive: false
           if-no-files-found: error
 
   tests:
