@@ -264,8 +264,10 @@ impl Default for Theme {
     }
 }
 
-/// The least of `[island] opacity`: below it words get hard to read.
-pub const OPACITY_MIN: f32 = 20.0;
+/// The least of `[island] opacity`: below it words get hard to read. It was
+/// 20 in the original; this fork's own glass is 14% solid, with a line round
+/// it, and the slider in Settings has to be able to show that.
+pub const OPACITY_MIN: f32 = 10.0;
 
 impl Theme {
     /// How solid it is, in percent.
