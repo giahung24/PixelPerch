@@ -7,8 +7,10 @@
 
 use super::Host;
 use super::bar::BarScene;
-use super::geometry::Side;
-use crate::layout::RectI;
+use super::flyout::{OVERFLOW_CELL, OVERFLOW_COLS, PAD};
+use super::geometry::{self, Side};
+use crate::config::BarWidth;
+use crate::layout::{RectF, RectI};
 use crate::log;
 
 /// Which part of a screen's dock a window is.
@@ -60,6 +62,58 @@ pub fn end_rect(area: RectI, scale: f32, thick_dip: f32, gap_dip: f32, len_dip: 
         Side::Left => RectI { left: area.left + g, top: a, right: area.left + g + t, bottom: a + len },
         Side::Right => RectI { left: area.right - g - t, top: a, right: area.right - g, bottom: a + len },
     }
+}
+
+/// A dock that goes flat under maximised windows keeps the flat strip from
+/// windows in both shapes: going flat then resizes none of them.
+pub fn fixed_strip(width: BarWidth) -> bool {
+    width == BarWidth::Maximized
+}
+
+/// The "^" flyout where `geometry::flyout_rect` puts it, but along a top or
+/// bottom dock starting `inset` before the button and ending no nearer than
+/// `margin` to the screen's far end (px): its first column stands over the
+/// button, and it grows towards the end of the dock.
+#[allow(clippy::too_many_arguments)]
+pub fn from_start(anchor: RectI, w: i32, h: i32, monitor: RectI, gap: i32, side: Side, inset: i32, margin: i32) -> RectI {
+    let r = geometry::flyout_rect(anchor, w, h, monitor, gap, side);
+    if side.is_vertical() {
+        return r;
+    }
+    let left = (anchor.left - inset).min(monitor.right - margin - w).max(monitor.left);
+    RectI { left, right: left + w, ..r }
+}
+
+/// How many of `n` hidden tray icons go in a row under "^" with `room`
+/// (DIP) for the flyout: all of them when they fit, and never fewer than
+/// the original's five.
+pub fn overflow_row(n: usize, room: f32) -> usize {
+    let fit = ((room - 2.0 * PAD) / OVERFLOW_CELL).floor().max(0.0) as usize;
+    n.min(fit.max(OVERFLOW_COLS)).max(1)
+}
+
+/// How many icons a "^" flyout `width` wide (DIP) has in a row.
+pub fn overflow_cols(width: f32) -> usize {
+    (((width - 2.0 * PAD) / OVERFLOW_CELL).round().max(1.0)) as usize
+}
+
+/// The cells of `n` icons under "^", `cols` to a row.
+pub fn overflow_cells_in(n: usize, cols: usize) -> Vec<RectF> {
+    let cols = cols.max(1);
+    (0..n)
+        .map(|i| {
+            let (col, row) = ((i % cols) as f32, (i / cols) as f32);
+            RectF { x: PAD + col * OVERFLOW_CELL, y: PAD + row * OVERFLOW_CELL, w: OVERFLOW_CELL, h: OVERFLOW_CELL }
+        })
+        .collect()
+}
+
+/// The "^" flyout's size (DIP) for `n` icons, `cols` to a row.
+pub fn overflow_size_in(n: usize, cols: usize) -> (f32, f32) {
+    let cols = cols.max(1);
+    let across = n.clamp(1, cols) as f32;
+    let rows = n.div_ceil(cols).max(1) as f32;
+    (2.0 * PAD + across * OVERFLOW_CELL, 2.0 * PAD + rows * OVERFLOW_CELL)
 }
 
 /// Whether a scene has anything for the status piece.
@@ -217,6 +271,46 @@ mod tests {
         assert_eq!(end_rect(bottom, 2.0, 20.0, 5.0, 100.0, Side::Bottom, 10.0), RectI { left: 1700, top: 1030, right: 1900, bottom: 1070 });
         let long = end_rect(bottom, 1.0, 46.0, 18.0, 5000.0, Side::Bottom, 16.0);
         assert_eq!((long.left, long.right), (0, 1920));
+    }
+
+    #[test]
+    fn the_hidden_icons_open_from_their_button_towards_the_end_of_the_dock() {
+        let screen = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
+        let button = RectI { left: 1500, top: 1000, right: 1526, bottom: 1046 };
+        assert_eq!(from_start(button, 264, 48, screen, 8, Side::Bottom, 6, 16), RectI { left: 1494, top: 944, right: 1758, bottom: 992 });
+        // Too wide for what is left: it ends at the margin instead.
+        assert_eq!(from_start(button, 600, 48, screen, 8, Side::Bottom, 6, 16).right, 1904);
+        // Down a side it stays as the original has it.
+        let side = RectI { left: 0, top: 500, right: 58, bottom: 526 };
+        assert_eq!(from_start(side, 192, 84, screen, 8, Side::Left, 6, 16), geometry::flyout_rect(side, 192, 84, screen, 8, Side::Left));
+    }
+
+    #[test]
+    fn hidden_icons_stand_in_one_row_while_there_is_room() {
+        assert_eq!(overflow_row(7, 400.0), 7);
+        assert_eq!(overflow_row(12, 400.0), 10);
+        // With little room, the original's five to a row.
+        assert_eq!(overflow_row(12, 100.0), 5);
+        assert_eq!(overflow_row(3, 0.0), 3);
+        assert_eq!(overflow_row(0, 400.0), 1);
+        assert_eq!(overflow_size_in(7, 7), (264.0, 48.0));
+        assert_eq!(overflow_size_in(12, 10), (372.0, 84.0));
+        assert_eq!(overflow_cells_in(12, 10)[10], RectF { x: 6.0, y: 42.0, w: 36.0, h: 36.0 });
+        // The flyout's width says how many are in a row.
+        for (n, cols) in [(1, 5), (3, 5), (7, 7), (12, 10), (12, 5)] {
+            assert_eq!(overflow_cols(overflow_size_in(n, cols).0), cols.min(n), "{n} in {cols}");
+        }
+        // Five to a row is the original's grid.
+        for n in 0..12 {
+            assert_eq!(overflow_size_in(n, OVERFLOW_COLS), crate::taskbar::flyout::overflow_size(n));
+            assert_eq!(overflow_cells_in(n, OVERFLOW_COLS), crate::taskbar::flyout::overflow_cells(n));
+        }
+    }
+
+    #[test]
+    fn only_a_dock_that_goes_flat_under_windows_keeps_the_flat_strip() {
+        assert!(fixed_strip(BarWidth::Maximized));
+        assert!(!fixed_strip(BarWidth::Fit) && !fixed_strip(BarWidth::Full));
     }
 
     #[test]

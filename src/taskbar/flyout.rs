@@ -18,6 +18,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, PCWSTR, Result, w};
 
 use super::geometry::{self, Side};
+use super::pieces;
 use super::tray::parse::TrayId;
 use crate::config::{Rgba, Theme};
 use crate::layout::{RectF, RectI};
@@ -289,6 +290,11 @@ impl Flyout {
         let gap = (GAP * s).round() as i32;
         let r = if matches!(kind, FlyoutKind::Menu(MenuOf::Task(_))) {
             geometry::beside(anchor, w, h, mon.rect, gap, side)
+        } else if kind == FlyoutKind::TrayOverflow {
+            // In this fork "^" is the first thing on its piece: the hidden
+            // icons open from it towards the dock's end (see `pieces`).
+            let px = |d: f32| (d * s).round() as i32;
+            pieces::from_start(anchor, w, h, mon.rect, gap, side, px(PAD), px(pieces::END_MARGIN))
         } else {
             geometry::flyout_rect(anchor, w, h, mon.rect, gap, side)
         };

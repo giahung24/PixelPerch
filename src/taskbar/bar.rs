@@ -528,6 +528,13 @@ impl Bar {
         geometry::dock_rect(self.area, self.monitor.scale, thick, gap, len, self.side, self.top)
     }
 
+    /// The strip the dock takes lying flat on its edge (physical px): what
+    /// it keeps from windows in both shapes when it goes flat under them
+    /// (see `pieces::fixed_strip`).
+    pub fn flat_strip(&self) -> RectI {
+        geometry::reserve_rect(self.monitor.rect, self.monitor.scale, self.thick + rest_swell(), 0.0, self.side)
+    }
+
     /// A status piece that isn't there: gone into its dock, or empty.
     pub fn hidden(&self) -> bool {
         self.merged || self.empty

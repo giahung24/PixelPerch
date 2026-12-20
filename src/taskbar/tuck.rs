@@ -162,7 +162,12 @@ impl Host {
             let busy = self.screen_in_use(i);
             let next = self.bars[i].hiding.set_cover(cover, busy).set_panel(panel_here(&screen.id), busy);
             self.apply_hiding(i, next);
-            let full = wants_full(self.cfg.width, here.iter().any(|s| s.maximised));
+            // With the strip that stays (see `pieces::fixed_strip`), a window
+            // snapped against it counts as a maximised one: the dock floats
+            // over the strip's edge and would lie on that window.
+            let strip = super::pieces::fixed_strip(self.cfg.width).then(|| self.bars[self.lead_of(i)].flat_strip());
+            let against = |s: &Seen| s.maximised || strip.is_some_and(|strip| s.snapped && touches(strip, s.rect));
+            let full = wants_full(self.cfg.width, here.iter().any(against));
             if self.bars[i].piece == Piece::Status {
                 self.merge_status(i, full);
                 continue;

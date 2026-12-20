@@ -351,6 +351,11 @@ impl OpenFlyout {
         matches!(self.flyout.kind, FlyoutKind::Menu(_))
     }
 
+    /// The "^" flyout's cells: as many to a row as it was made wide for.
+    pub(super) fn tray_cells(&self) -> Vec<RectF> {
+        super::pieces::overflow_cells_in(self.tray.len(), super::pieces::overflow_cols(self.flyout.size.0))
+    }
+
     pub(super) fn is_overflow(&self) -> bool {
         self.flyout.kind == FlyoutKind::TrayOverflow
     }
@@ -358,7 +363,7 @@ impl OpenFlyout {
     /// What is under a point (DIP), and the part a hover lights up.
     fn hit(&self, x: f32, y: f32) -> Option<(RowHit, RectF)> {
         if self.is_overflow() {
-            let cells = flyout::overflow_cells(self.tray.len());
+            let cells = self.tray_cells();
             let i = flyout::menu_hit(&cells, x, y)?;
             return Some((RowHit::Open(i), cells[i]));
         }

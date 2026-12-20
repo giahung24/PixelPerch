@@ -189,7 +189,7 @@ impl Host {
             let mut win = RECT::default();
             if unsafe { GetWindowRect(f.flyout.hwnd, &mut win) }.is_ok() {
                 let (s, px) = (f.flyout.scale(), |v: f32, s: f32| (v * s).round() as i32);
-                for (c, ic) in flyout::overflow_cells(f.tray.len()).iter().zip(&f.tray) {
+                for (c, ic) in f.tray_cells().iter().zip(&f.tray) {
                     let r = RectI { left: win.left + px(c.x, s), top: win.top + px(c.y, s), right: win.left + px(c.x + c.w, s), bottom: win.top + px(c.y + c.h, s) };
                     rects.push((ic.id, r));
                 }
@@ -271,7 +271,10 @@ impl Host {
         let Some(anchor) = self.bars[i].part_on_screen(BarHit::Chevron) else { return };
         self.tip.hide();
         let icons = self.tray_view.more.clone();
-        let size = flyout::overflow_size(icons.len());
+        // In one row while there is room from "^" to the dock's end.
+        let m = &self.bars[i].monitor;
+        let room = if self.side.is_vertical() { 0.0 } else { (m.rect.right - anchor.left) as f32 / m.scale + flyout::PAD - super::pieces::END_MARGIN };
+        let size = super::pieces::overflow_size_in(icons.len(), super::pieces::overflow_row(icons.len(), room));
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(f) => {
                 let open = OpenFlyout::tray(f, i, anchor, icons);
@@ -288,7 +291,7 @@ impl Host {
     fn draw_overflow(&mut self, f: &OpenFlyout) {
         let scale = f.flyout.scale();
         let pictures: Vec<Option<ID2D1Bitmap1>> = f.tray.iter().map(|ic| self.tray_bitmap(ic, scale)).collect();
-        let cells = flyout::overflow_cells(f.tray.len());
+        let cells = f.tray_cells();
         let res = f.flyout.draw(&self.dev, &self.text, &self.theme, |p| {
             for (c, bmp) in cells.iter().zip(&pictures) {
                 if let Some(bmp) = bmp {
@@ -365,7 +368,7 @@ impl Host {
         let bar = f.bar;
         let (px, py) = point(lp);
         let (x, y) = f.flyout.to_dip(px, py);
-        let cells = flyout::overflow_cells(f.tray.len());
+        let cells = f.tray_cells();
         if let Some(icon) = flyout::menu_hit(&cells, x, y).and_then(|k| f.tray.get(k).cloned()) {
             self.tray_menu = (msg == WM_RBUTTONUP).then(super::buttons::now_ms);
             self.tray_click(bar, &icon, msg);

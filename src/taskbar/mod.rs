@@ -685,13 +685,17 @@ impl Host {
         let stays = self.cfg.keeps_room();
         // Windows keeps a staying dock's strip itself; only if it refuses
         // do we set the work area for that dock (issue #11's flicker).
-        // A status piece is inside its dock's strip: it keeps none itself.
+        // A dock that goes flat under windows keeps the flat strip in both
+        // shapes, so going flat resizes no window (see `pieces`). A status
+        // piece is inside its dock's strip: it keeps none itself.
+        let fixed = pieces::fixed_strip(self.cfg.width);
+        let strip = |b: &Bar| if fixed { b.flat_strip() } else { b.area };
         for b in &mut self.bars {
-            let holds = stays && b.piece != Piece::Status;
-            b.appbar = appbar::apply(b.hwnd, b.side, b.appbar, holds.then_some(b.area));
+            let want = (stays && b.piece != Piece::Status).then(|| strip(&*b));
+            b.appbar = appbar::apply(b.hwnd, b.side, b.appbar, want);
         }
         let ours: Vec<RectI> = self.bars.iter().filter_map(|b| b.appbar).collect();
-        let here: Vec<RectI> = self.bars.iter().filter(|b| stays && b.appbar.is_none() && b.piece != Piece::Status).map(|b| b.area).collect();
+        let here: Vec<RectI> = self.bars.iter().filter(|b| stays && b.appbar.is_none() && b.piece != Piece::Status).map(strip).collect();
         let mut gone = explorer::hidden_tray_rects();
         gone.append(&mut self.held);
         let now = buttons::now_ms();

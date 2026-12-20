@@ -49,6 +49,15 @@ tell them apart.
   `"maximized"` with a maximised window on that screen) the status piece
   hides and the dock shows everything, as the original does. That is the
   attached shape, and the original already had it.
+- With `width = "maximized"` the strip kept from windows is the flat dock's
+  in both shapes (`fixed_strip`, `Bar::flat_strip`): going flat resizes no
+  window. The original shrank the strip as the dock went flat, and on a
+  second screen the maximised window didn't follow, leaving a gap. Since
+  the floating dock then lies over the strip's edge, a window snapped
+  against the strip makes the dock go flat too.
+- The hidden tray icons open from "^" towards the dock's end, their first
+  column over the button, in one row while there is room (`from_start`,
+  `overflow_row`).
 - With nothing to show (no clock, and the tray on another screen) it hides.
 - Hiding goes by the dock with the apps and the pointer on any piece, so the
   pieces leave and come back together.
@@ -123,9 +132,9 @@ notifications.
 1. Builds on GitHub; the notch and the look for updates are off. *(done)*
 2. The status items in a piece of their own, floating. *(built; to be tried)*
 3. The left piece: weather and the small player.
-4. The strip that stays the same in both shapes; the bar's own height
-   setting. (The attached shape itself is the original's
-   `width = "maximized"`.)
+4. The bar's own height setting. (The attached shape itself is the
+   original's `width = "maximized"`, and the strip already stays the same
+   in both shapes.)
 5. Music and Calendar as panels of the dock; the lunar date.
 6. Clipboard and Tools reachable from the dock.
 
