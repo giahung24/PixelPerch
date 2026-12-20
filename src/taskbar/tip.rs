@@ -83,16 +83,24 @@ impl Tip {
     }
 }
 
-/// Draws `lines` on a tip's surface; the widest line's width (DIP).
-fn draw_lines(dev: &RenderDevice, cache: &TextCache, theme: &Theme, visual: &IslandVisual, scale: f32, lines: &[String]) -> Result<f32> {
+/// Draws `lines` on a tip's surface, with this fork's glass (see `glass`)
+/// round a tip that is at least `least` wide (DIP); the widest line's width
+/// (DIP).
+fn draw_lines(dev: &RenderDevice, cache: &TextCache, theme: &Theme, visual: &IslandVisual, scale: f32, lines: &[String], least: f32) -> Result<f32> {
     let st = TextStyle { size: TEXT, color: theme.text, align: Align::Left, ..TextStyle::default() };
     let mut widest = 0.0f32;
     draw_on(visual.content_surface(), &dev.dwrite, cache, theme, scale, |p| {
-        for (k, line) in lines.iter().enumerate() {
-            let tw = p.text_width(line, &st).min(MAX_W - 2.0 * PAD_X);
-            widest = widest.max(tw);
+        let widths: Vec<f32> = lines.iter().map(|line| p.text_width(line, &st).min(MAX_W - 2.0 * PAD_X)).collect();
+        widest = widths.iter().copied().fold(0.0, f32::max);
+        // As wide as its window is made for these words (`open`, `redraw`).
+        let w = (widest.ceil() + 2.0 * PAD_X).min(MAX_W).max(least);
+        let all = RectF { x: 0.0, y: 0.0, w, h: 2.0 * PAD_Y + lines.len() as f32 * LINE_H };
+        let (hair, g) = (1.0 / scale, super::glass::now());
+        super::glass::sheen(p, all, RADIUS, g);
+        for (k, (line, tw)) in lines.iter().zip(&widths).enumerate() {
             p.text(line, RectF { x: PAD_X, y: PAD_Y + k as f32 * LINE_H, w: tw + 1.0, h: LINE_H }, &st);
         }
+        super::glass::outline(p, all, RADIUS, hair, g);
     })?;
     Ok(widest)
 }
@@ -152,10 +160,11 @@ impl TipWindow {
             }
             let mut visual = IslandVisual::new(dev, hwnd)?;
             visual.set_pace(super::pace());
-            visual.set_theme(theme)?;
+            // A shade lighter than the dock, as its other popups (see `glass`).
+            visual.set_theme(&super::glass::raised(theme))?;
             visual.resize_content(dev, max_w as f32, h as f32)?;
             // Drawn first at the widest; the glass then fits the text.
-            let widest = draw_lines(dev, cache, theme, &visual, s, lines)?;
+            let widest = draw_lines(dev, cache, theme, &visual, s, lines, 0.0)?;
             let w = px(widest.ceil() + 2.0 * PAD_X).min(max_w);
             visual.set_shape(Vector2 { x: w as f32, y: h as f32 }, Vector2 { x: 0.0, y: 0.0 }, RADIUS * s, None, 0.0, false)?;
             let r = geometry::beside(anchor, w, h, mon.rect, px(GAP), side);
@@ -184,7 +193,7 @@ impl TipWindow {
     fn redraw(&mut self, dev: &RenderDevice, cache: &TextCache, theme: &Theme, lines: &[String], anchor: RectI, mon: &MonitorInfo, side: Side) -> Result<()> {
         let s = mon.scale;
         let px = |v: f32| (v * s).round() as i32;
-        let widest = draw_lines(dev, cache, theme, &self.visual, s, lines)?;
+        let widest = draw_lines(dev, cache, theme, &self.visual, s, lines, self.w as f32 / s)?;
         let w = px(widest.ceil() + 2.0 * PAD_X).min(px(MAX_W)).max(self.w);
         if w == self.w {
             return Ok(());

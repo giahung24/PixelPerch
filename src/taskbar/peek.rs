@@ -222,7 +222,8 @@ impl Peek {
             }
             let mut visual = IslandVisual::beneath(dev, hwnd)?;
             visual.set_pace(super::pace());
-            visual.set_theme(theme)?;
+            // A shade lighter than the dock, as its other popups (see `glass`).
+            visual.set_theme(&super::glass::raised(theme))?;
             visual.resize_content(dev, w as f32, h as f32)?;
             visual.set_shape(Vector2 { x: w as f32, y: h as f32 }, Vector2 { x: 0.0, y: 0.0 }, RADIUS * s, None, 0.0, false)?;
             Ok(visual)
@@ -272,7 +273,13 @@ impl Peek {
 
     /// Draws the titles (one per window) and close buttons.
     pub fn draw(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme, titles: &[(String, bool)]) {
+        // This fork's glass round all of it (see `glass`): the cards end
+        // `PAD` from its right and bottom edges.
+        let (w, h) = self.cards.iter().fold((0.0f32, 0.0f32), |(w, h), c| (w.max(c.rect.x + c.rect.w + PAD), h.max(c.rect.y + c.rect.h + PAD)));
+        let all = RectF { x: 0.0, y: 0.0, w, h };
+        let (hair, g) = (1.0 / self.scale, super::glass::now());
         let res = draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, self.scale, |p| {
+            super::glass::sheen(p, all, RADIUS, g);
             for (i, ((c, (title, front)), thumb)) in self.cards.iter().zip(titles).zip(&self.thumbs).enumerate() {
                 let st = TextStyle { size: TITLE, weight: if *front { 600 } else { 400 }, color: theme.text, align: Align::Left, ellipsis: true, ..TextStyle::default() };
                 p.text(if self.failed_close == Some(i) { tr("Windows refused the change") } else if title.is_empty() { tr("Untitled window") } else { title }, c.title, &st);
@@ -281,6 +288,7 @@ impl Peek {
                     p.icon(APP_GLYPH, c.picture, 32.0, theme.subtext);
                 }
             }
+            super::glass::outline(p, all, RADIUS, hair, g);
         });
         if let Err(e) = res {
             log::debug(&format!("taskbar preview draw failed: {e}"));

@@ -323,6 +323,8 @@ pub struct Bar {
     merged: bool,
     /// A status piece with nothing to show.
     empty: bool,
+    /// Its clock is on one line (see `clock_on_a_line`).
+    clock_line: bool,
 }
 
 fn register_class() {
@@ -504,6 +506,9 @@ impl Bar {
             piece,
             merged: status && wide,
             empty: false,
+            // The pieces' clock, along a top or bottom dock; the original's
+            // dock in one piece keeps its two lines.
+            clock_line: piece != Piece::Whole && !side.is_vertical(),
         };
         bar.place(dev)?;
         drop::accept(hwnd);
@@ -542,6 +547,11 @@ impl Bar {
     /// (see `pieces::fixed_strip`).
     pub fn flat_strip(&self) -> RectI {
         geometry::reserve_rect(self.monitor.rect, self.monitor.scale, self.thick + rest_swell(), 0.0, self.side)
+    }
+
+    /// Whether its clock is on one line: the time, then the day and date.
+    pub fn clock_on_a_line(&self) -> bool {
+        self.clock_line
     }
 
     /// A status piece that isn't there: gone into its dock, or empty.
@@ -819,6 +829,7 @@ impl Bar {
             clock: scene.clock.is_some(),
             desktop: scene.desktop,
             no_divider: self.piece == Piece::Status,
+            clock_line: self.clock_line,
             status_order: self.status_order,
         };
         let swell = rest_swell() + bump(&self.lens);
@@ -872,7 +883,7 @@ impl Bar {
         };
         // A hanging or flat dock has no line round it: only its lit rim.
         let outline = self.hang.is_none() && !self.full;
-        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip(), glass: glass::now(), outline };
+        let look = Look { theme, side: self.side, lens: self.lens, hair: 1.0 / s, icons: self.icons, radius: self.radius_dip(), glass: glass::now(), outline, clock_line: self.clock_line };
         let res = draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, s, |p| paint(p, &self.parts, body, scene, &look));
         if let Err(e) = res {
             log::debug(&format!("taskbar draw failed: {e}"));
@@ -1061,6 +1072,8 @@ struct Look<'a> {
     glass: Glass,
     /// With the line all round: a piece that floats.
     outline: bool,
+    /// The clock on one line.
+    clock_line: bool,
 }
 
 impl Look<'_> {
@@ -1142,7 +1155,11 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         battery(p, cell, level, theme, side.is_vertical());
     }
     if let (Some(cell), Some(now)) = (parts.clock, &scene.clock) {
-        clock(p, cell, theme, now);
+        if look.clock_line {
+            clock_line(p, cell, theme, now);
+        } else {
+            clock(p, cell, theme, now);
+        }
     }
     if let Some(cell) = parts.desktop.filter(|_| scene.desktop_line) {
         p.round_rect(desktop_mark(cell, side), 1.0, faint);
@@ -1369,6 +1386,19 @@ fn clock(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, St
     let mid = cell.y + cell.h / 2.0;
     p.text(time, RectF { y: mid - LINE_H, h: LINE_H, ..cell }, &st);
     p.text(date, RectF { y: mid, h: LINE_H, ..cell }, &sub);
+}
+
+/// The clock on one line (this fork's pieces): the time, then the weekday
+/// and the date, fainter, the two centred together in the cell.
+fn clock_line(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, String)) {
+    const GAP: f32 = 7.0;
+    let st = TextStyle { size: TEXT_SIZE, weight: 600, color: theme.text, align: Align::Left, ..TextStyle::default() };
+    let sub = TextStyle { weight: 400, color: theme.subtext, ..st };
+    let (tw, dw) = (p.text_width(time, &st), p.text_width(date, &sub));
+    let x = cell.x + (cell.w - (tw + GAP + dw)) / 2.0;
+    let y = cell.y + (cell.h - LINE_H) / 2.0;
+    p.text(time, RectF { x, y, w: tw + 1.0, h: LINE_H }, &st);
+    p.text(date, RectF { x: x + tw + GAP, y, w: dw + 1.0, h: LINE_H }, &sub);
 }
 
 #[cfg(test)]
@@ -1714,7 +1744,7 @@ mod tests {
                 desktop: true,
                 desktop_line: true,
             };
-            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS, glass: Glass::NONE, outline: false };
+            let look = Look { theme: &theme, side: Side::Bottom, lens, hair: 0.5, icons: 1.0, radius: DOCK_RADIUS, glass: Glass::NONE, outline: false, clock_line: false };
             paint(p, &parts, RectF { x: 0.0, y: h - thick, w, h: thick }, &scene, &look);
         });
     }

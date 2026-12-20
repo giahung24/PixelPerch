@@ -22,6 +22,9 @@ pub const BATTERY_LEN_V: f32 = 40.0;
 /// Time over date (the short two-line clock on a vertical dock).
 pub const CLOCK_LEN: f32 = 74.0;
 pub const CLOCK_LEN_V: f32 = 40.0;
+/// The clock on one line (this fork's pieces): the time, then the weekday
+/// and the date.
+pub const CLOCK_LINE_LEN: f32 = 164.0;
 /// The keyboard language: three letters over two (one line down a side).
 pub const LANG_LEN: f32 = 48.0;
 pub const LANG_LEN_V: f32 = 36.0;
@@ -89,6 +92,8 @@ pub struct Contents {
     pub desktop: bool,
     /// The status items alone, with no apps before them: no line between.
     pub no_divider: bool,
+    /// The clock on one line rather than two, along a top or bottom dock.
+    pub clock_line: bool,
     pub status_order: [StatusItem; 8],
 }
 
@@ -96,7 +101,7 @@ impl Contents {
     const EMPTY: Self = Self {
         no_start: false, search: false, tasks: 0, tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
-        quick: false, battery: false, clock: false, desktop: false, no_divider: false,
+        quick: false, battery: false, clock: false, desktop: false, no_divider: false, clock_line: false,
         status_order: DEFAULT_STATUS_ORDER,
     };
 }
@@ -110,11 +115,11 @@ impl Default for Contents {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, no_divider, status_order } = contents;
+    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, no_divider, clock_line, status_order } = contents;
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
-    let (battery_len, clock_len) = if vertical { (BATTERY_LEN_V, CLOCK_LEN_V) } else { (BATTERY_LEN, CLOCK_LEN) };
+    let (battery_len, clock_len) = if vertical { (BATTERY_LEN_V, CLOCK_LEN_V) } else { (BATTERY_LEN, if clock_line { CLOCK_LINE_LEN } else { CLOCK_LEN }) };
     let battery_len = if battery { battery_len } else { 0.0 };
     let clock_len = if clock { clock_len } else { 0.0 };
     // With nothing after it, there is nothing to divide.
@@ -548,6 +553,16 @@ mod tests {
     #[test]
     fn zero_tasks_still_place_the_start_button() {
         assert_eq!(layout_dock(48.0, 1536.0, false, ENDS, BUTTON_W).start.w, 36.0);
+    }
+
+    #[test]
+    fn a_clock_on_one_line_is_longer_along_the_dock_and_as_before_down_a_side() {
+        let two = layout_dock(46.0, 900.0, false, ENDS, BUTTON_W);
+        let one = layout_dock(46.0, 900.0, false, Contents { clock_line: true, ..ENDS }, BUTTON_W);
+        assert_eq!((two.clock.unwrap().w, one.clock.unwrap().w), (CLOCK_LEN, CLOCK_LINE_LEN));
+        assert_eq!(one.len - two.len, CLOCK_LINE_LEN - CLOCK_LEN);
+        let side = |clock_line| layout_dock(46.0, 900.0, true, Contents { clock_line, ..ENDS }, BUTTON_W);
+        assert_eq!(side(true), side(false));
     }
 
     #[test]

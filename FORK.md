@@ -177,6 +177,14 @@ theme = "smoke"
 tint = "#2A2E3373"   # the glass's colour; the last two digits are how solid
 ```
 
+Tips and window previews are popups too: the same line, light and lighter
+shade (a tip keeps its own small corners).
+
+**The clock** on the pieces is on one line, as in the design: the time, then
+the weekday and the date, fainter (`clock::clock_text_line`, `clock_line` in
+`bar.rs`, `CLOCK_LINE_LEN`). Down a side, and on the original's dock in one
+piece, it keeps its two lines.
+
 The lines are drawn one pixel inside the glass's edge (`glass::line_inset`):
 on the edge itself the compositor's clip takes part of each pixel along a
 curve, and the line came out broken.
@@ -185,15 +193,11 @@ curve, and the line came out broken.
 
 Noted while trying builds; none of it is done.
 
-- **Tips and window previews** have the new corners but not the line, the
-  light or the lighter shade yet.
 - **No shadow** under the pieces: a window can't draw outside itself, so it
   needs larger windows.
 - **Corners are arcs**, not Apple's continuous curve.
 - **Going flat and back** has no motion: the status piece is gone or there
   at once while the dock springs.
-- **The clock** is the original's two lines. The design has one: the time,
-  then the day and date.
 - **App icons** stop at 150%. The design's are larger for their dock (48 in
   64).
 
