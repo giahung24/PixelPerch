@@ -282,6 +282,9 @@ pub struct Flyout {
     pub size: (f32, f32),
     /// Its corners (DIP).
     radius: f32,
+    /// What lights up under the pointer: how far inside its row or cell,
+    /// along and across, and its corners (DIP).
+    hover: (f32, f32, f32),
     /// Where it grows from and shrinks back to (px, from its corner).
     origin: Vector2,
 }
@@ -336,7 +339,7 @@ impl Flyout {
             Ok(visual)
         })();
         match built {
-            Ok(visual) => Ok(Flyout { hwnd, kind, visual, scale: s, size: size_dip, radius: RADIUS, origin: Vector2 { x: ox, y: oy } }),
+            Ok(visual) => Ok(Flyout { hwnd, kind, visual, scale: s, size: size_dip, radius: RADIUS, hover: (HOVER_INSET, HOVER_INSET, HOVER_RADIUS), origin: Vector2 { x: ox, y: oy } }),
             Err(e) => {
                 unsafe {
                     let _ = DestroyWindow(hwnd);
@@ -346,10 +349,11 @@ impl Flyout {
         }
     }
 
-    /// Gives it other corners than the flyouts' own (DIP): the hidden icons
-    /// over a status piece are a pill (see `pieces::Grid`).
-    pub fn set_radius(&mut self, radius: f32) -> Result<()> {
+    /// Makes it a pill: other corners than the flyouts' own, and another
+    /// highlight under the pointer (DIP, see `pieces::Grid`).
+    pub fn set_pill(&mut self, radius: f32, hover: (f32, f32, f32)) -> Result<()> {
         self.radius = radius;
+        self.hover = hover;
         let s = self.scale;
         let size = Vector2 { x: (self.size.0 * s).round(), y: (self.size.1 * s).round() };
         self.visual.set_shape(size, Vector2 { x: 0.0, y: 0.0 }, radius * s, None, 0.0, false)
@@ -391,9 +395,10 @@ impl Flyout {
     /// Lights up `r` (DIP), or fades the light out.
     pub fn show_hover(&mut self, r: Option<RectF>, theme: &Theme) {
         let s = self.scale;
-        let lit = r.map(|r| r.inset(HOVER_INSET));
+        let (along, across, corners) = self.hover;
+        let lit = r.map(|r| RectF { x: r.x + along, y: r.y + across, w: (r.w - 2.0 * along).max(0.0), h: (r.h - 2.0 * across).max(0.0) });
         // Never rounder than a low cell is high.
-        let round = lit.map_or(HOVER_RADIUS, |r| HOVER_RADIUS.min(r.w.min(r.h) / 2.0));
+        let round = lit.map_or(corners, |r| corners.min(r.w.min(r.h) / 2.0));
         let px = lit.map(|r| RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
         let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
         // Like Windows' menus, the row lights up under the pointer at once.

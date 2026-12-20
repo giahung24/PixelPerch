@@ -79,6 +79,14 @@ pub fn around(inner: f32, pad_a: f32, pad_b: f32, thick: f32) -> f32 {
     (inner + pad_a.min(pad_b).max(0.0)).min(thick / 2.0)
 }
 
+/// A highlight's corners on a pill, for a highlight `thick` high (DIP):
+/// rounder than a button's on the dock, and never the half circle that
+/// would repeat the pill's own end. The same on the status piece and in
+/// the pill of hidden icons over it.
+pub fn soft(thick: f32) -> f32 {
+    (thick * 0.36).round().min(12.0)
+}
+
 /// The light across a piece or popup `r` with corners `radius` (DIP): drawn
 /// first, under what is on it.
 pub fn sheen(p: &mut Painter, r: RectF, radius: f32, g: Glass) {
@@ -144,6 +152,14 @@ mod tests {
         // Never more than a pill.
         assert_eq!(around(8.0, 30.0, 30.0, 40.0), 20.0);
         assert_eq!(around(8.0, -3.0, 4.0, 40.0), 8.0);
+    }
+
+    #[test]
+    fn a_highlight_on_a_pill_is_soft_but_no_half_circle() {
+        assert_eq!((soft(28.0), soft(24.0), soft(44.0)), (10.0, 9.0, 12.0));
+        for thick in [20.0, 24.0, 28.0, 32.0, 44.0] {
+            assert!(soft(thick) < thick / 2.0 && soft(thick) >= 7.0, "{thick}");
+        }
     }
 
     #[test]

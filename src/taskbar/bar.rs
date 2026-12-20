@@ -1133,6 +1133,9 @@ impl Bar {
         self.hovered = part;
         let s = self.monitor.scale;
         let vertical = self.side.is_vertical();
+        // On a pill the status buttons light up as the hidden icons' cells
+        // do over it (this fork).
+        let pill = self.piece == Piece::Status;
         // It glides straight to the size its icon is growing to: across
         // the dock at its thickest, which starts at the window's corner,
         // or wherever a roomy window has it.
@@ -1155,7 +1158,9 @@ impl Bar {
             let grows = app && full.is_some();
             let r = match hit {
                 BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick
-                | BarHit::Battery | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
+                | BarHit::Battery | BarHit::Clock | BarHit::Lang | BarHit::Net => {
+                    if pill { pill_highlight(cell, self.side) } else { tray_highlight(cell, self.side) }
+                }
                 BarHit::Desktop => wide_highlight(cell, self.side, self.thick_now() - 2.0 * WIDE_INSET),
                 _ => {
                     highlight_rect(cell, self.side, if grows { 1.0 + GROWTH } else { 1.0 } * if app { self.icons_now() } else { 1.0 })
@@ -1167,7 +1172,12 @@ impl Bar {
         // An app's highlight has the corners of the one drawn behind the
         // app in front: grown with the icon.
         let app = matches!(part, Some(BarHit::Start | BarHit::Search | BarHit::Task(_)));
-        let radius = HIGHLIGHT_RADIUS * if app { self.icons_now() } else { 1.0 };
+        let on_pill = pill && !app && !matches!(part, Some(BarHit::Desktop | BarHit::More));
+        let radius = if on_pill {
+            glass::soft(self.drawn_thick() - 2.0 * pieces::PILL_PAD)
+        } else {
+            HIGHLIGHT_RADIUS * if app { self.icons_now() } else { 1.0 }
+        };
         if let Err(e) = self.visual.set_highlight(cell, radius * s, c) {
             log::debug(&format!("taskbar hover failed: {e}"));
         }
@@ -1507,6 +1517,17 @@ fn tray_highlight(cell: RectF, side: Side) -> RectF {
     }
     let width = along - HIGHLIGHT_APART;
     let (w, h) = if side.is_vertical() { (size, width) } else { (width, size) };
+    RectF { x: cell.x + (cell.w - w) / 2.0, y: cell.y + (cell.h - h) / 2.0, w, h }
+}
+
+/// A status button's highlight on a pill (this fork): as long as
+/// `tray_highlight` has it, and `PILL_PAD` from the pill's edge above and
+/// below, as the cells of the hidden icons are over it.
+fn pill_highlight(cell: RectF, side: Side) -> RectF {
+    let (along, across) = if side.is_vertical() { (cell.h, cell.w) } else { (cell.w, cell.h) };
+    let size = (across - 2.0 * pieces::PILL_PAD).max(0.0);
+    let len = along - if along > TRAY_W { 2.0 * WIDE_INSET } else { HIGHLIGHT_APART };
+    let (w, h) = if side.is_vertical() { (size, len) } else { (len, size) };
     RectF { x: cell.x + (cell.w - w) / 2.0, y: cell.y + (cell.h - h) / 2.0, w, h }
 }
 

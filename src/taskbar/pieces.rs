@@ -122,10 +122,12 @@ pub fn from_start(anchor: RectI, w: i32, h: i32, monitor: RectI, gap: i32, side:
     RectI { left, right: left + w, ..r }
 }
 
-/// Between a pill of hidden icons' edge and its cells, above and below
-/// (DIP): a cell's highlight is then as far from the edge as a button's is
-/// on the status piece.
-const PILL_PAD: f32 = 4.0;
+/// Between a pill's edge and the highlight of what is on it (DIP): on the
+/// status piece, and round the cells of the hidden icons over it.
+pub const PILL_PAD: f32 = 4.0;
+/// A cell's highlight is this much shorter than the cell, as a tray
+/// button's is on the dock.
+pub const CELL_APART: f32 = 4.0;
 /// A cell is never lower than this: a tray icon and a little round it.
 const CELL_LEAST: f32 = 20.0;
 
@@ -145,12 +147,19 @@ impl Grid {
     /// as the piece, and a cell as long as one of its tray buttons, so the
     /// flyout is a second pill over the first.
     pub fn pill(thick: f32) -> Grid {
-        Grid { cell: (TRAY_W, (thick - 2.0 * PILL_PAD).max(CELL_LEAST)), pad: (PAD, PILL_PAD) }
+        Grid { cell: (TRAY_W, (thick - 2.0 * PILL_PAD).max(CELL_LEAST)), pad: (PILL_PAD, PILL_PAD) }
     }
 
     /// A pill's corners (DIP): half a row. `None`: the flyouts' own.
     pub fn radius(self) -> Option<f32> {
         (self != Grid::SQUARE).then(|| self.cell.1 / 2.0 + self.pad.1)
+    }
+
+    /// How a pill's cell lights up under the pointer: how far inside the
+    /// cell along and across, and its corners (DIP), as a button does on
+    /// the status piece below. `None`: as the flyouts' rows do.
+    pub fn hover(self) -> Option<(f32, f32, f32)> {
+        (self != Grid::SQUARE).then(|| (CELL_APART / 2.0, 0.0, super::glass::soft(self.cell.1)))
     }
 
     /// How many of `n` icons go in a row with `room` (DIP) for the flyout:
@@ -399,14 +408,16 @@ mod tests {
     fn over_a_status_piece_the_hidden_icons_are_a_pill_as_thick_as_it() {
         let pill = Grid::pill(36.0);
         // One row is as thick as the piece, with a pill's corners.
-        assert_eq!((pill.size(8, 8), pill.radius()), ((252.0, 36.0), Some(18.0)));
-        assert_eq!(pill.cells(8, 8)[1], RectF { x: 36.0, y: 4.0, w: 30.0, h: 28.0 });
+        assert_eq!((pill.size(8, 8), pill.radius()), ((248.0, 36.0), Some(18.0)));
+        assert_eq!(pill.cells(8, 8)[1], RectF { x: 34.0, y: 4.0, w: 30.0, h: 28.0 });
+        // A cell lights up 26 by 28 with soft corners, 4 from the pill's edge.
+        assert_eq!(pill.hover(), Some((2.0, 0.0, 10.0)));
         // A second row keeps those corners.
         assert_eq!((pill.size(12, 8).1, pill.radius()), (64.0, Some(18.0)));
         // The thinnest piece still has room for an icon.
         assert_eq!(Grid::pill(20.0).cell.1, 20.0);
         // The original's grid keeps the flyouts' own corners.
-        assert_eq!(Grid::SQUARE.radius(), None);
+        assert_eq!((Grid::SQUARE.radius(), Grid::SQUARE.hover()), (None, None));
     }
 
     #[test]

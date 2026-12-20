@@ -279,12 +279,12 @@ impl Host {
         let grid = if pill { Grid::pill(b.drawn_thick()) } else { Grid::SQUARE };
         // In one row while there is room from "^" to the dock's end.
         let m = &b.monitor;
-        let room = if self.side.is_vertical() { 0.0 } else { (m.rect.right - anchor.left) as f32 / m.scale + grid.pad.0 - super::pieces::END_MARGIN };
+        let room = if self.side.is_vertical() { 0.0 } else { (m.rect.right - anchor.left) as f32 / m.scale + flyout::PAD - super::pieces::END_MARGIN };
         let size = grid.size(icons.len(), grid.row(icons.len(), room));
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(mut f) => {
-                if let Some(r) = grid.radius()
-                    && let Err(e) = f.set_radius(r)
+                if let (Some(r), Some(hover)) = (grid.radius(), grid.hover())
+                    && let Err(e) = f.set_pill(r, hover)
                 {
                     log::debug(&format!("taskbar tray flyout corners failed: {e}"));
                 }
