@@ -33,6 +33,9 @@ this file says what the fork changes and what is decided. Keep it true.
 | The dock | in pieces unless `[taskbar] pieces = false` | `taskbar/pieces.rs`, and where `Piece` is asked for in `bar.rs`, `mod.rs`, `tuck.rs`, `traybar.rs` |
 | The glass | a line round each piece and popup, a light across it, popups a shade lighter: `[taskbar] rim` and `sheen` | `taskbar/glass.rs`, `paint` in `bar.rs`, `Flyout::draw` |
 | Corners | by the concentric rule, see below | `glass::around`, `dock_radius` in `bar.rs`, the constants in `flyout.rs` and `peek.rs` |
+| A shadow | under each floating piece: `[taskbar] shadow` | `taskbar/shadow.rs`, `cast` in `bar.rs`, `Painter::rings` |
+| Going flat and back | the glass springs from one shape to the other | `room`, `set_full` and `reshape_to` in `bar.rs`, `IslandVisual::glide_content` |
+| App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
 | Building | GitHub Actions | `.github/workflows/build.yml` |
 
 With the notch off, its tabs can't be opened. "Show notch" on the dock's or
@@ -143,7 +146,7 @@ height. The reference design fits it. `glass::around` works it out.
 | What | Radius (DIP) | From |
 |---|---|---|
 | The status piece, and the left one to come | half its height | a pill |
-| The floating dock | 18 at the default size | the icons' highlight (8) + its 10 from the dock's end |
+| The floating dock | 18 at the default size | the icons' highlight (8, more with larger icons) + its 10 from the dock's end |
 | Flyouts: menus, the hidden icons | 20 | the row highlight (12) + 8 from the edge |
 | Window previews | 20 | a card (14) + 6 |
 | The flat bar under a maximised window | 0 | it lies on the screen's edge |
@@ -160,10 +163,13 @@ all. This fork adds, for floating pieces and flyouts:
   default (only on a dock along the bottom);
 - flyouts a shade lighter than the dock (`glass::raised`).
 
-Both have a slider on Settings' Appearance page ("Glass edge", "Glass
-sheen"), translated like every other text there.
+- a soft shadow under each floating piece: `[taskbar] shadow`, 0 to 100, 42
+  by default.
 
-With `rim = 0` and `sheen = 0` a piece is drawn as the original draws it.
+All three have a slider on Settings' Appearance page ("Glass edge", "Glass
+sheen", "Glass shadow"), translated like every other text there.
+
+With all three at 0 a piece is drawn as the original draws it.
 Both are read again whenever the config is saved, and so is a theme, so the
 look can be tried without a build. How see-through and how light the glass
 is belongs to the theme. The built-in "glass" theme, the default, is this
@@ -190,31 +196,96 @@ The lines are drawn one pixel inside the glass's edge (`glass::line_inset`):
 on the edge itself the compositor's clip takes part of each pixel along a
 curve, and the line came out broken.
 
+**The shadow** (`taskbar/shadow.rs`) is a window of its own beneath each
+piece, along the dock's strip, which the pointer goes through (layered and
+transparent, as the closed island's window is). It can't be in the piece's
+window: that is exactly the glass, and Windows' blur would take a shadow
+under the glass for part of the picture and darken it. So it is a ring with
+nothing in the middle, drawn once as a small picture of four corners and
+stretched round the dock by the compositor (a nine-grid brush), which also
+springs it along with the glass. Its window shows only while the piece
+floats, and never with `shadow = 0`: nothing of ours lies over a maximised
+window. Popups have no shadow yet.
+
+## Going flat and back
+
+With the settings the design is meant for (`width = "maximized"`, no
+auto-hide) the dock's window is always the same strip along the whole edge,
+thick enough for both shapes (`Bar::room`, `pieces::one_window`), and the
+pointer is let onto the dock's own part of it only (a window region). So
+going from one shape to the other moves no window, and the compositor can
+spring the glass's size, place and corners all the way. Moving a window and
+putting the glass elsewhere in it reach the screen a frame apart; with a
+window as small as the dock, the dock would be seen to jump.
+
+- What is on the dock is drawn at once where it now belongs and goes along
+  from where it was (`glide_content`): only across the dock, by the gap.
+- The status piece goes at once and pops out again like a popup.
+- For that long (`RESHAPE_BUSY_MS`) nothing grows under the pointer.
+- Everything that asked for a bar's `rect` as "where the dock is" asks
+  `Bar::frame` now. `rect` is the window, and only good for turning a point
+  in the window into one on the screen.
+- A dock that hides, hangs or is always full keeps the original's window:
+  as small as the dock, moved with it.
+
+## Icons
+
+`[taskbar] icons` goes to 250% (50 DIP). How large they really get still
+depends on the dock's thickness (`icon_scale`):
+
+- with icons that grow under the pointer (`zoom`, on by default) there must
+  be room for the grown icon: 40 DIP in a dock drawn 64 thick;
+- with `zoom = false` they have that room for themselves: 48 DIP in the
+  same dock, the design's size. The dock is drawn 10 thicker than `height`,
+  so that is `height = 54`, `icons = 240`, `zoom = false`.
+
+Past 150% the buttons no longer grow with their icons: the highlights stay
+12 apart (`button_len`), as in the design. Larger icons are fetched at
+exactly their size (`dock_icon_px`); the sizes apps ship stop at 64.
+
 ## Look and feel, for a later pass
 
 Noted while trying builds; none of it is done.
 
-- **No shadow** under the pieces: a window can't draw outside itself, so it
-  needs larger windows.
 - **Corners are arcs**, not Apple's continuous curve.
-- **Going flat and back** has no motion: the status piece is gone or there
-  at once while the dock springs.
-- **App icons** stop at 150%. The design's are larger for their dock (48 in
-  64).
+- **Popups have no shadow**: flyouts, tips and previews.
+- **48 DIP icons that also grow under the pointer** need a smaller growth
+  than the original's 35%.
 
 ## Milestones
 
-1. Builds on GitHub; the notch and the look for updates are off. *(done)*
-2. The status items in a piece of their own, floating. *(built; to be tried)*
-3. The left piece: weather and the small player.
-4. The bar's own height setting. (The attached shape itself is the
-   original's `width = "maximized"`, and the strip already stays the same
-   in both shapes.)
-5. Music and Calendar as panels of the dock; the lunar date.
-6. Clipboard and Tools reachable from the dock.
+The order the owner set on 2026-12-20; he follows it in a document of his
+own ("Dock Windows: kế hoạch và tiến độ"), which is updated whenever a step
+is done.
+
+- Done and tried: builds on GitHub with the notch and the look for updates
+  off; the status items in a piece of their own; the glass and the corners.
+- **1. The look:** a shadow, motion between the two shapes, larger icons.
+  *(written, not built)*
+- **2. The left piece:** weather and the small player. It opens nothing
+  until step 5.
+- **3. The bar's own height setting**, following the dock's height and icon
+  size. (The attached shape itself is the original's `width = "maximized"`,
+  and the strip already stays the same in both shapes.)
+- **4. Tidying:** apps make room before the status piece; a switch for the
+  pieces in Settings; the fork's defaults as the design wants them.
+- **5. Popups of our own**, in the dock's glass instead of Windows' panels:
+  first one that can be clicked, dragged and scrolled, with the sound
+  (level, output device); then the calendar from the clock, with the lunar
+  date; quick settings; the player. The bell keeps opening Windows'
+  notifications.
+- **6. Clipboard and Tools** from the dock: they need the keyboard.
 
 ## Not proven yet
 
+- **Step 1 has never been compiled or run.** It leans on things nothing
+  else here uses: a nine-grid brush, a layered window the pointer goes
+  through that is as wide as the screen, a window region that follows the
+  dock in a window that never moves, an animation on a property set. Expect
+  the first build to need fixes, and try it on both screens.
+- If the pointer ever stops reaching what is beside the floating dock,
+  `shadow = 0` takes the shadow's window away, and `autohide = true` (or
+  `width = "fit"`) gives the dock its small window back.
 - Whether the exe from GitHub runs on the PC it is meant for: it is unsigned,
   and Windows or a policy on the PC may refuse it.
 - Notifications. Reading them needs the original's signed package and an
