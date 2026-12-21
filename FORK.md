@@ -45,7 +45,7 @@ this file says what the fork changes and what is decided. Keep it true.
 | The battery, the quick settings button | open the dock's own quick-settings popup: `[taskbar] battery = "dock"`, the fork's default beside `"island"` and `"windows"` | `taskbar/quickpop.rs`, `taskbar/quickbar.rs`, `FlyoutKind::Quick`, `BatteryOpens::Dock` |
 | The title on the left piece | opens the dock's own music popup: the picture, the player's name, a line to seek on, the buttons | `taskbar/musicpop.rs`, `taskbar/musicbar.rs`, `FlyoutKind::Music`, `LAST_MEDIA` in `taskbar/mod.rs` |
 | The weather on the left piece | stands in the middle of its cell (`left::weather_spots`), and opens the dock's own weather popup: now, today's low and high, and the next 12 hours (five in the row, the wheel turns them, with how likely rain is) or the days ahead, chosen by two words on it. `[widgets] forecast` says which it opens on. A place in France has its hours from Météo-France and the rain from the usual forecast, which alone says it | `taskbar/weatherpop.rs`, `taskbar/weatherbar.rs`, `FlyoutKind::Weather`, `weather::days_asked`, `weather::HourAhead` |
-| The tabs button | a button in the status piece (`status_order` item `tabs`, before the clock) opens the island's own tabs in a popup over the dock: every tab switched on in Settings but Music and Notifications, which work unseen; Search and the Shelf are not made without a notch | `app/docktabs.rs` (the app owns it), `taskbar/tabsbar.rs`, `FlyoutKind::Tabs`, `AppEvent::DockTabs`, `WM_APP_TABS` |
+| The tabs button | a button in the status piece (`status_order` item `tabs`, before the clock) opens the island's own tabs in a popup over the dock: every tab switched on in Settings but Music, Notifications and Calendar, which work unseen; Search and the Shelf are not made without a notch | `app/docktabs.rs` (the app owns it), `taskbar/tabsbar.rs`, `FlyoutKind::Tabs`, `AppEvent::DockTabs`, `WM_APP_TABS` |
 | Reminders from the dock | typed into the box at the bottom of the calendar popup's card; the Calendar tab keeps them | `taskbar/calpop.rs` (`Write`, `take_reminder`), `calbar.rs`, `AppEvent::AddReminder` |
 | Notes on the dock | what the island's popups said: a reminder that is due and the note before an event stay on a glass card over the status piece until their cross is pressed; a timer that ran out, what the Tools tab has done and errors go after a few seconds. The card never takes the focus, and is away while a fullscreen app has the main screen | `taskbar/notepop.rs`, `taskbar/notebar.rs`, `FlyoutKind::Notes`, `PopupKind::on_dock`, `taskbar::note` |
 | The popup's day card | laid out as the Calendar tab's: the number large, beside it the weekday, how far it is with its week, and the time (today) or the month; one lunar line under it: a moon, the lunar date, and the year's Vietnamese name with its animal in the user's language ("13/11 · Bính Ngọ (Cheval)"; no animal in Vietnamese, or when the line is too long). A reminder is one line with a tick once due, a bell before, and a cross that takes it away; an event of a linked calendar has none | `calpop.rs` (`paint_card`, `Mark`, `rows`, `hit_in`, `remove_line`), `calbar.rs` (`TIMER_CLOCK`), `AppEvent::RemoveReminder` |
@@ -467,7 +467,7 @@ is done.
   **The tabs popup** (6a) shows the island's own tabs, the same objects
   the notch shows, with the island's row of tabs at its top. A button in
   the status piece opens it (`BarHit::Tabs`; `StatusItem::Tabs`, which
-  `status_order` can move; it is always there). Which tabs: see step 7.
+  `status_order` can move; it is there while the popup has a tab to show). Which tabs: see step 7.
   - **The app owns it**, not the dock's host: it owns the tabs, and a
     second Clipboard tab would keep a history of its own beside the
     island's and write over it. The host only asks (`AppEvent::DockTabs`
@@ -519,9 +519,11 @@ is done.
     `[taskbar] tabs` is still read but no longer used. Without a notch
     (`app::panel_ids`): Search and the Shelf are never made (their key and
     drop target with them); the Music tab is always made, unseen, for its
-    service, and the Calendar tab always, as it waits for the reminders;
-    the Notifications tab works unseen for the badges while it is in
-    `panels`. The tabs button is always on the dock. The island's key is
+    service, and the Calendar tab always, unseen too (it waits for the
+    reminders; the calendar itself is the clock's popup); the
+    Notifications tab works unseen for the badges while it is in
+    `panels`. The tabs button is on the dock while a tab that shows is
+    switched on (`app::dock_has_tabs`). The island's key is
     not registered, and the audio watch runs for the dock's speaker too.
   - **Words are typed** into a box (`Control::Text`), the first in Settings:
     a press on it takes the keyboard there, Enter or a press elsewhere (or
