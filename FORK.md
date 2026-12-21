@@ -21,6 +21,9 @@ this file says what the fork changes and what is decided. Keep it true.
   built or tried, and expect the first build after them to need fixes.
 - New code goes into new files where it can. A change inside one of the
   original's files is a merge conflict waiting to happen.
+- `README.md` is PixelPier's own, with its pictures in `docs/fork/` (real
+  screenshots the owner chose to publish). On a merge from the original,
+  keep ours.
 - While trying a build, `[taskbar] preview = true` draws the dock over
   Windows' taskbar without hiding it.
 
