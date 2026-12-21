@@ -828,6 +828,16 @@ impl App {
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
+        // Without a notch (this fork) the dock says what must be seen, on
+        // the card over its status items; the rest is dropped as before.
+        if !self.cfg.current.island.enabled
+            && let Some(ms) = k.on_dock()
+        {
+            let c = popup::popup_content(&k);
+            if taskbar::note(c.glyph, c.title, c.detail, ms) {
+                return;
+            }
+        }
         if !allows_island_action(self.paused, self.presence) || self.size == SizeClass::Expanded {
             if k.can_wait() {
                 self.waiting.push(k);

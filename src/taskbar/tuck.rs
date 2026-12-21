@@ -248,6 +248,10 @@ impl Host {
         if let Err(e) = done {
             log::debug(&format!("taskbar hide failed: {e}"));
         }
+        // The notes' card goes and comes with a dock that is sent away.
+        if was.place() == Place::Gone || next.place() == Place::Gone {
+            self.show_notes();
+        }
     }
 
     /// The pointer touched the window of a tucked dock. The time runs from

@@ -33,6 +33,8 @@ pub mod left;
 mod leftbar;
 mod musicbar;
 pub mod musicpop;
+mod notebar;
+pub mod notepop;
 pub mod lang;
 pub mod lens;
 pub mod numkeys;
@@ -216,6 +218,8 @@ enum Deferred {
     Weather(String, Option<crate::widgets::weather::Report>),
     /// What plays, or that nothing does.
     Media(Option<left::Track>),
+    /// A note for the card over the status items (see `notepop`).
+    Note(notepop::Note),
     /// Every notification Windows holds.
     Notifications(Vec<NotifItem>),
     /// Win and a digit (the app, and whether for a new window).
@@ -349,6 +353,10 @@ struct Host {
     tray_menu: Option<u64>,
     /// Closed flyouts still fading out.
     fading: Vec<flyout::Flyout>,
+    /// The dock's notes (this fork, see `notepop`), and their card while
+    /// there are any.
+    notes: notepop::Notes,
+    note_pop: Option<notebar::NotePop>,
     /// Receives apps' tray icons while ours replaces Windows' bar.
     tray: Option<tray::host::TrayHost>,
     tray_view: traybar::TrayView,
@@ -429,11 +437,23 @@ fn run(job: Deferred) {
         Deferred::Explorer => slot.iter_mut().for_each(Host::check_explorer),
         Deferred::Weather(place, answer) => slot.iter_mut().for_each(|h| h.on_weather(&place, answer.clone())),
         Deferred::Media(track) => slot.iter_mut().for_each(|h| h.on_media(track.clone())),
+        Deferred::Note(note) => slot.iter_mut().for_each(|h| h.add_note(note.clone())),
         Deferred::Notifications(all) => slot.iter_mut().for_each(|h| h.on_notifications(&all)),
         Deferred::Number(n, new) => slot.iter_mut().for_each(|h| h.on_number(n, new)),
         Deferred::Pins => slot.iter_mut().for_each(Host::on_windows_pins),
         Deferred::Net => slot.iter_mut().for_each(Host::on_net_changed),
     });
+}
+
+/// A note for the card over the dock's status items (this fork, see
+/// `notepop`): it stays `ms` long, or until dismissed. Whether there is a
+/// dock to show it.
+pub fn note(glyph: char, title: String, detail: String, ms: Option<u64>) -> bool {
+    let there = HOST.try_with(|h| h.try_borrow().map_or(true, |h| h.is_some())).unwrap_or(false);
+    if there {
+        run(Deferred::Note(notepop::Note { glyph, title, detail, until: ms.map(|ms| buttons::now_ms() + ms) }));
+    }
+    there
 }
 
 /// Starts, changes or stops the taskbar to match `cfg.taskbar`.
@@ -664,6 +684,8 @@ impl Host {
             last_close: None,
             tray_menu: None,
             fading: Vec::new(),
+            notes: notepop::Notes::default(),
+            note_pop: None,
             tray: None,
             tray_view: traybar::TrayView::default(),
             tip: tip::Tip::default(),
@@ -886,11 +908,16 @@ impl Host {
     }
 
     fn set_theme(&mut self, t: &Theme) {
+        let new = self.theme != *t;
         self.theme = t.clone();
         for b in &mut self.bars {
             if let Err(e) = b.visual.set_theme(t) {
                 log::debug(&format!("taskbar theme failed: {e}"));
             }
+        }
+        // The notes may stay for long: their card takes the new colours.
+        if new && self.note_pop.is_some() {
+            self.renew_notes();
         }
     }
 
@@ -1111,6 +1138,8 @@ impl Host {
         self.flyout = None;
         self.peek = None;
         self.fading.clear();
+        // The notes hang from a bar too: their card is made again.
+        self.renew_notes();
         self.redraw_all();
         self.refresh_hiding();
         self.arm_clock();
@@ -1357,6 +1386,9 @@ impl Host {
     fn on_message(&mut self, hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
         if self.flyout.as_ref().is_some_and(|f| f.flyout.hwnd == hwnd) {
             return self.on_flyout(msg, wp, lp);
+        }
+        if self.note_pop.as_ref().is_some_and(|p| p.flyout.hwnd == hwnd) {
+            return self.on_note_pop(msg, wp, lp);
         }
         if self.peek.as_ref().is_some_and(|p| p.hwnd == hwnd) {
             return self.on_peek(msg, lp);
@@ -1612,6 +1644,7 @@ impl Drop for Host {
         self.tip.hide();
         self.peek = None;
         self.flyout = None;
+        self.note_pop = None;
         self.fading.clear();
         self.unwatch_power();
         if let Some(w) = self.watching.take() {

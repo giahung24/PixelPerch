@@ -1113,7 +1113,7 @@ impl Host {
     }
 
     /// Lets a closed flyout shrink and fade before its window goes.
-    fn fade(&mut self, f: Flyout) {
+    pub(super) fn fade(&mut self, f: Flyout) {
         f.fade_out();
         self.fading.push(f);
         if let Some(b) = self.bars.first() {

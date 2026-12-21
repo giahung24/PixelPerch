@@ -12,8 +12,8 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::VK_ESCAPE;
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_DBLCLKS, CreateWindowExW, DefWindowProcW, DestroyWindow, HWND_TOPMOST, IDC_ARROW, LoadCursorW, PostMessageW, RegisterClassExW,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowPos, WA_INACTIVE, WM_ACTIVATE, WM_CLOSE, WM_KEYDOWN, WNDCLASSEXW,
-    WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowPos, WA_INACTIVE, WINDOW_EX_STYLE, WM_ACTIVATE, WM_CLOSE,
+    WM_KEYDOWN, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 use windows::core::{BOOL, PCWSTR, Result, w};
 
@@ -74,6 +74,8 @@ pub enum FlyoutKind {
     /// The island's tabs in a popup over the status piece (this fork):
     /// owned by the app, not the host (see `app/docktabs.rs`).
     Tabs,
+    /// The dock's notes, over the status piece (this fork, see `notepop`).
+    Notes,
 }
 
 /// Which menu a flyout is.
@@ -335,7 +337,7 @@ impl Flyout {
             // icons open from it towards the dock's end (see `pieces`).
             let px = |d: f32| (d * s).round() as i32;
             pieces::from_start(anchor, w, h, mon.rect, gap, side, px(PAD), px(pieces::END_MARGIN))
-        } else if matches!(kind, FlyoutKind::Calendar | FlyoutKind::Quick | FlyoutKind::Tabs) {
+        } else if matches!(kind, FlyoutKind::Calendar | FlyoutKind::Quick | FlyoutKind::Tabs | FlyoutKind::Notes) {
             // Over the end of the piece with the status items (`anchor`).
             pieces::over_end(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
         } else if matches!(kind, FlyoutKind::Music | FlyoutKind::Weather) {
@@ -345,9 +347,11 @@ impl Flyout {
             geometry::flyout_rect(anchor, w, h, mon.rect, gap, side)
         };
         let (ox, oy) = pop_origin(r, anchor);
+        // The notes never take the focus from what the user is typing in.
+        let quiet = if kind == FlyoutKind::Notes { WS_EX_NOACTIVATE } else { WINDOW_EX_STYLE(0) };
         let hwnd = unsafe {
             CreateWindowExW(
-                WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP,
+                WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP | quiet,
                 CLASS,
                 w!("PixelPerch flyout"),
                 WS_POPUP,
@@ -419,6 +423,23 @@ impl Flyout {
         unsafe {
             let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE);
             let _ = SetForegroundWindow(self.hwnd);
+        }
+    }
+
+    /// Shows it without taking the focus (the dock's notes).
+    pub fn show_quiet(&self) {
+        if let Err(e) = self.visual.pop(self.origin, true) {
+            crate::log::debug(&format!("taskbar flyout animation failed: {e}"));
+        }
+        unsafe {
+            let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+    }
+
+    /// Puts it in front of the other topmost windows, as it is.
+    pub fn raise(&self) {
+        unsafe {
+            let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
     }
 
