@@ -56,9 +56,6 @@ pub enum Control {
     /// Words typed into a box (this fork): a text, or a list written with
     /// commas between (`list`). Saved on Enter, or when the box is left.
     Text { table: &'static str, key: &'static str, hint: &'static str, list: bool, get: fn(&Config) -> String },
-    /// The version and the project's pages (this fork): `Updates` without
-    /// the look for a newer one, which a fork has no use for.
-    About,
 }
 
 pub struct Row {
@@ -91,7 +88,6 @@ impl Control {
                 | Control::Skipped
                 | Control::DataFolder
                 | Control::Updates
-                | Control::About
                 | Control::Calendars
                 | Control::Language
                 | Control::AiAssistants
@@ -202,15 +198,16 @@ const TABS_NOT_OFFERED: [&str; 5] = ["music", "search", "calendar", "shelf", "no
 
 /// This fork's pages: the dock's settings by what they are about, and the
 /// tabs of its popup. What only the notch used is left out: its shape and
-/// where it shows, what dropped down from it, the Notifications page, the
-/// look for updates. The notch's code stays, and so do its keys in
-/// config.toml.
+/// where it shows, what dropped down from it, the Notifications page. The
+/// notch's code stays, and so do its keys in config.toml. Updates come from
+/// this fork's own releases.
 fn dock_pages() -> Vec<Page> {
     let mut o = Pool(all_pages());
     let page = |title, glyph, subtitle, colour, rows: Vec<Option<Row>>| Page { title, glyph, subtitle, colour, rows: rows.into_iter().flatten().collect() };
     let general = vec![
         o.key("taskbar", "enabled"),
         o.key("general", "start_with_windows"),
+        o.key("general", "updates"),
         said(o.key("general", "show_tray_icon"), k!("Without it, right-click the dock for Settings and Quit")),
         said(o.take(|c| matches!(c, Control::Language)), k!("Of the words on the dock, in its popups and in Settings")),
     ];
@@ -324,7 +321,7 @@ fn dock_pages() -> Vec<Page> {
         o.key("taskmgr", "sort"),
     ]);
     let (clipboard, ai) = (o.page("Clipboard"), o.page("AI"));
-    let about = vec![o.take(|c| matches!(c, Control::DataFolder)), Some(row(k!("About"), "", Control::About))];
+    let about = vec![o.take(|c| matches!(c, Control::DataFolder)), o.take(|c| matches!(c, Control::Updates))];
     vec![
         page(k!("General"), '\u{E713}', k!("The dock itself, startup and language"), Rgba(0x8A, 0x8F, 0x98, 0xFF), general),
         page(k!("Appearance"), '\u{E790}', k!("Theme, glass and motion"), Rgba(0xC9, 0x4F, 0xE0, 0xFF), appearance),
@@ -950,13 +947,16 @@ mod tests {
         // No row sets what only the notch has; what the dock uses stays.
         let keys: Vec<(&str, &str)> = shown.iter().flat_map(|p| p.rows.iter().filter_map(|r| key_of(&r.control))).collect();
         assert!(shown.iter().flat_map(|p| &p.rows).all(|r| !notch_only(&r.control)), "{keys:?}");
-        // Nor what this fork has no use for: updates, the Search tab's key,
-        // lyrics, the button the status group made needless, the old list
-        // of the popup's tabs, the Notifications page.
-        for gone in [("general", "updates"), ("search", "key"), ("music", "lyrics"), ("music", "icons_only"), ("taskbar", "quick"), ("taskbar", "tabs"), ("notifications", "enabled")] {
+        // Nor what this fork has no use for: the Search tab's key, lyrics,
+        // the button the status group made needless, the old list of the
+        // popup's tabs, the Notifications page.
+        for gone in [("search", "key"), ("music", "lyrics"), ("music", "icons_only"), ("taskbar", "quick"), ("taskbar", "tabs"), ("notifications", "enabled")] {
             assert!(!keys.contains(&gone), "{gone:?}");
         }
-        assert!(shown.iter().flat_map(|p| &p.rows).all(|r| !matches!(r.control, Control::Updates | Control::Muted)));
+        assert!(shown.iter().flat_map(|p| &p.rows).all(|r| !matches!(r.control, Control::Muted)));
+        // Updates come from this fork's releases: the switch, and the look.
+        assert!(keys.contains(&("general", "updates")));
+        assert_eq!(shown.iter().flat_map(|p| &p.rows).filter(|r| matches!(r.control, Control::Updates)).count(), 1);
         // Every key is set in one place only.
         let mut once = keys.clone();
         once.sort();
@@ -966,7 +966,7 @@ mod tests {
 
     #[test]
     fn each_page_has_the_rows_it_was_planned_with() {
-        assert_eq!(keys_of("General"), [("taskbar", "enabled"), ("general", "start_with_windows"), ("general", "show_tray_icon")]);
+        assert_eq!(keys_of("General"), [("taskbar", "enabled"), ("general", "start_with_windows"), ("general", "updates"), ("general", "show_tray_icon")]);
         assert_eq!(
             keys_of("Appearance"),
             [("general", "windows_accent"), ("island", "opacity"), ("taskbar", "rim"), ("taskbar", "sheen"), ("taskbar", "shadow"), ("taskbar", "start_logo"), ("taskbar", "zoom"), ("taskbar", "speed")]
@@ -990,7 +990,7 @@ mod tests {
         assert!(has("General", |c| matches!(c, Control::Language)) && has("Appearance", |c| matches!(c, Control::Themes)));
         assert!(has("Music", |c| matches!(c, Control::Player)) && has("Calendar", |c| matches!(c, Control::Calendars)));
         assert!(has("Clipboard", |c| matches!(c, Control::Skipped)) && has("AI", |c| matches!(c, Control::AiAssistants)) && has("AI", |c| matches!(c, Control::AiAdd)));
-        assert!(has("Data & about", |c| matches!(c, Control::DataFolder)) && has("Data & about", |c| matches!(c, Control::About)));
+        assert!(has("Data & about", |c| matches!(c, Control::DataFolder)) && has("Data & about", |c| matches!(c, Control::Updates)));
     }
 
     #[test]

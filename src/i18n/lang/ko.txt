@@ -764,7 +764,6 @@ Battery {}%	배터리 {}%
 Battery {}%, charging	배터리 {}%, 충전 중
 Hours	시간
 Days	일
-About	정보
 Colours of the dock and its popups	독과 팝업의 색상
 Hang from the screen's edge, or float above it	화면 가장자리에 붙이거나 그 위에 띄우기
 Hiding, the wheel, and what a click opens	숨기기, 휠, 클릭하면 열리는 것

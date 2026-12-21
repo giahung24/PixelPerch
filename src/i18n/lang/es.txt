@@ -764,7 +764,6 @@ Battery {}%	Batería {}%
 Battery {}%, charging	Batería {}%, cargando
 Hours	Horas
 Days	Días
-About	Acerca de
 Colours of the dock and its popups	Colores del dock y de sus ventanas
 Hang from the screen's edge, or float above it	Colgado del borde de la pantalla o flotando sobre él
 Hiding, the wheel, and what a click opens	Ocultarse, la rueda y lo que abre un clic

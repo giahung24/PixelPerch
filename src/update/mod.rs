@@ -20,16 +20,19 @@ use crate::store::STORE;
 use crate::window::tray::TrayCommand;
 use offer::{Found, Offer};
 
-pub const PAGE: &str = "https://github.com/Rover1218/PixelPerch";
+/// This fork's page; its updates come from its own releases.
+pub const PAGE: &str = "https://github.com/giahung24/PixelPerch";
 /// Where people can support the project with a coffee or a monthly amount.
 pub const SPONSOR: &str = "https://github.com/sponsors/Rover1218";
 /// Where the newest release keeps its files. Set while building to try
 /// updates without GitHub.
 const FEED: &str = match option_env!("PIXELPERCH_FEED") {
     Some(f) => f,
-    None => "https://github.com/Rover1218/PixelPerch/releases/latest/download/",
+    None => "https://github.com/giahung24/PixelPerch/releases/latest/download/",
 };
-const SETUP: &str = "PixelPerch-Setup.exe";
+/// The name `.github/workflows/release.yml` gives it, PixelPier's from the
+/// first release on, so renaming the app later can't break the updates.
+const SETUP: &str = "PixelPier-Setup.exe";
 const EVERY: Duration = Duration::from_secs(10 * 60);
 /// After signing in, the network takes a moment.
 const FIRST: Duration = Duration::from_secs(20);
@@ -222,7 +225,7 @@ mod tests {
 
     fn offer() -> Offer {
         let json = serde_json::from_str(offer::SIGNED).unwrap();
-        let Found::Newer(o) = offer::read(json, [0, 0, 0]) else { panic!() };
+        let Found::Newer(o) = offer::read_by(json, [0, 0, 0], offer::TEST_KEY) else { panic!() };
         o
     }
 

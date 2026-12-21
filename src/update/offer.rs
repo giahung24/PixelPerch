@@ -73,10 +73,10 @@ fn signed_by(key: &str, text: &[u8], signature: &str) -> bool {
     }
 }
 
-/// The offer in `json`, if it is the project's own.
-fn believed(json: serde_json::Value) -> Option<Raw> {
+/// The offer in `json`, if `key` signed it.
+fn believed(json: serde_json::Value, key: &str) -> Option<Raw> {
     let r: Raw = serde_json::from_value(json).ok()?;
-    (r.size <= MAX_SIZE && signed_by(KEY, signed_text(&r).as_bytes(), &r.signature)).then_some(r)
+    (r.size <= MAX_SIZE && signed_by(key, signed_text(&r).as_bytes(), &r.signature)).then_some(r)
 }
 
 /// What became of a look at the newest release.
@@ -89,7 +89,13 @@ pub enum Found {
 }
 
 pub fn read(json: serde_json::Value, now: Version) -> Found {
-    match believed(json) {
+    read_by(json, now, KEY)
+}
+
+/// `read`, with the offer signed by `key` (the tests have a key of their own:
+/// the project's secret half never leaves GitHub).
+pub fn read_by(json: serde_json::Value, now: Version, key: &str) -> Found {
+    match believed(json, key) {
         None => Found::Refused,
         Some(r) => match version_of(&r.version) {
             Some(v) if v > now => Found::Newer(Offer { version: r.version, size: r.size, sha256: r.sha256 }),
@@ -106,16 +112,27 @@ impl Offer {
     }
 }
 
-/// Made by sign-update.ps1 for a file with the words "not a program".
+/// The public half of a key made for these tests only, and thrown away.
 #[cfg(test)]
-pub const SIGNED: &str = r#"{"version":"0.0.1","size":13,"sha256":"677c93aa613cf4ca6ad3b1083a7bbec27e691668a5eecb02e08a93ff55049589","signature":"442aa2c1b7df6d5315118b4d0398e1f618d26c39e3568541255d2645a19b5d632083260768b504a0c567cb53195d81cf2172eba748dd7de9ba6294ee71c54385"}"#;
+pub const TEST_KEY: &str = "86bd2d876a43bc9ee05f1a336d159501882448cfffeb9efa32cb309de2127628416c2c558022421f5fba1caaeb7ed697c77167e1dd6571c2cd1af4b64cf1e809";
+/// Signed with that key, as sign-update.ps1 signs, for a file with the words
+/// "not a program".
+#[cfg(test)]
+pub const SIGNED: &str = r#"{"version":"0.0.1","size":13,"sha256":"677c93aa613cf4ca6ad3b1083a7bbec27e691668a5eecb02e08a93ff55049589","signature":"ffdf5361f69d720ddc40eb4703560bdf2d64668a8e0f33f852f085b5cb807f3b5d6b5c90a23257cfe382535891bb1a123db2c98c55349bd9cc2cfe83a198817f"}"#;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn look(text: &str, now: Version) -> Found {
-        read(serde_json::from_str(text).unwrap(), now)
+        read_by(serde_json::from_str(text).unwrap(), now, TEST_KEY)
+    }
+
+    #[test]
+    fn an_offer_signed_with_another_key_is_refused() {
+        // The project's own key did not sign the tests' offer.
+        assert_eq!(read(serde_json::from_str(SIGNED).unwrap(), [0, 0, 0]), Found::Refused);
+        assert_eq!(KEY.trim().len(), 128);
     }
 
     #[test]

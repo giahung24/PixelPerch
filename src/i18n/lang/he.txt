@@ -765,7 +765,6 @@ Battery {}%	סוללה {}%
 Battery {}%, charging	סוללה {}%, בטעינה
 Hours	שעות
 Days	ימים
-About	אודות
 Colours of the dock and its popups	צבעי תחנת העגינה והחלונות הקופצים שלה
 Hang from the screen's edge, or float above it	תלוי מקצה המסך, או צף מעליו
 Hiding, the wheel, and what a click opens	הסתרה, הגלגלת, ומה שלחיצה פותחת

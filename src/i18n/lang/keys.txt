@@ -7,7 +7,6 @@ A note before events
 A thin strip at the end of the dock
 AI
 AI apps on this PC, a website, or any program
-About
 About this PC
 Accent colour
 Accessibility

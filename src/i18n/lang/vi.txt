@@ -764,7 +764,6 @@ Battery {}%	Pin {}%
 Battery {}%, charging	Pin {}%, đang sạc
 Hours	Giờ
 Days	Ngày
-About	Giới thiệu
 Colours of the dock and its popups	Màu sắc của dock và các popup của nó
 Hang from the screen's edge, or float above it	Bám vào cạnh màn hình, hoặc nổi phía trên
 Hiding, the wheel, and what a click opens	Tự ẩn, con lăn chuột, và thứ mở ra khi nhấp

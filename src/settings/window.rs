@@ -969,7 +969,6 @@ impl View {
             }
             Control::DataFolder => draw_data(p, &self.ptr, r, hits),
             Control::Updates => draw_updates(p, &self.ptr, r, &crate::update::status(), hits),
-            Control::About => draw_about(p, &self.ptr, r, hits),
             Control::Language => self.draw_languages(p, r, hits),
             Control::Calendars => {
                 let mut cal = Vec::new();
@@ -1195,7 +1194,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
-        Control::Updates | Control::About => 112.0,
+        Control::Updates => 112.0,
         Control::Calendars => calendars::height(feeds::feeds().len()),
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
@@ -1258,14 +1257,6 @@ fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
         Status::Trouble => check(tr("GitHub couldn't be asked")),
         Status::Ready(o) => (Some(trf("{} is ready", &[&o.version])), tr("Install and restart"), Hit::InstallUpdate),
     }
-}
-
-/// The version and the project's pages, without the look for a newer
-/// version (this fork).
-fn draw_about(p: &mut Painter, ptr: &Pointer, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
-    let st = TextStyle { size: 12.0, color: faint(0xD8), ..TextStyle::default() };
-    p.text(&trf("Version {}", &[&env!("CARGO_PKG_VERSION")]), RectF { x: r.x + INSET, y: r.y + 40.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
-    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(tr("Project page"), Hit::Project), (tr("Support PixelPerch"), Hit::Support)], hits);
 }
 
 fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits: &mut Vec<(RectF, Hit)>) {

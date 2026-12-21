@@ -1,0 +1,85 @@
+# Makes a release of this fork when a tag such as v1.4.0 is pushed: builds the
+# exe with that version, signs a description of it with the update key, and
+# puts both on a GitHub release. Installed copies look there every ten
+# minutes and offer the new version; it is installed only on a click.
+#
+# The key's secret half is the repository secret UPDATE_KEY (base64, as
+# scripts/make-keys.ps1 writes it). It is never in the repository, and its
+# public half is res/update-key.txt: sign-update.ps1 refuses another key.
+# Only this workflow may write to the repository, and only releases.
+name: release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: The version from the tag
+        id: version
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "A release tag is vX.Y.Z, not ${{ github.ref_name }}" }
+          # The app compares this with what a release offers.
+          $toml = Get-Content Cargo.toml -Raw
+          $toml = [regex]::Replace($toml, '(?m)^version = "[^"]+"', "version = `"$v`"", 1)
+          [IO.File]::WriteAllText("$PWD\Cargo.toml", $toml)
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: The newest stable Rust
+        run: rustup update stable --no-self-update
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Sign
+        shell: pwsh
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: |
+          if (-not $env:UPDATE_KEY) { throw 'The repository secret UPDATE_KEY is missing' }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          # The setup is the app itself, under a name with "setup" in it.
+          Copy-Item target\release\pixelperch.exe dist\PixelPier-Setup.exe
+          $keys = Join-Path $env:RUNNER_TEMP 'keys'
+          New-Item -ItemType Directory -Force $keys | Out-Null
+          [IO.File]::WriteAllText((Join-Path $keys 'update-key.txt'), $env:UPDATE_KEY.Trim())
+          try {
+            powershell -ExecutionPolicy Bypass -File scripts\sign-update.ps1 -File dist\PixelPier-Setup.exe -Version ${{ steps.version.outputs.version }} -Out dist\update.json -Keys $keys
+            if ($LASTEXITCODE) { throw 'Signing failed' }
+          } finally {
+            Remove-Item -Recurse -Force $keys
+          }
+          Get-Content dist\update.json
+
+      - name: Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          # The tag's own message, when it has one, says what is new.
+          $notes = git tag -l --format='%(contents)' $tag
+          if (-not "$notes".Trim()) { $notes = "PixelPier $tag" }
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP\notes.md", "$notes")
+          gh release create $tag dist\PixelPier-Setup.exe dist\update.json --title "PixelPier $tag" --notes-file "$env:RUNNER_TEMP\notes.md" --latest

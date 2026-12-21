@@ -764,7 +764,6 @@ Battery {}%	Батарея {}%
 Battery {}%, charging	Батарея {}%, заряжается
 Hours	Часы
 Days	Дни
-About	О программе
 Colours of the dock and its popups	Цвета дока и его окон
 Hang from the screen's edge, or float above it	Прижат к краю экрана или парит над ним
 Hiding, the wheel, and what a click opens	Скрытие, колесо мыши и что открывает щелчок

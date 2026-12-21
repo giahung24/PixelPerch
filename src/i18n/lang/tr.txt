@@ -764,7 +764,6 @@ Battery {}%	Pil %{}
 Battery {}%, charging	Pil %{}, şarj oluyor
 Hours	Saat
 Days	Gün
-About	Hakkında
 Colours of the dock and its popups	Dock'un ve açılır pencerelerinin renkleri
 Hang from the screen's edge, or float above it	Ekranın kenarına bitişik veya üzerinde yüzer
 Hiding, the wheel, and what a click opens	Gizleme, tekerlek ve bir tıklamanın açtığı şey

@@ -118,8 +118,8 @@ pub enum SortBy {
 #[serde(default, deny_unknown_fields)]
 pub struct General {
     pub start_with_windows: bool,
-    /// Look for new versions on GitHub. Off in this fork: the releases there
-    /// are the original's, and one of them would take this build's place.
+    /// Look for new versions in this fork's releases on GitHub, every ten
+    /// minutes; one is put in place only on a click.
     pub updates: bool,
     /// The tray (notification area) icon. Off: the commands it offers stay on
     /// the dock's right-click menu.
@@ -137,7 +137,7 @@ pub struct General {
 
 impl Default for General {
     fn default() -> Self {
-        Self { start_with_windows: true, updates: false, show_tray_icon: true, follow: FollowMode::Follow, fixed_monitor: None, language: crate::i18n::SYSTEM.to_string(), windows_accent: false }
+        Self { start_with_windows: true, updates: true, show_tray_icon: true, follow: FollowMode::Follow, fixed_monitor: None, language: crate::i18n::SYSTEM.to_string(), windows_accent: false }
     }
 }
 
@@ -1469,12 +1469,12 @@ speed = \"quick\"
     }
 
     #[test]
-    fn this_fork_starts_without_the_notch_and_does_not_look_for_updates() {
+    fn this_fork_starts_without_the_notch_and_looks_for_its_own_updates() {
         let cfg = parse("").unwrap();
         assert!(!cfg.island.enabled);
-        assert!(!cfg.general.updates);
+        assert!(cfg.general.updates);
         assert!(parse("[island]\nenabled = true").unwrap().island.enabled);
-        assert!(parse("[general]\nupdates = true").unwrap().general.updates);
+        assert!(!parse("[general]\nupdates = false").unwrap().general.updates);
     }
 
     #[test]

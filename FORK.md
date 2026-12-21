@@ -24,12 +24,36 @@ this file says what the fork changes and what is decided. Keep it true.
 - While trying a build, `[taskbar] preview = true` draws the dock over
   Windows' taskbar without hiding it.
 
+## Releases
+
+Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, the only
+workflow that may write to the repository, and only releases: it builds the
+exe with that version (put into `Cargo.toml` for the build, not committed),
+signs `update.json` with `scripts/sign-update.ps1`, and makes a release with
+`PixelPier-Setup.exe` and `update.json`. Installed copies look at
+`releases/latest` every ten minutes and offer a newer version; it is put in
+place on a click, never silently.
+
+- **Only when the owner asks for a release**, as with builds. The tag's
+  message is the release's notes.
+- The update key's secret half is the repository secret `UPDATE_KEY` (base64
+  of the private blob, as `make-keys.ps1` writes it). It never enters the
+  repository or this workspace. Its public half is `res/update-key.txt`; the
+  signing refuses any other key. Lost, installed copies can't be updated any
+  more and need the new setup by hand.
+- The setup's name is PixelPier's from the first release on (`SETUP` in
+  `update/mod.rs`): copies look for that name, so it must never change.
+- Versions go up from the original's (1.3.0) and are this fork's own; a merge
+  from the original never needs to change them.
+- The updater's tests sign with a throwaway key of their own
+  (`offer::TEST_KEY`), so they don't depend on the project's.
+
 ## What is different from the original
 
 | What | Here | Where |
 |---|---|---|
 | The notch | off unless `[island] enabled = true` | `config/mod.rs`, `App::new`, `reload_config` |
-| Looking for updates | off unless `[general] updates = true`: the releases it finds are the original's | `config/mod.rs` |
+| Updates | from this fork's own releases (`giahung24/PixelPerch`), signed with its own key; on unless `[general] updates = false`, and put in place only on a click, as in the original. See "Releases" below | `update/mod.rs` (`FEED`, `SETUP`), `res/update-key.txt`, `.github/workflows/release.yml` |
 | The dock | in pieces unless `[taskbar] pieces = false` | `taskbar/pieces.rs`, and where `Piece` is asked for in `bar.rs`, `mod.rs`, `tuck.rs`, `traybar.rs` |
 | The glass | a line round each piece and popup, a light across it, popups a shade lighter: `[taskbar] rim` and `sheen` | `taskbar/glass.rs`, `paint` in `bar.rs`, `Flyout::draw` |
 | Corners | by the concentric rule, see below | `glass::around`, `dock_radius` in `bar.rs`, the constants in `flyout.rs` and `peek.rs` |
@@ -50,7 +74,7 @@ this file says what the fork changes and what is decided. Keep it true.
 | Notes on the dock | what the island's popups said: a reminder that is due and the note before an event stay on a glass card over the status piece until their cross is pressed; a timer that ran out, what the Tools tab has done and errors go after a few seconds. The card never takes the focus, and is away while a fullscreen app has the main screen | `taskbar/notepop.rs`, `taskbar/notebar.rs`, `FlyoutKind::Notes`, `PopupKind::on_dock`, `taskbar::note` |
 | Start and Search on the main screen's dock only | Windows opens Start and Search on the main screen whichever screen asks (its key, its taskbar's command; pressing the hidden taskbar's own Start button on another screen through UI Automation was tried and did nothing), so a dock on another screen has neither button unless told: `[taskbar] start_screens` and `search_screens`, `"primary"` or `"all"` ("Start button on", "Search button on" on Settings' Items page) | `taskbar/mod.rs` (`button_here`), `config/mod.rs`, `settings/model.rs` |
 | The popup's day card | laid out as the Calendar tab's: the number large, beside it the weekday, how far it is with its week, and the time (today) or the month; one lunar line under it: a moon, the lunar date, and the year's Vietnamese name with its animal in the user's language ("13/11 · Bính Ngọ (Cheval)"; no animal in Vietnamese, or when the line is too long). A reminder is one line with a tick once due, a bell before, and a cross that takes it away; an event of a linked calendar has none | `calpop.rs` (`paint_card`, `Mark`, `rows`, `hit_in`, `remove_line`), `calbar.rs` (`TIMER_CLOCK`), `AppEvent::RemoveReminder` |
-| Settings | pages by what a setting is about (General, Appearance, Size & position, Items, Behaviour, Weather, Music, Calendar, Tabs, Clipboard, AI, Data & about); the notch's rows, the Notifications page and the look for updates left out; new rows: three pieces, the weather's place, unit and first view, the media to pass over; boxes that words are typed into | `settings/model.rs` (`pages` = `dock_pages()`, rows taken from `all_pages()` by `Pool`; `Control::Text`, `Control::About`, `typed_value`), `settings/window.rs` (`typing`, `WM_CHAR`, `draw_about`) |
+| Settings | pages by what a setting is about (General, Appearance, Size & position, Items, Behaviour, Weather, Music, Calendar, Tabs, Clipboard, AI, Data & about); the notch's rows and the Notifications page left out; new rows: three pieces, the weather's place, unit and first view, the media to pass over; boxes that words are typed into | `settings/model.rs` (`pages` = `dock_pages()`, rows taken from `all_pages()` by `Pool`; `Control::Text`, `typed_value`), `settings/window.rs` (`typing`, `WM_CHAR`) |
 | Lunar dates | the Vietnamese lunar calendar, worked out in the program; `[calendar] lunar` (on), "Lunar dates" on Settings' Calendar page | `calendar/lunar.rs` |
 | An event's time | with the time it ends ("09:30 – 10:00"), in the popup and in the Calendar tab | `calendar/when.rs` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
@@ -516,8 +540,8 @@ is done.
     Data & about.
   - **Left out**: every row and page of the notch alone (`notch_only`,
     Behaviour and Popups of the original); the Notifications page; the look
-    for updates and its button (`Control::About` shows the version and the
-    project's pages); the Search key, synced lyrics, "Only icons on the
+    for updates and its button, at first (`Control::About` showed the version and the
+    project's pages; the look and the switch are back with the fork's own releases); the Search key, synced lyrics, "Only icons on the
     buttons", the quick settings button, and "Island" among what the
     status group opens (a config.toml that still says it gets the dock's
     own popup, `BatteryOpens::without_notch`). Appearance has no island

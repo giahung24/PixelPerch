@@ -764,7 +764,6 @@ Battery {}%	电池 {}%
 Battery {}%, charging	电池 {}%，正在充电
 Hours	小时
 Days	天
-About	关于
 Colours of the dock and its popups	程序坞及其弹出面板的颜色
 Hang from the screen's edge, or float above it	贴在屏幕边缘，或悬浮在其上方
 Hiding, the wheel, and what a click opens	自动隐藏、滚轮，以及单击打开什么

@@ -764,7 +764,6 @@ Battery {}%	बैटरी {}%
 Battery {}%, charging	बैटरी {}%, चार्ज हो रही है
 Hours	घंटे
 Days	दिन
-About	परिचय
 Colours of the dock and its popups	डॉक और उसके पॉपअप के रंग
 Hang from the screen's edge, or float above it	स्क्रीन के किनारे से जुड़ा, या उसके ऊपर तैरता हुआ
 Hiding, the wheel, and what a click opens	छिपना, व्हील, और क्लिक से क्या खुलता है

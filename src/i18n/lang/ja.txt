@@ -764,7 +764,6 @@ Battery {}%	バッテリー {}%
 Battery {}%, charging	バッテリー {}%、充電中
 Hours	時間
 Days	日
-About	バージョン情報
 Colours of the dock and its popups	ドックとそのポップアップの色
 Hang from the screen's edge, or float above it	画面の端に付ける、または端から浮かせる
 Hiding, the wheel, and what a click opens	自動的に隠す、ホイール、クリックで開くもの

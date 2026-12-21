@@ -764,7 +764,6 @@ Battery {}%	Akku {}%
 Battery {}%, charging	Akku {}%, wird geladen
 Hours	Stunden
 Days	Tage
-About	Über
 Colours of the dock and its popups	Farben des Docks und seiner Popups
 Hang from the screen's edge, or float above it	Am Bildschirmrand hängend oder darüber schwebend
 Hiding, the wheel, and what a click opens	Ausblenden, das Mausrad und was ein Klick öffnet

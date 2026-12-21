@@ -764,7 +764,6 @@ Battery {}%	Bateria {}%
 Battery {}%, charging	Bateria {}%, carregando
 Hours	Horas
 Days	Dias
-About	Sobre
 Colours of the dock and its popups	Cores do dock e dos seus pop-ups
 Hang from the screen's edge, or float above it	Preso à borda da tela ou flutuando acima dela
 Hiding, the wheel, and what a click opens	Ocultar, a roda e o que um clique abre
