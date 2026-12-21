@@ -273,6 +273,12 @@ impl Grid {
 }
 
 /// Whether a scene has anything for the status piece.
+/// Nothing at all on the scene: no button, no app, nothing on its sides. The
+/// apps' piece of a second screen with no app open on it (this fork).
+pub fn is_bare(s: &BarScene) -> bool {
+    !s.start && !s.search && !s.tabs && s.tasks.is_empty() && s.lead.is_none() && !has_status(s)
+}
+
 pub fn has_status(s: &BarScene) -> bool {
     s.clock.is_some()
         || !s.tray.is_empty()
@@ -410,6 +416,19 @@ mod tests {
     fn along_the_whole_edge_the_apps_piece_takes_the_status_items_back() {
         let s = piece_scene(scene(), Piece::Apps, true);
         assert!(s.tasks.len() == 1 && s.clock.is_some() && s.tray.len() == 2 && has_status(&s));
+    }
+
+    #[test]
+    fn the_apps_piece_of_a_screen_without_apps_is_bare() {
+        // A second screen: no Start, Search or toolbox there, and no app open.
+        let second = || BarScene { start: false, search: false, tabs: false, tasks: Vec::new(), ..scene() };
+        assert!(is_bare(&piece_scene(second(), Piece::Apps, false)));
+        // An app opens there: it is back.
+        assert!(!is_bare(&piece_scene(scene(), Piece::Apps, false)));
+        // Along the whole edge it holds the status items, so it stays.
+        assert!(!is_bare(&piece_scene(second(), Piece::Apps, true)));
+        // In one piece, the clock and the rest keep it there too.
+        assert!(!is_bare(&piece_scene(second(), Piece::Whole, false)));
     }
 
     #[test]

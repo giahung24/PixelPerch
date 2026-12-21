@@ -759,7 +759,16 @@ impl Bar {
             return Ok(());
         }
         self.empty = empty;
-        self.show_or_hide()
+        self.show_or_hide()?;
+        // The apps' piece coming back grows from its middle, as a popup does.
+        if !self.hidden()
+            && !self.piece.is_side()
+            && let Some(d) = self.dock
+        {
+            let at = offset_in(d, self.rect);
+            self.visual.pop(Vector2 { x: at.x + d.width() as f32 / 2.0, y: at.y + d.height() as f32 / 2.0 }, true)?;
+        }
+        Ok(())
     }
 
     /// Its place stays; `set_window` shows it there or hides it.

@@ -87,7 +87,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use windows::core::w;
 
-use crate::config::{BatteryOpens, Config, TaskbarCfg, Theme};
+use crate::config::{BarHide, BatteryOpens, Config, TaskbarCfg, Theme};
 use crate::controls::system::send_keys;
 use crate::events::{AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_APPBAR, WM_APP_NET, WM_APP_NUMBER, WM_APP_PINS, WM_APP_TASKS};
 use windows::Win32::UI::Shell::ABN_POSCHANGED;
@@ -969,7 +969,10 @@ impl Host {
         let empty = match self.bars[i].piece {
             Piece::Status => Some(!pieces::has_status(&scene)),
             Piece::Left => Some(scene.lead.is_none()),
-            Piece::Whole | Piece::Apps => None,
+            // With nothing on it (a second screen with no app open), it
+            // goes until an app opens there. Not while the dock hides by
+            // itself: its strip along the edge calls the screen's pieces.
+            Piece::Whole | Piece::Apps => Some(pieces::is_bare(&scene) && self.cfg.hiding() != BarHide::Always),
         };
         if let Some(empty) = empty {
             // With nothing on it, or gone into its dock, it isn't drawn.
