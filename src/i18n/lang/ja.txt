@@ -779,3 +779,5 @@ Media to pass over	無視するメディア
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	タイトル、アーティスト、プレーヤーに含まれる語をカンマ区切りで。Facebook の動画には Facebook と入っています
 Startup, updates and language	起動、更新、言語
 Theme, glass, and the size of the tabs popup	テーマ、ガラス、タブ ポップアップのサイズ
+Battery {}%	バッテリー {}%
+Battery {}%, charging	バッテリー {}%、充電中

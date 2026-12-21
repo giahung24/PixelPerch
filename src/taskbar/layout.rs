@@ -16,9 +16,6 @@ pub const BUTTON_W: f32 = 36.0;
 pub const DIVIDER: f32 = 13.0;
 pub const CHEVRON_W: f32 = 26.0;
 pub const TRAY_W: f32 = 30.0;
-/// Battery icon and percentage, side by side (stacked on a vertical dock).
-pub const BATTERY_LEN: f32 = 62.0;
-pub const BATTERY_LEN_V: f32 = 40.0;
 /// Time over date (the short two-line clock on a vertical dock).
 pub const CLOCK_LEN: f32 = 74.0;
 pub const CLOCK_LEN_V: f32 = 40.0;
@@ -157,8 +154,10 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
-    let (battery_len, clock_len) = if vertical { (BATTERY_LEN_V, CLOCK_LEN_V) } else { (BATTERY_LEN, clock_line.unwrap_or(CLOCK_LEN)) };
-    let battery_len = if battery { battery_len } else { 0.0 };
+    let clock_len = if vertical { CLOCK_LEN_V } else { clock_line.unwrap_or(CLOCK_LEN) };
+    // Its icon alone (this fork): the percentage is in its tip, and the
+    // network, the speaker and the battery stand as far from each other.
+    let battery_len = if battery { TRAY_W } else { 0.0 };
     let clock_len = if clock { clock_len } else { 0.0 };
     // With nothing after it, there is nothing to divide.
     let divider_len = if !no_divider && (tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop || tabs) { DIVIDER } else { 0.0 };
@@ -320,11 +319,12 @@ mod tests {
                 p.battery.unwrap(), p.clock.unwrap(), p.desktop.unwrap(),
             ];
             if vertical {
-                assert_eq!(cells.map(|r| r.y), [6.0, 42.0, 55.0, 81.0, 111.0, 141.0, 171.0, 207.0, 271.0, 301.0, 331.0, 371.0, 411.0]);
-                assert_eq!(p.len, 429.0);
+                // The battery is its icon, as long as the icons before it.
+                assert_eq!(cells.map(|r| r.y), [6.0, 42.0, 55.0, 81.0, 111.0, 141.0, 171.0, 207.0, 271.0, 301.0, 331.0, 361.0, 401.0]);
+                assert_eq!(p.len, 419.0);
             } else {
-                assert_eq!(cells.map(|r| r.x), [6.0, 42.0, 55.0, 81.0, 111.0, 141.0, 171.0, 219.0, 295.0, 325.0, 355.0, 417.0, 491.0]);
-                assert_eq!(p.len, 509.0);
+                assert_eq!(cells.map(|r| r.x), [6.0, 42.0, 55.0, 81.0, 111.0, 141.0, 171.0, 219.0, 295.0, 325.0, 355.0, 385.0, 459.0]);
+                assert_eq!(p.len, 477.0);
             }
         }
     }
@@ -356,9 +356,9 @@ mod tests {
         for vertical in [false, true] {
             let p = reordered_dock(vertical);
             let lengths = if vertical {
-                [40.0, 30.0, 40.0, 30.0, 26.0, 30.0, 30.0, 64.0, 36.0, 30.0, DESKTOP_W]
+                [40.0, 30.0, 30.0, 30.0, 26.0, 30.0, 30.0, 64.0, 36.0, 30.0, DESKTOP_W]
             } else {
-                [74.0, 30.0, 62.0, 30.0, 26.0, 30.0, 30.0, 76.0, 48.0, 30.0, DESKTOP_W]
+                [74.0, 30.0, 30.0, 30.0, 26.0, 30.0, 30.0, 76.0, 48.0, 30.0, DESKTOP_W]
             };
             let mut at = if vertical { p.divider.y + p.divider.h } else { p.divider.x + p.divider.w };
             for ((r, hit), len) in reordered_cells(&p).into_iter().zip(lengths) {
@@ -371,7 +371,7 @@ mod tests {
                 at += len;
             }
             assert_eq!(p.len, at + DOCK_PAD);
-            assert_eq!(p.len, if vertical { 429.0 } else { 509.0 });
+            assert_eq!(p.len, if vertical { 419.0 } else { 477.0 });
         }
     }
 
@@ -547,15 +547,15 @@ mod tests {
     fn dock_is_as_long_as_its_contents() {
         let all = Contents { tasks: 3, tray: 1, chevron: true, mic: true, ..ENDS };
         let p = layout_dock(48.0, 1536.0, false, all, BUTTON_W);
-        assert_eq!(p.len, 391.0);
-        assert_eq!((p.start.x, p.tasks[2].x, p.divider.x, p.clock.map(|c| c.x)), (6.0, 114.0, 150.0, Some(311.0)));
+        assert_eq!(p.len, 359.0);
+        assert_eq!((p.start.x, p.tasks[2].x, p.divider.x, p.clock.map(|c| c.x)), (6.0, 114.0, 150.0, Some(279.0)));
         // The microphone sits between the tray icons and the battery.
         assert_eq!(p.mic.map(|m| (m.x, m.w)), Some((219.0, TRAY_W)));
         // Without the clock it ends after the battery.
         let p = layout_dock(48.0, 1536.0, false, Contents { clock: false, ..all }, BUTTON_W);
-        assert_eq!((p.len, p.clock), (317.0, None));
+        assert_eq!((p.len, p.clock), (285.0, None));
         let p = layout_dock(48.0, 1536.0, false, Contents { mic: false, ..all }, BUTTON_W);
-        assert_eq!((p.len, p.mic), (361.0, None));
+        assert_eq!((p.len, p.mic), (329.0, None));
     }
 
     #[test]
@@ -594,7 +594,7 @@ mod tests {
     fn vertical_dock_runs_top_to_bottom() {
         let p = layout_dock(48.0, 864.0, true, Contents { search: false, tasks: 2, ..ENDS }, BUTTON_W);
         assert_eq!(p.start, RectF { x: 0.0, y: 6.0, w: 48.0, h: 36.0 });
-        assert_eq!((p.battery.map(|b| b.h), p.clock.map(|c| c.h), p.len), (Some(40.0), Some(40.0), 213.0));
+        assert_eq!((p.battery.map(|b| b.h), p.clock.map(|c| c.h), p.len), (Some(30.0), Some(40.0), 203.0));
     }
 
     #[test]
@@ -665,6 +665,6 @@ mod tests {
         assert_eq!((p.start.w, p.divider.w), (0.0, 0.0));
         assert_eq!(p.chevron.unwrap().x, DOCK_PAD);
         // "^", one icon, the battery and the clock, between two pads.
-        assert_eq!(p.len, DOCK_PAD + CHEVRON_W + TRAY_W + BATTERY_LEN + CLOCK_LEN + DOCK_PAD);
+        assert_eq!(p.len, DOCK_PAD + CHEVRON_W + TRAY_W + TRAY_W + CLOCK_LEN + DOCK_PAD);
     }
 }

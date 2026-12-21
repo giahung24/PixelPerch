@@ -779,3 +779,5 @@ Media to pass over	Zu überspringende Medien
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Wörter in Titel, Künstler oder Player, durch Kommas getrennt: ein Video auf Facebook enthält Facebook
 Startup, updates and language	Start, Updates und Sprache
 Theme, glass, and the size of the tabs popup	Design, Glas und Größe des Tab-Popups
+Battery {}%	Akku {}%
+Battery {}%, charging	Akku {}%, wird geladen

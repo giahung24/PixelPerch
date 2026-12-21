@@ -39,7 +39,8 @@ this file says what the fork changes and what is decided. Keep it true.
 | Media to pass over | `[music] skip`: words; a session with one in its title, artist or player's id is not shown (Facebook, Instagram and TikTok to begin with) | `timeline::passed_over`, the choice in `session::refresh`, `config::MUSIC_SKIP` |
 | Show desktop | a strip 12 long (the original: 22) with a slim capsule for its highlight | `DESKTOP_W`, `desktop_highlight` in `bar.rs` |
 | The "more" list | an app with a window has an "x" at its line's end, shown while the pointer is on the line; it closes the app's windows and the list stays up, without that app | `MenuItem::closing`, `flyout::menu_line_hit`, `Host::refresh_more` in `buttons.rs` |
-| The speaker | opens the dock's own sound popup, not Windows' panel: the level, the output devices, Windows' sound settings | `taskbar/soundpop.rs` (what is where, drawing), `taskbar/soundbar.rs` (the host's part), `FlyoutKind::Sound` |
+| The status group | the network, the speaker and the battery light up as one and open the quick settings; the battery is its icon alone, its percentage in its tip; the network's tip says its speed; no sound popup any more (see "The status group") | `bar::group_cell`, `in_group`, `quick_button` in `taskbar/mod.rs`, `net::start_speed` |
+| The output devices | listed in the quick-settings popup, under the volume | `taskbar/soundpop.rs` (what is where, drawing), `taskbar/soundbar.rs` (the host's part), `FlyoutKind::Sound` |
 | The clock | opens the dock's own calendar popup, not Windows' notifications (the popup's bell still does): the day, its lunar date and year, its events and reminders, the month with a lunar date under each day | `taskbar/calpop.rs`, `taskbar/calbar.rs`, `FlyoutKind::Calendar` |
 | The battery, the quick settings button | open the dock's own quick-settings popup: `[taskbar] battery = "dock"`, the fork's default beside `"island"` and `"windows"` | `taskbar/quickpop.rs`, `taskbar/quickbar.rs`, `FlyoutKind::Quick`, `BatteryOpens::Dock` |
 | The title on the left piece | opens the dock's own music popup: the picture, the player's name, a line to seek on, the buttons | `taskbar/musicpop.rs`, `taskbar/musicbar.rs`, `FlyoutKind::Music`, `LAST_MEDIA` in `taskbar/mod.rs` |
@@ -56,6 +57,17 @@ With the notch off, nothing brings it back but `[island] enabled = true`:
 the dock's and the tray icon's menus have no "Show notch" line then
 (`dock_lines`, `tray::menu_items`), and starting the app a second time only
 opens Settings (`App::set_paused`). Its tabs open in the dock's popup.
+
+**The status group** (row 10a). The network, the speaker and the battery
+are one group: under the pointer the cells of the three that touch light
+up as one (`bar::group_cell`; one that `status_order` moved away lights up
+alone), and a click on any opens what `[taskbar] battery` says, the dock's
+quick settings unless told. Each keeps its own tip: the network's says its
+speed each second while the pointer rests on it (a click showed that
+before), the speaker's its level, the battery's how full it is, as the
+dock shows its icon alone now. The wheel over the speaker still turns the
+volume. The quick settings button of a PC without a battery shows only when
+none of the three is on the dock (`quick_button`).
 
 **A second screen's dock has no pins waiting to be started** (`[taskbar]
 apps = "screen"`): it shows the apps with a window on that screen, and the
@@ -376,65 +388,16 @@ is done.
   from the clock, with the lunar date; quick settings; the player. The
   bell keeps opening Windows' notifications.
 
-  **The sound popup** (5a) is a `Flyout` of a kind of its own, with its
-  own messages (`Host::on_sound`): a press on the slider takes the mouse
-  (`SetCapture`) until it is let go, the wheel turns the level anywhere on
-  it, a press on the speaker mutes, one on a device makes it the one in
-  use, the last row opens Windows' sound settings. It stands over the end
-  of the piece with the status items (`pieces::over_end`), over the pill
-  and over the flat dock alike.
-  - It opens at the click, with the devices last listed, and has them
-    listed again in the background (`ask_outputs`, a thread;
-    `AppEvent::AudioOutputs`). It can't wait for the list: it must take
-    the focus while the click is the last thing that happened, or it
-    never learns that it is to close. The list is also read at the dock's
-    start and when the speaker becomes another one. Windows doesn't tell
-    when a device is only plugged in, hence the reading at each opening.
-  - When the list has another length, a new popup takes the open one's
-    place (a flyout can't change its size); not while the slider is held.
-  - The level is sent once for each step of a hundred. A held slider keeps
-    the level of the hand; what Windows reports meanwhile only says
-    whether it is muted (`follow_sound`).
-  - At most six devices, the one in use always among them
-    (`soundpop::shown`). The apps' own levels are not on it.
-  - Switching the device uses what the Quick Controls tab uses
-    (`controls::audio::set_default_output`), which Windows has no public
-    way for: on a build without it nothing happens, and the list says
-    again what plays in truth.
+  **The sound popup** (5a) is gone (row 10a): the speaker became part of
+  the status group, and its list of output devices moved into the
+  quick-settings popup. Left of it: the slider every popup draws
+  (`soundpop::paint_slider`, `level_at`), the list (`soundpop::list`) and
+  the devices kept between openings (`soundbar.rs`).
 
-  **The calendar popup** (5b: *written, not yet built*) is the same kind
-  of thing, opened by the clock (`Host::toggle_calendar`, `Host::on_cal`).
-  At the left the day that is picked: weekday, number, month, lunar date,
-  the lunar year's animal, then that day's events and reminders, or, with
-  none, how far the lunar new year is. At the right its month: arrows and
-  the wheel turn it, a press on a day picks it, one on the month's name
-  goes back to today.
-  - **The lunar dates** are Vietnam's, worked out in `calendar/lunar.rs`
-    from the new moons and the sun's place on Vietnam's clock. Windows has
-    the Chinese calendar only (its name for Vietnam's is "reserved for a
-    future update", not to be used, says Microsoft), and that one is a day
-    or a month off now and then: the new year of 1985, 2007 and 2030. A followed calendar could
-    not do it either: it brings events, not a date for every day. The
-    tests hold it against the new years that were kept, the leap months of
-    2023 and 2025, and thirty years day by day.
-  - **Events** are those of the calendars followed by their link, which
-    the Calendar tab's code fetches (`calendar::feeds`; the popup starts
-    that if the tab hasn't). A `webcal://` link, as iCloud gives for a
-    public calendar, was always taken as `https://`.
-  - **Reminders** are read from `data\reminders.json` when the popup
-    opens. A new one is typed into the box at the bottom of the card (6b),
-    in the Calendar tab's words ("Meeting 15:30", "tomorrow 6pm": the day
-    picked when none is named), with what is understood of it above the
-    box. Enter shows it at once and sends it to the Calendar tab
-    (`AppEvent::AddReminder`), which keeps them and says when one is due:
-    only it writes their file, so the two never write over each other.
-    With the Calendar tab switched off, it is lost (and logged).
-  - The bell in the popup's title row opens Windows' notifications
-    (Win+N), which a click on the clock did before; the dock has no bell
-    of its own yet.
-  **The quick-settings popup** (5c: *written, not yet built*) is opened
-  by the battery and by the quick settings button when `[taskbar] battery`
-  is `"dock"` (`Host::toggle_quick`, `Host::on_quick`). Six tiles, three to
+  **The quick-settings popup** (5c) is opened by the status group (the
+  network, the speaker, the battery: see "The status group" below) and by
+  the quick settings button when `[taskbar] battery` is `"dock"`
+  (`Host::toggle_quick`, `Host::on_quick`). Six tiles, three to
   a row: Wi-Fi, Bluetooth, airplane mode, energy saver, night light,
   project; under them the brightness and the volume.
   - The switches are the Quick Controls tab's own (`controls::service`).
@@ -452,8 +415,21 @@ is done.
   - Wi-Fi and Bluetooth have an arrow at their end: it opens Windows' own
     list (`ms-availablenetworks:`, `ms-settings:bluetooth`); the rest of
     the tile switches. Under a tile stand the network or the device it is
-    connected to. "Project" presses Win+P; the gear opens Windows'
-    Settings.
+    connected to. "Project" presses Win+P. There is no way to Windows'
+    Settings on it (a gear was, until row 10b).
+  - **The output devices** (10b): an arrow after the volume lists them
+    under it, with "More sound settings" as the last row, and shuts them
+    again. The popup is another height then, and a flyout can't change its
+    size, so a new one takes its place and is given the state, the running
+    service with it (`put_quick`). The list opens with the devices last
+    listed and has them listed again in the background (`ask_outputs`, a
+    thread; `AppEvent::AudioOutputs`); it is also read at the dock's start
+    and when the speaker becomes another one, as Windows doesn't tell when
+    a device is only plugged in. At most six, the one in use always among
+    them (`soundpop::shown`). Switching uses what the Quick Controls tab
+    uses (`controls::audio::set_default_output`), which Windows has no
+    public way for: on a build without it nothing happens, and the list
+    says what plays in truth.
   - The brightness is one screen's: a press on the sun goes on to the
     next (`ControlAction::SwitchScreen`), and which one it is stands after
     the slider when there are several. Over a slider's row the wheel moves

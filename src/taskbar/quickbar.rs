@@ -1,6 +1,9 @@
 //! The host's part of the quick-settings popup (`quickpop`): opening it
-//! from the battery or the quick settings button on the dock, keeping it
-//! in step with Windows, and what a press, a drag and the wheel do on it.
+//! from the status group (network, speaker, battery) or the quick settings
+//! button on the dock, keeping it in step with Windows, and what a press,
+//! a drag and the wheel do on it. The list of output devices opens under
+//! the volume; the popup is then another height, so a new one takes its
+//! place and keeps the state (`put_quick`).
 //!
 //! The switches are the Quick Controls tab's (`controls::service`): its
 //! thread runs while the popup is open and ends with it, so a closed popup
@@ -18,9 +21,11 @@ use windows::Win32::UI::WindowsAndMessaging::{WM_CAPTURECHANGED, WM_CLOSE, WM_LB
 use super::buttons::{OpenFlyout, now_ms};
 use super::flyout::{self, Flyout, FlyoutKind};
 use super::quickpop::{self, Hit, Slider, TILES, Tile};
-use super::soundpop::{level_at, percent};
+use super::soundpop::{self, ListHit, level_at, percent};
 use super::{Host, WM_MOUSELEAVE, point, volume_after_wheel};
+use crate::controls::audio::Output;
 use crate::controls::service::{ControlAction, ControlsState, Service};
+use crate::layout::RectI;
 use crate::controls::system::{KEYS_PROJECT, open, send_keys};
 use crate::log;
 
@@ -43,8 +48,17 @@ pub struct QuickPop {
     /// The slider's step last asked for: one call for each of a hundred.
     sent: Option<(Slider, u8)>,
     pub hover: Option<Hit>,
+    /// The output devices listed under the volume; none while shut.
+    outs: Option<Vec<Output>>,
     /// Its thread ends when this is dropped, with the popup.
     service: Service,
+}
+
+impl QuickPop {
+    /// Where everything is, with the devices listed or not.
+    fn parts(&self) -> quickpop::Parts {
+        quickpop::parts(self.outs.as_ref().map(Vec::len))
+    }
 }
 
 /// `now` as the popup may show it while slider `held` is in the hand: that
@@ -87,17 +101,75 @@ impl Host {
         }
         let holder = self.status_holder(i);
         let anchor = self.bars[holder].frame();
-        match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[holder].monitor, self.side, quickpop::parts().size) {
+        let last = LAST.with_borrow(Clone::clone);
+        let state = QuickPop { known: last.is_some(), state: last.unwrap_or_default(), held: None, sent: None, hover: None, outs: None, service: Service::start(self.tx.clone()) };
+        self.put_quick(holder, anchor, state);
+    }
+
+    /// Puts the popup up over `anchor`, the piece with the status items on
+    /// bar `holder`, showing `state`, in place of any flyout showing.
+    fn put_quick(&mut self, holder: usize, anchor: RectI, state: QuickPop) {
+        match Flyout::open(&self.dev, &self.theme, FlyoutKind::Quick, anchor, &self.bars[holder].monitor, self.side, state.parts().size) {
             Ok(f) => {
-                let last = LAST.with_borrow(Clone::clone);
-                let state = QuickPop { known: last.is_some(), state: last.unwrap_or_default(), held: None, sent: None, hover: None, service: Service::start(self.tx.clone()) };
                 let open = OpenFlyout::quick(f, holder, anchor, state);
                 self.draw_quick(&open);
                 open.flyout.show();
                 self.replace_flyout(open);
             }
-            Err(e) => log::debug(&format!("taskbar: the quick settings popup failed: {e}")),
+            Err(e) => {
+                log::debug(&format!("taskbar: the quick settings popup failed: {e}"));
+                // One whose state was taken out for this has nothing to show.
+                if self.flyout.as_ref().is_some_and(|f| f.flyout.kind == FlyoutKind::Quick && f.quick.is_none()) {
+                    self.close_flyout();
+                }
+            }
         }
+    }
+
+    /// The arrow after the volume: the output devices are listed under it,
+    /// or shut again. Another height: a new popup in its place.
+    fn toggle_outputs(&mut self) {
+        let Some(f) = self.flyout.as_mut() else { return };
+        let Some(mut s) = f.quick.take() else { return };
+        let (holder, anchor) = (f.bar, f.anchor);
+        let opens = s.outs.is_none();
+        s.outs = opens.then(|| soundpop::shown(super::soundbar::last_outputs()));
+        s.hover = None;
+        self.put_quick(holder, anchor, s);
+        if opens {
+            self.ask_sound_devices();
+        }
+    }
+
+    /// The output devices were listed again: the open list shows them.
+    pub(super) fn show_outputs(&mut self, listed: Vec<Output>) {
+        let Some(f) = self.flyout.as_mut() else { return };
+        let Some(s) = f.quick.as_mut() else { return };
+        let Some(now) = s.outs.as_ref() else { return };
+        // A slider that is held is not taken out of the hand for it.
+        if *now == listed || s.held.is_some() {
+            return;
+        }
+        if now.len() == listed.len() {
+            s.outs = Some(listed);
+            self.redraw_quick();
+        } else {
+            let (holder, anchor) = (f.bar, f.anchor);
+            let Some(mut s) = f.quick.take() else { return };
+            s.outs = Some(listed);
+            self.put_quick(holder, anchor, s);
+        }
+    }
+
+    /// A press on a device's row: it plays from now on, shown at once.
+    fn choose_output(&mut self, row: usize) {
+        let Some(outs) = self.quick_mut().and_then(|s| s.outs.as_mut()) else { return };
+        let Some(id) = outs.get(row).filter(|o| !o.default).map(|o| o.id.clone()) else { return };
+        for (n, o) in outs.iter_mut().enumerate() {
+            o.default = n == row;
+        }
+        self.redraw_quick();
+        self.use_output(id);
     }
 
     fn quick_mut(&mut self) -> Option<&mut QuickPop> {
@@ -106,8 +178,8 @@ impl Host {
 
     fn draw_quick(&self, f: &OpenFlyout) {
         let Some(s) = &f.quick else { return };
-        let (parts, theme) = (quickpop::parts(), &self.theme);
-        if let Err(e) = f.flyout.draw(&self.dev, &self.text, theme, |p| quickpop::paint(p, &parts, &s.state, s.known, theme)) {
+        let (parts, theme) = (s.parts(), &self.theme);
+        if let Err(e) = f.flyout.draw(&self.dev, &self.text, theme, |p| quickpop::paint(p, &parts, &s.state, s.known, s.outs.as_deref(), theme)) {
             log::debug(&format!("taskbar: drawing the quick settings popup failed: {e}"));
         }
     }
@@ -195,8 +267,7 @@ impl Host {
 
     /// The held slider follows the pointer at `x` (DIP).
     fn quick_slide_to(&mut self, x: f32) {
-        let Some(which) = self.quick_mut().and_then(|s| s.held) else { return };
-        let parts = quickpop::parts();
+        let Some((which, parts)) = self.quick_mut().and_then(|s| Some((s.held?, s.parts()))) else { return };
         let track = if which == Slider::Light { parts.light } else { parts.sound };
         self.quick_slide(which, level_at(track, x));
     }
@@ -215,10 +286,11 @@ impl Host {
     /// Messages for the quick settings popup's window.
     pub(super) fn on_quick(&mut self, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
         let (px, py) = point(lp);
+        let parts = self.flyout.as_ref()?.quick.as_ref()?.parts();
         match msg {
             WM_LBUTTONDOWN => {
                 let (x, y) = self.flyout.as_ref()?.flyout.to_dip(px, py);
-                if let Some(Hit::Slider(which)) = quickpop::hit(&quickpop::parts(), x, y)
+                if let Some(Hit::Slider(which)) = quickpop::hit(&parts, x, y)
                     && self.quick_has(which)
                 {
                     let f = self.flyout.as_mut()?;
@@ -248,7 +320,6 @@ impl Host {
                     }
                     f.tracking = true;
                 }
-                let parts = quickpop::parts();
                 let hit = quickpop::hit(&parts, x, y);
                 if hit != s.hover {
                     s.hover = hit;
@@ -274,7 +345,7 @@ impl Host {
                     }
                     return Some(LRESULT(0));
                 }
-                match quickpop::hit(&quickpop::parts(), x, y) {
+                match quickpop::hit(&parts, x, y) {
                     Some(Hit::Tile(i)) => self.press_tile(i),
                     Some(Hit::Arrow(i)) => {
                         // Windows' own list of networks or devices.
@@ -296,9 +367,11 @@ impl Host {
                             self.redraw_quick();
                         }
                     }
-                    Some(Hit::Gear) => {
+                    Some(Hit::More) => self.toggle_outputs(),
+                    Some(Hit::List(ListHit::Output(row))) => self.choose_output(row),
+                    Some(Hit::List(ListHit::More)) => {
                         self.close_flyout();
-                        open(quickpop::SETTINGS);
+                        open(soundpop::SETTINGS);
                     }
                     Some(Hit::Slider(_)) | None => {}
                 }
@@ -320,7 +393,7 @@ impl Host {
                             self.quick_slide(Slider::Light, light_after_wheel(level, delta));
                         }
                     }
-                    Some(Hit::Speaker | Hit::Slider(Slider::Sound)) => {
+                    Some(Hit::Speaker | Hit::Slider(Slider::Sound) | Hit::More) => {
                         if let Some((level, _)) = s.state.volume {
                             self.quick_slide(Slider::Sound, volume_after_wheel(level, delta));
                         }

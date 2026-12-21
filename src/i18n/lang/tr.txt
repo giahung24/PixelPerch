@@ -779,3 +779,5 @@ Media to pass over	Atlanacak medya
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Başlığında, sanatçısında veya oynatıcısında geçen sözcükler, aralarında virgülle: Facebook'taki bir video Facebook der
 Startup, updates and language	Başlangıç, güncellemeler ve dil
 Theme, glass, and the size of the tabs popup	Tema, cam ve sekme açılır penceresinin boyutu
+Battery {}%	Pil %{}
+Battery {}%, charging	Pil %{}, şarj oluyor

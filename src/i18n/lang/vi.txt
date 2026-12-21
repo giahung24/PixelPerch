@@ -779,3 +779,5 @@ Media to pass over	Media bỏ qua
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Các từ trong tên bài, nghệ sĩ hoặc trình phát, cách nhau bằng dấu phẩy: video trên Facebook có chữ Facebook
 Startup, updates and language	Khởi động, cập nhật và ngôn ngữ
 Theme, glass, and the size of the tabs popup	Giao diện, hiệu ứng kính và kích thước popup tab
+Battery {}%	Pin {}%
+Battery {}%, charging	Pin {}%, đang sạc

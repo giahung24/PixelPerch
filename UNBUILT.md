@@ -12,6 +12,7 @@ Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 | Commit | Row | What | Files | Watch for |
 |---|---|---|---|---|
 | `1344f58` | 13, 8 | no notch line in the dock's and the tray icon's menus, and nothing shows the notch again; a second screen's dock has no unopened pins | `taskbar/buttons.rs` (`dock_lines`, `bar_groups`), `taskbar/mod.rs` (`NOTCH`), `window/tray.rs`, `app.rs` (`set_paused`), `taskbar/tasks.rs` (`on_screen`) | starting the exe twice must only open Settings; dragging and Win+digit on the main dock unchanged |
+| (next) | 10a, 10b | the network, the speaker and the battery are one group that opens the quick settings; the battery is an icon; the sound popup is gone and its devices open under the volume | `taskbar/bar.rs` (`group_cell`, `battery`), `layout.rs` (battery cell = `TRAY_W`), `mod.rs` (clicks, `quick_button`), `net.rs` (`start_speed`), `traybar.rs` (tips), `soundpop.rs` and `soundbar.rs` (cut down), `quickpop.rs`, `quickbar.rs` (`put_quick`, `toggle_outputs`), `flyout.rs` (no `Sound` kind), `buttons.rs`, i18n | the popup re-pops when the list opens or shuts; the service must survive that; the hover highlight across three cells on a pill and on the flat dock |
 
 ## How these are checked
 

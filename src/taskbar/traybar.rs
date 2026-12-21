@@ -23,7 +23,7 @@ use crate::config::BarMonitors;
 use crate::layout::RectI;
 use crate::log;
 use crate::render::image::icon_bitmap;
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 
 /// What the dock knows of the tray between redraws.
 #[derive(Default)]
@@ -435,10 +435,10 @@ impl Host {
                 _ => tr("Microphone").into(),
             },
             BarHit::Lang => tr("Keyboard language").into(),
-            BarHit::Battery => String::new(),
-            // While its speed shows, that is the tip.
-            BarHit::Net if self.speed.is_some() => return,
-            BarHit::Net => self.speed_tip(None),
+            // How full it is stands here, not on the dock (this fork).
+            BarHit::Battery => battery_words(self.battery),
+            // Its tip is its speed, each second while the pointer stays.
+            BarHit::Net => return self.start_speed(i),
             BarHit::Sound => sound_tip(),
             BarHit::Quick => tr("Quick settings").into(),
             BarHit::Tabs => tr("Clipboard and tools").into(),
@@ -450,6 +450,15 @@ impl Host {
         let Some(anchor) = self.bars[i].part_on_screen(part) else { return };
         let mon = self.bars[i].monitor.clone();
         self.tip.show(&self.dev, &self.text, &self.theme, &text, anchor, &mon, self.side);
+    }
+}
+
+/// The battery tip's words: how full, and whether it charges.
+fn battery_words(battery: Option<(u8, bool)>) -> String {
+    match battery {
+        Some((pct, true)) => trf("Battery {}%, charging", &[&pct]),
+        Some((pct, false)) => trf("Battery {}%", &[&pct]),
+        None => String::new(),
     }
 }
 

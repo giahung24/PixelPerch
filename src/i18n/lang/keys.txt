@@ -41,6 +41,8 @@ Automatic
 Background
 Bar size
 Battery opens
+Battery {}%
+Battery {}%, charging
 Behaviour
 Black
 Bluetooth

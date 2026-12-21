@@ -912,7 +912,7 @@ impl Host {
             net: self.cfg.network.then_some(self.net),
             net_rates: self.live.as_ref().map(|l| l.rates),
             sound: self.sound.filter(|_| self.cfg.sound),
-            quick: self.cfg.quick.shows(self.battery.is_some()),
+            quick: quick_button(self.cfg.quick, self.battery.is_some(), self.cfg.network, self.sound.is_some() && self.cfg.sound),
             tabs: !self.cfg.tabs.is_empty(),
             tasks,
             tray,
@@ -1009,7 +1009,10 @@ impl Host {
     /// Redraws only when the speaker's glyph would change.
     fn refresh_sound(&mut self, now: Option<(f32, bool)>) {
         self.update_sound_tip(now);
-        self.follow_sound(now);
+        // The speaker may be another one: the devices are listed again.
+        if now.is_none() {
+            self.ask_sound_devices();
+        }
         self.follow_quick_sound(now);
         let now = match now {
             Some((level, muted)) => Some(Sound::of(level, muted)),
@@ -1412,7 +1415,7 @@ impl Host {
             WM_LBUTTONDOWN => {
                 let (x, y) = point(lp);
                 let hit = self.bars[i].hit(x, y);
-                self.quick_was_open = matches!(hit, Some(BarHit::Battery | BarHit::Quick | BarHit::Sound)) && quick::is_open();
+                self.quick_was_open = matches!(hit, Some(BarHit::Battery | BarHit::Quick | BarHit::Sound | BarHit::Net)) && quick::is_open();
                 self.start_was_open = hit == Some(BarHit::Start) && winwatch::start_is_open();
                 self.search_was_open = hit == Some(BarHit::Search) && winwatch::search_is_open();
                 self.on_press(i, x, y);
@@ -1450,14 +1453,13 @@ impl Host {
                     }
                     Some(BarHit::More) => self.more_menu(i),
                     Some(BarHit::Lang) => self.lang_menu(i),
-                    Some(BarHit::Net) => self.toggle_speed(i),
-                    // The dock's own popup, where Windows' panel opened.
-                    Some(BarHit::Sound) => self.toggle_sound(i),
                     // And the dock's own calendar, where the clock opened
                     // Windows' notifications: the popup's bell still does.
                     Some(BarHit::Clock) => self.toggle_calendar(i),
-                    // The dock's own quick settings, music and weather.
-                    Some(BarHit::Battery | BarHit::Quick) if self.cfg.battery == BatteryOpens::Dock => self.toggle_quick(i),
+                    // The dock's own quick settings, from any of the status
+                    // group (the network, the speaker, the battery).
+                    Some(BarHit::Net | BarHit::Sound | BarHit::Battery | BarHit::Quick) if self.cfg.battery == BatteryOpens::Dock => self.toggle_quick(i),
+                    // Its own music and weather.
                     Some(BarHit::Track) => self.toggle_music(i),
                     // The island's own tabs, in a popup the app owns.
                     Some(BarHit::Tabs) => self.ask_tabs(i),
@@ -1544,6 +1546,19 @@ fn turn_volume(delta: i16) {
     }
 }
 
+/// Whether the quick settings button shows (this fork). The network, the
+/// speaker and the battery open the quick settings themselves, so the
+/// button is only for a dock that shows none of the three: as the setting
+/// says then, and always when the setting asks for it.
+fn quick_button(setting: crate::config::QuickButton, battery: bool, network: bool, sound: bool) -> bool {
+    use crate::config::QuickButton;
+    match setting {
+        QuickButton::Always => true,
+        QuickButton::Never => false,
+        QuickButton::Auto => !(battery || network || sound),
+    }
+}
+
 /// What plays, with all the music service said of it; none while nothing
 /// does.
 fn last_media() -> Option<crate::music::MediaSnapshot> {
@@ -1573,7 +1588,7 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
         BarHit::Clock => send_keys(&[win, u16::from(b'N')]),
         BarHit::Desktop => send_keys(&[win, u16::from(b'D')]),
         BarHit::Mic => crate::controls::system::open(tray::MIC_SETTINGS),
-        BarHit::Battery | BarHit::Quick | BarHit::Sound => match battery {
+        BarHit::Battery | BarHit::Quick | BarHit::Sound | BarHit::Net => match battery {
             BatteryOpens::Island => tx.send(AppEvent::OpenControls),
             BatteryOpens::Windows => quick::toggle(quick_was_open),
             // The dock's own popup: opened by the host, which has it.
@@ -1583,7 +1598,7 @@ fn click(h: BarHit, tx: &EventSender, battery: BatteryOpens, quick_was_open: boo
         BarHit::Prev => crate::music::session::act_live(crate::music::MusicAction::Prev),
         BarHit::Play => crate::music::session::act_live(crate::music::MusicAction::PlayPause),
         BarHit::Next => crate::music::session::act_live(crate::music::MusicAction::Next),
-        BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Net | BarHit::Weather | BarHit::Track | BarHit::Tabs => {}
+        BarHit::Task(_) | BarHit::More | BarHit::Tray(_) | BarHit::Chevron | BarHit::Lang | BarHit::Weather | BarHit::Track | BarHit::Tabs => {}
     }
 }
 
@@ -1684,6 +1699,17 @@ mod tests {
         assert_eq!(right_menu(None), RightMenu::Dock, "an empty part keeps the dock's menu");
         assert_eq!(right_menu(Some(BarHit::Clock)), RightMenu::Dock);
         assert_eq!(WIN_X, [VK_LWIN.0, b'X' as u16]);
+    }
+
+    #[test]
+    fn the_quick_settings_button_is_for_a_dock_without_the_status_group() {
+        use crate::config::QuickButton::{Always, Auto, Never};
+        // A laptop, or any dock with the network or the speaker on it:
+        // those open the quick settings.
+        assert!(!quick_button(Auto, true, true, true) && !quick_button(Auto, false, true, false) && !quick_button(Auto, false, false, true));
+        // None of the three on the dock: the button is the way in.
+        assert!(quick_button(Auto, false, false, false));
+        assert!(quick_button(Always, true, true, true) && !quick_button(Never, false, false, false));
     }
 
     #[test]

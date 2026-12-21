@@ -155,10 +155,12 @@ impl Host {
         }
     }
 
-    /// A click on the network button shows its speed, or hides it.
-    pub(super) fn toggle_speed(&mut self, i: usize) {
+    /// The pointer rests on the network button of bar `i`: its tip says how
+    /// fast it is, each second, until the pointer leaves (`on_speed_timer`).
+    /// A click showed it before; a click opens the quick settings now.
+    pub(super) fn start_speed(&mut self, i: usize) {
         if self.speed.is_some() {
-            return self.stop_speed();
+            return;
         }
         self.net = link();
         self.speed = Some(Speed { bar: i, last: net_octets_each_way(), at: Instant::now() });

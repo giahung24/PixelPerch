@@ -780,3 +780,5 @@ Media to pass over	מדיה לדלג עליה
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	מילים בכותרת, באמן או בנגן, מופרדות בפסיקים: סרטון בפייסבוק כולל Facebook
 Startup, updates and language	הפעלה, עדכונים ושפה
 Theme, glass, and the size of the tabs popup	ערכת נושא, זכוכית וגודל החלון הקופץ של הכרטיסיות
+Battery {}%	סוללה {}%
+Battery {}%, charging	סוללה {}%, בטעינה

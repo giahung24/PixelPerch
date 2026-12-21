@@ -779,3 +779,5 @@ Media to pass over	Mídia a ignorar
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Palavras no título, artista ou player, separadas por vírgulas: um vídeo no Facebook diz Facebook
 Startup, updates and language	Inicialização, atualizações e idioma
 Theme, glass, and the size of the tabs popup	Tema, vidro e tamanho do pop-up de abas
+Battery {}%	Bateria {}%
+Battery {}%, charging	Bateria {}%, carregando

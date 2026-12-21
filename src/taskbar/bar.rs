@@ -92,7 +92,6 @@ const SPEED_TEXT_MAX: f32 = 40.0;
 const SPEED_GAP: f32 = 5.0;
 const BATTERY_ICON: f32 = 16.0;
 /// Between the battery's icon and its percentage.
-const BATTERY_GAP: f32 = 3.0;
 /// App icons (DIP).
 pub const ICON: f32 = 20.0;
 /// Space between a larger icon and the edge of its highlight, together.
@@ -1213,6 +1212,8 @@ impl Bar {
             (at, self.thick_now() + rest_swell() + BUMP)
         });
         let cell = part.and_then(|hv| self.hits.iter().find(|(_, h)| *h == hv)).map(|(r, hit)| {
+            // The network, the speaker and the battery light up as one.
+            let r = &if in_group(*hit) { group_cell(&self.hits, *hit).unwrap_or(*r) } else { *r };
             let cell = match full {
                 Some((at, t)) if vertical => RectF { x: at, w: t, ..*r },
                 Some((at, t)) => RectF { y: at, h: t, ..*r },
@@ -1506,7 +1507,7 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         p.icon(GLYPH_TABS, cell, MIC_ICON, theme.text);
     }
     if let (Some(cell), Some(level)) = (parts.battery, scene.battery) {
-        battery(p, cell, level, theme, side.is_vertical());
+        battery(p, cell, level, theme);
     }
     if let (Some(cell), Some(now)) = (parts.clock, &scene.clock) {
         if look.clock_line {
@@ -1649,10 +1650,30 @@ fn pill_highlight(cell: RectF, side: Side) -> RectF {
     RectF { x: cell.x + (cell.w - w) / 2.0, y: cell.y + (cell.h - h) / 2.0, w, h }
 }
 
-/// The battery's icon and the start of its percentage, centred together.
-fn battery_spots(cell: RectF, text_w: f32) -> (RectF, f32) {
-    let x = cell.x + (cell.w - BATTERY_ICON - BATTERY_GAP - text_w) / 2.0;
-    (RectF { x, w: BATTERY_ICON, ..cell }, x + BATTERY_ICON + BATTERY_GAP)
+/// Whether a status button is one of the group (this fork): the network,
+/// the speaker and the battery light up as one and open the same popup.
+pub fn in_group(hit: BarHit) -> bool {
+    matches!(hit, BarHit::Net | BarHit::Sound | BarHit::Battery)
+}
+
+/// The cells of the group that stand in one row with `hovered`'s, as one
+/// cell: what lights up under the pointer on any of them. A cell of the
+/// group that the user moved away from the others (`status_order`) lights
+/// up alone.
+pub fn group_cell(hits: &[(RectF, BarHit)], hovered: BarHit) -> Option<RectF> {
+    let mut all = hits.iter().filter(|(_, h)| in_group(*h)).map(|(r, _)| *r).collect::<Vec<_>>();
+    let at = hits.iter().find(|(_, h)| *h == hovered).map(|(r, _)| *r)?;
+    let touches = |a: &RectF, b: &RectF| {
+        let near = |p: f32, q: f32| (p - q).abs() < 0.5;
+        (near(a.y, b.y) && near(a.h, b.h) && (near(a.x + a.w, b.x) || near(b.x + b.w, a.x))) || (near(a.x, b.x) && near(a.w, b.w) && (near(a.y + a.h, b.y) || near(b.y + b.h, a.y)))
+    };
+    let mut whole = at;
+    while let Some(k) = all.iter().position(|r| *r != whole && touches(&whole, r)) {
+        let r = all.swap_remove(k);
+        let (x, y) = (whole.x.min(r.x), whole.y.min(r.y));
+        whole = RectF { x, y, w: (whole.x + whole.w).max(r.x + r.w) - x, h: (whole.y + whole.h).max(r.y + r.h) - y };
+    }
+    Some(whole)
 }
 
 /// The network icon (if it shows) and the start of its speed, centred
@@ -1762,22 +1783,10 @@ fn mic_look(m: Mic, accent: Rgba, theme: &Theme) -> (char, Rgba) {
     }
 }
 
-/// The battery icon (green while charging) and its percentage: side by side,
-/// or the icon over the percentage on a narrow dock.
-fn battery(p: &mut Painter, cell: RectF, (pct, charging): (u8, bool), theme: &Theme, narrow: bool) {
-    let (glyph, color) = (battery_glyph(pct, charging), battery_color(charging, theme));
-    let label = format!("{pct}%");
-    let mid = cell.y + cell.h / 2.0;
-    if narrow {
-        let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Center, ..TextStyle::default() };
-        p.icon(glyph, RectF { y: mid - LINE_H, h: LINE_H, ..cell }, BATTERY_ICON, color);
-        p.text(&label, RectF { y: mid, h: LINE_H, ..cell }, &st);
-    } else {
-        let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Left, ..TextStyle::default() };
-        let (icon, x) = battery_spots(cell, p.text_width(&label, &st));
-        p.icon(glyph, icon, BATTERY_ICON, color);
-        p.text(&label, RectF { x, y: mid - LINE_H / 2.0, w: cell.x + cell.w - x, h: LINE_H }, &st);
-    }
+/// The battery icon (green while charging), alone in its cell (this fork):
+/// how full it is in numbers is its tip's to say.
+fn battery(p: &mut Painter, cell: RectF, (pct, charging): (u8, bool), theme: &Theme) {
+    p.icon(battery_glyph(pct, charging), cell, BATTERY_ICON, battery_color(charging, theme));
 }
 
 /// Time over date, centred in its cell.
@@ -2115,21 +2124,26 @@ mod tests {
     }
 
     #[test]
-    fn the_battery_sits_in_the_middle_of_its_highlight() {
-        for thick in [32.0, 36.0, 48.0, 72.0] {
-            let swollen = thick + Lens::full(0.0).swell();
-            let cell = RectF { x: 100.0, y: 0.0, w: super::super::layout::BATTERY_LEN, h: swollen };
-            let hl = tray_highlight(cell, Side::Bottom);
-            // As tall as the arrow's and the microphone's, at the same height.
-            let next = tray_highlight(RectF { w: TRAY_W, ..cell }, Side::Bottom);
-            assert_eq!((hl.y, hl.h), (next.y, next.h), "{thick}");
-            // "7%", "78%", "100%".
-            for text_w in [17.0, 24.0, 31.0] {
-                let (icon, text) = battery_spots(cell, text_w);
-                let (before, after) = (icon.x - hl.x, hl.x + hl.w - text - text_w);
-                assert!((before - after).abs() < 0.01 && before >= 3.0, "{thick} {text_w}: {before} {after}");
-            }
+    fn the_network_the_speaker_and_the_battery_light_up_as_one() {
+        let cell = |x: f32, w: f32| RectF { x, y: 0.0, w, h: 40.0 };
+        let hits = [(cell(0.0, 30.0), BarHit::Mic), (cell(30.0, 30.0), BarHit::Net), (cell(60.0, 30.0), BarHit::Sound), (cell(90.0, 30.0), BarHit::Battery), (cell(120.0, 74.0), BarHit::Clock)];
+        // Whichever of the three the pointer is on.
+        for h in [BarHit::Net, BarHit::Sound, BarHit::Battery] {
+            assert_eq!(group_cell(&hits, h), Some(cell(30.0, 90.0)), "{h:?}");
         }
+        assert!(in_group(BarHit::Sound) && !in_group(BarHit::Mic) && !in_group(BarHit::Clock));
+        // One of them moved away from the others lights up alone, and so
+        // do the two that still touch.
+        let apart = [(cell(0.0, 30.0), BarHit::Battery), (cell(30.0, 30.0), BarHit::Mic), (cell(60.0, 30.0), BarHit::Net), (cell(90.0, 30.0), BarHit::Sound)];
+        assert_eq!((group_cell(&apart, BarHit::Battery), group_cell(&apart, BarHit::Sound)), (Some(cell(0.0, 30.0)), Some(cell(60.0, 60.0))));
+        // Down a side dock they stand under each other.
+        let down = |y: f32| RectF { x: 0.0, y, w: 40.0, h: 30.0 };
+        let side = [(down(0.0), BarHit::Net), (down(30.0), BarHit::Sound), (down(60.0), BarHit::Battery)];
+        assert_eq!(group_cell(&side, BarHit::Sound), Some(RectF { x: 0.0, y: 0.0, w: 40.0, h: 90.0 }));
+        // Without the speaker on the dock, the two left still touch.
+        let two = [(cell(0.0, 30.0), BarHit::Net), (cell(30.0, 30.0), BarHit::Battery)];
+        assert_eq!(group_cell(&two, BarHit::Net), Some(cell(0.0, 60.0)));
+        assert_eq!(group_cell(&two, BarHit::Sound), None);
         // A vertical tray keeps the same inset from the two sides.
         let cell = RectF { x: 0.0, y: 100.0, w: 46.0, h: 40.0 };
         assert_eq!(tray_highlight(cell, Side::Left), RectF { x: 4.0, y: 103.0, w: 38.0, h: 34.0 });

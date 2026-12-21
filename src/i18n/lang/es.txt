@@ -779,3 +779,5 @@ Media to pass over	Medios que se omiten
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Palabras en su título, artista o reproductor, separadas por comas: un vídeo en Facebook dice Facebook
 Startup, updates and language	Inicio, actualizaciones e idioma
 Theme, glass, and the size of the tabs popup	Tema, cristal y tamaño de la ventana de pestañas
+Battery {}%	Batería {}%
+Battery {}%, charging	Batería {}%, cargando

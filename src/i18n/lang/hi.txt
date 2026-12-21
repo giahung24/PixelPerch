@@ -779,3 +779,5 @@ Media to pass over	छोड़े जाने वाले मीडिया
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	उसके शीर्षक, कलाकार या प्लेयर में शब्द, बीच में अल्पविराम: Facebook के वीडियो में Facebook लिखा होता है
 Startup, updates and language	स्टार्टअप, अपडेट और भाषा
 Theme, glass, and the size of the tabs popup	थीम, ग्लास और टैब पॉपअप का आकार
+Battery {}%	बैटरी {}%
+Battery {}%, charging	बैटरी {}%, चार्ज हो रही है

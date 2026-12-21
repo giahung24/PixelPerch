@@ -779,3 +779,5 @@ Media to pass over	Пропускаемые медиа
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Слова в названии, исполнителе или плеере через запятую: видео в Facebook содержит Facebook
 Startup, updates and language	Запуск, обновления и язык
 Theme, glass, and the size of the tabs popup	Тема, стекло и размер окна вкладок
+Battery {}%	Батарея {}%
+Battery {}%, charging	Батарея {}%, заряжается
