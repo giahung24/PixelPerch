@@ -806,5 +806,5 @@ Toolbox	Araç kutusu
 {}: right-click the dock and choose Install update	{}: dock'a sağ tıklayın ve Güncellemeyi yükle'yi seçin
 Right-click the dock for its Settings. It starts with Windows.	Ayarlar için dock'a sağ tıklayın. Windows ile birlikte başlar.
 Unread counts on the dock's apps	Dock'taki uygulamalarda okunmamış sayıları
-Windows asks an administrator once; without one, say No	Windows bir kez yönetici ister; yoksa Hayır deyin
 A glass dock for Windows	Windows için cam bir dock
+Asks an administrator once (optional)	Bir kez yönetici ister (isteğe bağlı)

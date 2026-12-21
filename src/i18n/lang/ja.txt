@@ -806,5 +806,5 @@ Toolbox	ツールボックス
 {}: right-click the dock and choose Install update	{}: ドックを右クリックして「更新をインストール」を選択
 Right-click the dock for its Settings. It starts with Windows.	設定はドックを右クリックします。Windows と一緒に起動します。
 Unread counts on the dock's apps	ドックのアプリに未読数を表示
-Windows asks an administrator once; without one, say No	Windows が一度だけ管理者を求めます。管理者がいなければ「いいえ」を
 A glass dock for Windows	Windows 用のガラスのドック
+Asks an administrator once (optional)	管理者の許可を一度だけ求めます（任意）

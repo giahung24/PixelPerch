@@ -403,7 +403,7 @@ fn draw(p: &mut Painter, page: &Page, hits: &mut Vec<(RectF, Hit)>) {
         Page::Install { dir, notifications } => {
             draw_folder(p, RectF { h: 64.0, ..body }, &dir.to_string_lossy(), hits);
             let r = RectF { y: body.y + 72.0, h: 64.0, ..body };
-            draw_switch(p, r, tr("Unread counts on the dock's apps"), tr("Windows asks an administrator once; without one, say No"), *notifications, hits);
+            draw_switch(p, r, tr("Unread counts on the dock's apps"), tr("Asks an administrator once (optional)"), *notifications, hits);
             note(p, tr("It starts with Windows, for this account only."));
         }
         Page::Remove { dir, data } => {

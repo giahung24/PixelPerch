@@ -54,8 +54,27 @@ fn installed() -> Option<PathBuf> {
 }
 
 pub fn default_dir() -> PathBuf {
-    let usual = || known(&FOLDERID_LocalAppData).unwrap_or_else(|| PathBuf::from(r"C:\")).join(r"Programs\PixelPier");
-    installed().filter(|d| d.is_absolute()).unwrap_or_else(usual)
+    let local = known(&FOLDERID_LocalAppData).unwrap_or_else(|| PathBuf::from(r"C:\"));
+    default_dir_from(installed(), &local)
+}
+
+/// Where it goes: where it was installed before, unless that was the usual
+/// folder of the original's name; then the usual one of the new name, and
+/// `install` moves it there.
+fn default_dir_from(before: Option<PathBuf>, local: &Path) -> PathBuf {
+    match before.filter(|d| d.is_absolute()) {
+        Some(d) if !same_folder(&d, &usual_dir(local, OLD_NAME)) => d,
+        _ => usual_dir(local, NAME),
+    }
+}
+
+fn usual_dir(local: &Path, name: &str) -> PathBuf {
+    local.join("Programs").join(name)
+}
+
+fn same_folder(a: &Path, b: &Path) -> bool {
+    let plain = |p: &Path| p.to_string_lossy().trim_end_matches(['\\', '/']).to_lowercase();
+    plain(a) == plain(b)
 }
 
 /// A folder of its own in the one picked.
@@ -153,6 +172,7 @@ fn this_as(app: bool) -> Result<Vec<u8>, String> {
 
 pub fn install(dir: &Path, notifications: bool) -> Result<Option<Outcome>, String> {
     let program = this_as(true)?;
+    let before = installed();
     let unfit = |e: io::Error| trf("It couldn't be put in that folder: {}", &[&e]);
     stage(&program, dir).map_err(unfit)?;
     quit_running()?;
@@ -162,6 +182,15 @@ pub fn install(dir: &Path, notifications: bool) -> Result<Option<Outcome>, Strin
             let _ = start(&d);
         }
         return Err(unfit(e));
+    }
+    // A copy in the usual folder of the original's name moves into the new
+    // one, its settings and history too, before the app starts again.
+    let local = known(&FOLDERID_LocalAppData);
+    if let (Some(old), Some(local)) = (before, local)
+        && same_folder(&old, &usual_dir(&local, OLD_NAME))
+        && !same_folder(&old, dir)
+    {
+        move_over(&old, dir);
     }
     if let Err(e) = list(dir, program.len()) {
         log::debug(&format!("setup: not in the list of apps: {e}"));
@@ -298,6 +327,21 @@ pub fn uninstall(dir: &Path, data: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// The data of the copy in `old` goes to `dir`, when `dir` has none yet, and
+/// the copy itself goes. Whatever can't be moved stays where it was.
+fn move_over(old: &Path, dir: &Path) {
+    let (from, to) = (old.join("data"), dir.join("data"));
+    if from.is_dir() && !to.exists() {
+        if let Err(e) = patiently(|| std::fs::rename(&from, &to)) {
+            log::debug(&format!("setup: the old data stays in {}: {e}", old.display()));
+            return;
+        }
+    }
+    if let Err(e) = remove_files(old, false) {
+        log::debug(&format!("setup: the old copy stays in {}: {e}", old.display()));
+    }
+}
+
 /// Whether nothing runs or holds it.
 fn free(exe: &Path) -> io::Result<()> {
     std::fs::OpenOptions::new().write(true).open(exe).map(|_| ())
@@ -335,6 +379,19 @@ mod tests {
         assert_eq!(folder_in(Path::new(r"D:\Apps\pixelpier")), Path::new(r"D:\Apps\pixelpier"));
         // A folder of a copy installed under the original's name is its own too.
         assert_eq!(folder_in(Path::new(r"D:\Apps\pixelperch")), Path::new(r"D:\Apps\pixelperch"));
+    }
+
+    #[test]
+    fn the_usual_folder_of_the_old_name_gives_way_to_the_new_one() {
+        let local = Path::new(r"C:\Users\me\AppData\Local");
+        let new = local.join("Programs").join("PixelPier");
+        assert_eq!(default_dir_from(None, local), new);
+        // Installed before in the old name's usual folder, in any letter case: the new one.
+        assert_eq!(default_dir_from(Some(local.join("Programs").join("PixelPerch")), local), new);
+        assert_eq!(default_dir_from(Some(PathBuf::from(r"c:\users\me\appdata\local\programs\pixelperch\")), local), new);
+        // A folder the user chose stays.
+        assert_eq!(default_dir_from(Some(PathBuf::from(r"D:\Tools\PixelPerch")), local), PathBuf::from(r"D:\Tools\PixelPerch"));
+        assert_eq!(default_dir_from(Some(PathBuf::from("relative")), local), new);
         let d = folder("own");
         std::fs::write(d.join(EXE), "x").unwrap();
         assert_eq!(folder_in(&d), d);

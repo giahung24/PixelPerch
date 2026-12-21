@@ -806,5 +806,5 @@ Toolbox	Boîte à outils
 {}: right-click the dock and choose Install update	{} : clic droit sur le dock, puis Installer la mise à jour
 Right-click the dock for its Settings. It starts with Windows.	Clic droit sur le dock pour ses paramètres. Il démarre avec Windows.
 Unread counts on the dock's apps	Nombre de non-lus sur les apps du dock
-Windows asks an administrator once; without one, say No	Windows demande un administrateur une fois ; sans administrateur, répondez Non
 A glass dock for Windows	Un dock en verre pour Windows
+Asks an administrator once (optional)	Demande un administrateur une fois (facultatif)

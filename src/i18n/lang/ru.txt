@@ -806,5 +806,5 @@ Toolbox	Набор инструментов
 {}: right-click the dock and choose Install update	{}: щёлкните док правой кнопкой и выберите «Установить обновление»
 Right-click the dock for its Settings. It starts with Windows.	Щёлкните док правой кнопкой, чтобы открыть настройки. Он запускается вместе с Windows.
 Unread counts on the dock's apps	Счётчики непрочитанного на приложениях дока
-Windows asks an administrator once; without one, say No	Windows один раз попросит администратора; если его нет, ответьте «Нет»
 A glass dock for Windows	Стеклянный док для Windows
+Asks an administrator once (optional)	Один раз просит администратора (не обязательно)

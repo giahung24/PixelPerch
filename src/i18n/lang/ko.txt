@@ -806,5 +806,5 @@ Toolbox	도구 상자
 {}: right-click the dock and choose Install update	{}: 독을 마우스 오른쪽 버튼으로 클릭하고 업데이트 설치를 선택하세요
 Right-click the dock for its Settings. It starts with Windows.	설정은 독을 마우스 오른쪽 버튼으로 클릭하세요. Windows와 함께 시작됩니다.
 Unread counts on the dock's apps	독 앱에 읽지 않은 개수 표시
-Windows asks an administrator once; without one, say No	Windows가 관리자를 한 번 요청합니다. 관리자가 없으면 아니요를 선택하세요
 A glass dock for Windows	Windows용 유리 독
+Asks an administrator once (optional)	관리자 권한을 한 번 요청합니다(선택)

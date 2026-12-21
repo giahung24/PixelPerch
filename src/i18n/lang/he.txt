@@ -807,5 +807,5 @@ Toolbox	ארגז כלים
 {}: right-click the dock and choose Install update	{}: לחצו לחיצה ימנית על הרציף ובחרו התקנת עדכון
 Right-click the dock for its Settings. It starts with Windows.	לחצו לחיצה ימנית על הרציף להגדרות שלו. הוא מופעל עם Windows.
 Unread counts on the dock's apps	מוני הודעות שלא נקראו על האפליקציות ברציף
-Windows asks an administrator once; without one, say No	Windows מבקש מנהל פעם אחת; בלי מנהל, ענו לא
 A glass dock for Windows	רציף זכוכית ל-Windows
+Asks an administrator once (optional)	מבקש מנהל פעם אחת (לא חובה)

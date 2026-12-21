@@ -806,5 +806,5 @@ Toolbox	Werkzeugkasten
 {}: right-click the dock and choose Install update	{}: Rechtsklick auf das Dock und „Update installieren“ wählen
 Right-click the dock for its Settings. It starts with Windows.	Rechtsklick auf das Dock öffnet die Einstellungen. Es startet mit Windows.
 Unread counts on the dock's apps	Ungelesene Zahlen an den Apps im Dock
-Windows asks an administrator once; without one, say No	Windows fragt einmal nach einem Administrator; ohne einen: Nein
 A glass dock for Windows	Ein Glas-Dock für Windows
+Asks an administrator once (optional)	Fragt einmal nach einem Administrator (optional)

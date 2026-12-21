@@ -806,5 +806,5 @@ Toolbox	Hộp công cụ
 {}: right-click the dock and choose Install update	{}: nhấp chuột phải vào dock và chọn Cài đặt bản cập nhật
 Right-click the dock for its Settings. It starts with Windows.	Nhấp chuột phải vào dock để mở Cài đặt. Ứng dụng khởi động cùng Windows.
 Unread counts on the dock's apps	Số tin chưa đọc trên các app của dock
-Windows asks an administrator once; without one, say No	Windows hỏi quyền quản trị một lần; nếu không có, chọn No
 A glass dock for Windows	Thanh dock kính cho Windows
+Asks an administrator once (optional)	Hỏi quyền quản trị một lần (không bắt buộc)

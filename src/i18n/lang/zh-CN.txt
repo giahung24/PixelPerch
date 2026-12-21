@@ -806,5 +806,5 @@ Toolbox	工具箱
 {}: right-click the dock and choose Install update	{}：右键单击程序坞，选择“安装更新”
 Right-click the dock for its Settings. It starts with Windows.	右键单击程序坞打开设置。它随 Windows 启动。
 Unread counts on the dock's apps	程序坞应用上的未读数
-Windows asks an administrator once; without one, say No	Windows 会请求一次管理员权限；没有的话请选“否”
 A glass dock for Windows	适用于 Windows 的玻璃程序坞
+Asks an administrator once (optional)	请求一次管理员权限（可选）
