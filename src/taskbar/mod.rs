@@ -50,6 +50,7 @@ mod quickbar;
 pub mod quickpop;
 pub mod pins;
 mod relaunch;
+mod startbtn;
 pub mod tasks;
 mod tip;
 pub mod tray;
@@ -1506,6 +1507,8 @@ impl Host {
                     Some(BarHit::Tabs) => self.ask_tabs(i),
                     Some(BarHit::Weather) => self.toggle_weather(i),
                     Some(BarHit::Start) if self.start_was_open => winwatch::close_start(),
+                    // On the screen of the dock that was clicked.
+                    Some(BarHit::Start) => startbtn::open_on(self.bars[i].monitor.rect),
                     Some(BarHit::Search) if self.search_was_open => winwatch::close_search(),
                     Some(h) => click(h, &self.tx, self.group_opens(), self.quick_was_open),
                     None => {}
