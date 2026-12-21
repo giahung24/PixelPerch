@@ -130,6 +130,7 @@ Data & about
 Data folder
 Data usage
 Date and time
+Days
 Default apps
 Delete it?
 Delete settings and history too
@@ -211,6 +212,7 @@ Hide in fullscreen
 Hide the dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
 Hold it down and drag
+Hours
 Hover
 How fast the dock moves
 How large the app icons are

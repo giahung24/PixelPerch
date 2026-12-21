@@ -781,3 +781,5 @@ Startup, updates and language	Khởi động, cập nhật và ngôn ngữ
 Theme, glass, and the size of the tabs popup	Giao diện, hiệu ứng kính và kích thước popup tab
 Battery {}%	Pin {}%
 Battery {}%, charging	Pin {}%, đang sạc
+Hours	Giờ
+Days	Ngày

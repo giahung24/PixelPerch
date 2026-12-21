@@ -781,3 +781,5 @@ Startup, updates and language	Start, Updates und Sprache
 Theme, glass, and the size of the tabs popup	Design, Glas und Größe des Tab-Popups
 Battery {}%	Akku {}%
 Battery {}%, charging	Akku {}%, wird geladen
+Hours	Stunden
+Days	Tage

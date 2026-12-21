@@ -781,3 +781,5 @@ Startup, updates and language	स्टार्टअप, अपडेट औ�
 Theme, glass, and the size of the tabs popup	थीम, ग्लास और टैब पॉपअप का आकार
 Battery {}%	बैटरी {}%
 Battery {}%, charging	बैटरी {}%, चार्ज हो रही है
+Hours	घंटे
+Days	दिन

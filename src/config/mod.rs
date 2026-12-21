@@ -919,12 +919,34 @@ impl TempUnit {
     }
 }
 
+/// What the dock's weather popup shows ahead when it opens (this fork).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Forecast {
+    /// The next hours.
+    #[default]
+    Hours,
+    /// The next days.
+    Days,
+}
+
+impl Forecast {
+    pub fn name(self) -> &'static str {
+        match self {
+            Forecast::Hours => "hours",
+            Forecast::Days => "days",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct WidgetsCfg {
     /// The town whose weather to show; none is asked for while empty.
     pub place: String,
     pub units: TempUnit,
+    /// The dock's weather popup opens on the next hours or the next days.
+    pub forecast: Forecast,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Default)]

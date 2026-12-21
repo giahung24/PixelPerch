@@ -781,3 +781,5 @@ Startup, updates and language	Démarrage, mises à jour et langue
 Theme, glass, and the size of the tabs popup	Thème, verre et taille du popup des onglets
 Battery {}%	Batterie {} %
 Battery {}%, charging	Batterie {} %, en charge
+Hours	Heures
+Days	Jours

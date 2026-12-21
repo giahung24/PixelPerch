@@ -781,3 +781,5 @@ Startup, updates and language	Başlangıç, güncellemeler ve dil
 Theme, glass, and the size of the tabs popup	Tema, cam ve sekme açılır penceresinin boyutu
 Battery {}%	Pil %{}
 Battery {}%, charging	Pil %{}, şarj oluyor
+Hours	Saat
+Days	Gün

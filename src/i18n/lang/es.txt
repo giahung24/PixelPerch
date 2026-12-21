@@ -781,3 +781,5 @@ Startup, updates and language	Inicio, actualizaciones e idioma
 Theme, glass, and the size of the tabs popup	Tema, cristal y tamaño de la ventana de pestañas
 Battery {}%	Batería {}%
 Battery {}%, charging	Batería {}%, cargando
+Hours	Horas
+Days	Días

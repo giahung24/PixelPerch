@@ -463,6 +463,7 @@ pub fn sync(cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
 
 fn sync_slot(slot: &mut Option<Host>, cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
     calbar::set_lunar(cfg.calendar.lunar);
+    weatherbar::set_forecast(cfg.widgets.forecast);
     let want = mode_of(&cfg.taskbar);
     if let Some(h) = slot.as_mut()
         && Some(h.mode) == want

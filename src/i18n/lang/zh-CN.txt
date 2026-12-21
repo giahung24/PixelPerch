@@ -781,3 +781,5 @@ Startup, updates and language	启动、更新和语言
 Theme, glass, and the size of the tabs popup	主题、玻璃效果和标签页弹出面板的大小
 Battery {}%	电池 {}%
 Battery {}%, charging	电池 {}%，正在充电
+Hours	小时
+Days	天

@@ -782,3 +782,5 @@ Startup, updates and language	הפעלה, עדכונים ושפה
 Theme, glass, and the size of the tabs popup	ערכת נושא, זכוכית וגודל החלון הקופץ של הכרטיסיות
 Battery {}%	סוללה {}%
 Battery {}%, charging	סוללה {}%, בטעינה
+Hours	שעות
+Days	ימים

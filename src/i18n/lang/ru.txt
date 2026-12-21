@@ -781,3 +781,5 @@ Startup, updates and language	Запуск, обновления и язык
 Theme, glass, and the size of the tabs popup	Тема, стекло и размер окна вкладок
 Battery {}%	Батарея {}%
 Battery {}%, charging	Батарея {}%, заряжается
+Hours	Часы
+Days	Дни

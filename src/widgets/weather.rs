@@ -21,6 +21,23 @@ pub struct DayAhead {
     pub low: f32,
 }
 
+/// The hours asked for after the present one (the dock's weather popup).
+pub const HOURS: usize = 12;
+
+/// An hour to come.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HourAhead {
+    pub day: Day,
+    /// 0 to 23, by the place's own clock.
+    pub hour: u8,
+    pub sky: Sky,
+    /// Whether the sun is up then.
+    pub light: bool,
+    pub temp: f32,
+    /// How likely rain or snow is (%), where the forecast says.
+    pub rain: Option<u8>,
+}
+
 /// Temperatures are in °C.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Report {
@@ -36,6 +53,9 @@ pub struct Report {
     /// Today, then the days ahead: `DAYS` at least, as many as the
     /// forecast was asked for (`days_asked`).
     pub days: Vec<DayAhead>,
+    /// The hours after the present one, `HOURS` at most; none when the
+    /// forecast didn't say.
+    pub hours: Vec<HourAhead>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,6 +128,39 @@ fn parse_day(s: &str) -> Option<Day> {
     ((1..=12).contains(&day.month) && (1..=31).contains(&day.day)).then_some(day)
 }
 
+/// "2026-12-07T15:00": its day and its hour.
+fn parse_hour(s: &str) -> Option<(Day, u8)> {
+    let (day, time) = s.split_once('T')?;
+    let hour: u8 = time.get(..2)?.parse().ok()?;
+    (hour < 24).then_some((parse_day(day)?, hour))
+}
+
+/// The hours of an answer that come after `now` (the answer's own time).
+/// An answer without them, or with some that can't be read, still is one.
+fn parse_hours(v: &Value, now: Option<(Day, u8)>) -> Vec<HourAhead> {
+    let Some(hourly) = v.get("hourly") else { return Vec::new() };
+    let col = |key: &str| hourly.get(key).and_then(Value::as_array);
+    let (Some(times), Some(temps), Some(codes)) = (col("time"), col("temperature_2m"), col("weather_code")) else { return Vec::new() };
+    let (light, rain) = (col("is_day"), col("precipitation_probability"));
+    (0..times.len())
+        .filter_map(|i| {
+            let (day, hour) = parse_hour(times[i].as_str()?)?;
+            if now.is_some_and(|n| (day, hour) <= n) {
+                return None;
+            }
+            Some(HourAhead {
+                day,
+                hour,
+                sky: describe(codes.get(i)?.as_i64()?).0,
+                light: light.and_then(|l| l.get(i)).and_then(Value::as_i64) != Some(0),
+                temp: temps.get(i)?.as_f64()? as f32,
+                rain: rain.and_then(|r| r.get(i)).and_then(Value::as_f64).map(|p| p.round().clamp(0.0, 100.0) as u8),
+            })
+        })
+        .take(HOURS)
+        .collect()
+}
+
 fn parse_report(place: Place, v: &Value) -> Option<Report> {
     let now = v.get("current")?;
     let num = |v: &Value, key: &str| v.get(key)?.as_f64().map(|n| n as f32);
@@ -127,7 +180,8 @@ fn parse_report(place: Place, v: &Value) -> Option<Report> {
         })
         .collect();
     let is_day = now.get("is_day").and_then(Value::as_i64) != Some(0);
-    Some(Report { place: place.name, country: place.country, now: num(now, "temperature_2m")?, feels: num(now, "apparent_temperature")?, sky, words, is_day, days })
+    let hours = parse_hours(v, now.get("time").and_then(Value::as_str).and_then(parse_hour));
+    Some(Report { place: place.name, country: place.country, now: num(now, "temperature_2m")?, feels: num(now, "apparent_temperature")?, sky, words, is_day, days, hours })
 }
 
 /// Which of Open-Meteo's forecasts to ask for a place in `country`: for
@@ -152,10 +206,18 @@ const METEOFRANCE_DAYS: usize = 4;
 
 /// `own`'s days, then those of `usual` that come after its last: a
 /// forecast that stops early (Météo-France's, after four days) is carried
-/// on by another one. The days `own` has stay its own.
+/// on by another one. The days `own` has stay its own. So do its hours,
+/// with how likely rain is from `usual`, which alone is asked that; with
+/// no hours of its own, `usual`'s.
 fn days_after(mut own: Report, usual: &Report) -> Report {
     let last = own.days.last().map(|d| d.day);
     own.days.extend(usual.days.iter().filter(|d| last.is_none_or(|l| d.day > l)).cloned());
+    if own.hours.is_empty() {
+        own.hours = usual.hours.clone();
+    }
+    for h in own.hours.iter_mut().filter(|h| h.rain.is_none()) {
+        h.rain = usual.hours.iter().find(|u| (u.day, u.hour) == (h.day, h.hour)).and_then(|u| u.rain);
+    }
     own
 }
 
@@ -166,11 +228,17 @@ fn usual_forecast(net: &Net, place: &Place) -> windows::core::Result<Option<Repo
     Ok(net.json(&url)?.and_then(|v| parse_report(place.clone(), &v)))
 }
 
+/// The hours come with the days, the present one first. How likely rain is
+/// is asked of the usual forecast only: Météo-France's models don't say,
+/// and a forecast asked for what it doesn't know answers nothing at all.
 fn forecast_url(path: &str, lat: f64, lon: f64) -> String {
+    let rain = if path == "forecast" { ",precipitation_probability" } else { "" };
     format!(
         "https://api.open-meteo.com/v1/{path}?latitude={lat:.2}&longitude={lon:.2}\
          &current=temperature_2m,apparent_temperature,weather_code,is_day\
-         &daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days={}",
+         &daily=weather_code,temperature_2m_max,temperature_2m_min\
+         &hourly=temperature_2m,weather_code,is_day{rain}&forecast_hours={}&timezone=auto&forecast_days={}",
+        HOURS + 1,
         days_asked(path)
     )
 }
@@ -233,7 +301,7 @@ mod tests {
     #[test]
     fn a_forecast_that_stops_early_is_carried_on_by_the_usual_one() {
         let day = |n: u8, high: f32| DayAhead { day: Day { year: 2026, month: 12, day: n }, sky: Sky::Clear, high, low: 0.0 };
-        let report = |days: Vec<DayAhead>| Report { place: "Bordeaux".into(), country: "FR".into(), now: 7.0, feels: 5.0, sky: Sky::Clear, words: "Clear", is_day: true, days };
+        let report = |days: Vec<DayAhead>| Report { place: "Bordeaux".into(), country: "FR".into(), now: 7.0, feels: 5.0, sky: Sky::Clear, words: "Clear", is_day: true, days, hours: Vec::new() };
         let own = report((20..24).map(|n| day(n, 10.0)).collect());
         let usual = report((20..26).map(|n| day(n, 20.0)).collect());
         let both = days_after(own, &usual);
@@ -244,6 +312,44 @@ mod tests {
         assert_eq!((both.now, both.place.as_str()), (7.0, "Bordeaux"));
         // Without days of its own, the usual ones.
         assert_eq!(days_after(report(Vec::new()), &usual).days.len(), 6);
+    }
+
+    #[test]
+    fn the_hours_after_the_present_one_are_read_and_rain_only_where_said() {
+        let answer = serde_json::json!({
+            "current": { "time": "2026-12-06T21:15", "temperature_2m": 9.0, "apparent_temperature": 7.1, "weather_code": 3, "is_day": 0 },
+            "daily": { "time": ["2026-12-06"], "weather_code": [3], "temperature_2m_max": [9.4], "temperature_2m_min": [8.7] },
+            "hourly": {
+                "time": ["2026-12-06T21:00", "2026-12-06T22:00", "2026-12-06T23:00", "2026-12-07T00:00", "2026-12-07T09:00"],
+                "temperature_2m": [9.0, 8.5, 8.1, 7.6, 6.0],
+                "weather_code": [3, 61, 0, 0, 2],
+                "is_day": [0, 0, 0, 0, 1],
+                "precipitation_probability": [10, 64.6, null, 0, 20]
+            }
+        });
+        let r = parse_report(london(), &answer).unwrap();
+        // The present hour is what the report says now: not among them.
+        let got: Vec<(u8, u8, Sky, bool, f32, Option<u8>)> = r.hours.iter().map(|h| (h.day.day, h.hour, h.sky, h.light, h.temp, h.rain)).collect();
+        assert_eq!(got, [(6, 22, Sky::Rain, false, 8.5, Some(65)), (6, 23, Sky::Clear, false, 8.1, None), (7, 0, Sky::Clear, false, 7.6, Some(0)), (7, 9, Sky::Partly, true, 6.0, Some(20))]);
+        // An answer without hours is still an answer.
+        assert_eq!(parse_report(london(), &serde_json::from_str(ANSWER).unwrap()).unwrap().hours, Vec::new());
+        assert_eq!((parse_hour("2026-12-07T15:00"), parse_hour("2026-12-07"), parse_hour("2026-12-07T24:00")), (Some((Day { year: 2026, month: 12, day: 7 }, 15)), None, None));
+    }
+
+    #[test]
+    fn a_places_own_hours_take_how_likely_rain_is_from_the_usual_forecast() {
+        let hour = |hour: u8, temp: f32, rain: Option<u8>| HourAhead { day: Day { year: 2026, month: 12, day: 20 }, hour, sky: Sky::Clear, light: true, temp, rain };
+        let report = |hours: Vec<HourAhead>| Report { place: "Bordeaux".into(), country: "FR".into(), now: 7.0, feels: 5.0, sky: Sky::Clear, words: "Clear", is_day: true, days: Vec::new(), hours };
+        let usual = report(vec![hour(10, 20.0, Some(30)), hour(11, 21.0, Some(80))]);
+        let both = days_after(report(vec![hour(10, 9.0, None), hour(11, 9.5, None), hour(12, 10.0, None)]), &usual);
+        let got: Vec<(u8, f32, Option<u8>)> = both.hours.iter().map(|h| (h.hour, h.temp, h.rain)).collect();
+        assert_eq!(got, [(10, 9.0, Some(30)), (11, 9.5, Some(80)), (12, 10.0, None)]);
+        // Without hours of its own, the usual ones.
+        assert_eq!(days_after(report(Vec::new()), &usual).hours, usual.hours);
+        // Only the usual forecast is asked how likely rain is; both for the hours.
+        let (own, usual) = (forecast_url("meteofrance", 44.84, -0.58), forecast_url("forecast", 44.84, -0.58));
+        assert!(own.contains("&hourly=temperature_2m,weather_code,is_day&forecast_hours=13&") && !own.contains("precipitation_probability"));
+        assert!(usual.contains("&hourly=temperature_2m,weather_code,is_day,precipitation_probability&forecast_hours=13&"));
     }
 
     #[test]

@@ -127,16 +127,27 @@ pub fn parts(r: RectF) -> LeadParts {
     LeadParts { weather, track: Some(track), prev: Some(take(BUTTON)), play: Some(take(BUTTON)), next: Some(take(BUTTON)) }
 }
 
+/// Where the weather's picture and its temperature go in their cell `c`:
+/// together in its middle, however wide the temperature is written
+/// (`temp_w`; "8°" is narrower than "-12°"). The picture, and where the
+/// text starts and how wide it is; at whole DIPs, so the text stays sharp.
+pub fn weather_spots(c: RectF, temp_w: f32) -> (RectF, f32, f32) {
+    let w = temp_w.ceil().clamp(0.0, TEMP_W);
+    let x = (c.x + (c.w - (SKY + SKY_GAP + w)) / 2.0).round();
+    (RectF { x, y: c.y + (c.h - SKY) / 2.0, w: SKY, h: SKY }, x + SKY + SKY_GAP, w)
+}
+
 /// Draws `lead` in its stretch `r`.
 pub fn paint(p: &mut Painter, r: RectF, lead: &Lead, theme: &Theme) {
     let at = parts(r);
     // Text only as high as its line: the painter centres it in its box.
     let line = |c: RectF, x: f32, w: f32| RectF { x, y: c.y + (c.h - LINE) / 2.0, w, h: LINE };
     if let (Some(c), Some(w)) = (at.weather, &lead.weather) {
-        let picture = RectF { x: c.x + SIDE, y: c.y + (c.h - SKY) / 2.0, w: SKY, h: SKY };
-        sky::draw(p, picture, w.sky, w.day);
         let st = TextStyle { size: TEXT, weight: 600, color: theme.text, align: Align::Left, ..TextStyle::default() };
-        p.text(&w.temp, line(c, picture.x + SKY + SKY_GAP, TEMP_W), &st);
+        let (picture, x, tw) = weather_spots(c, p.text_width(&w.temp, &st));
+        sky::draw(p, picture, w.sky, w.day);
+        // A hair more room than measured: never cut to "…".
+        p.text(&w.temp, line(c, x, tw + 2.0), &st);
     }
     if let (Some(c), Some(t)) = (at.track, &lead.track) {
         // Paused, the title steps back.
@@ -192,6 +203,19 @@ mod tests {
         assert_eq!((prev.x, play.x, next.x), (t.x + t.w, prev.x + BUTTON, play.x + BUTTON));
         assert_eq!(next.x + next.w, r.x + r.w);
         assert!([w, t, prev, play, next].iter().all(|c| c.y == r.y && c.h == r.h));
+    }
+
+    #[test]
+    fn the_weather_stands_in_the_middle_of_its_cell_however_wide_its_number() {
+        let c = RectF { x: 6.0, y: 0.0, w: WEATHER_LEN, h: 36.0 };
+        for temp_w in [11.0, 19.4, 34.0] {
+            let (picture, x, w) = weather_spots(c, temp_w);
+            let (left, right) = (picture.x - c.x, c.x + c.w - (x + w));
+            assert!((left - right).abs() <= 1.0, "{temp_w}: {left} {right}");
+            assert_eq!((x, picture.y, picture.x.fract()), (picture.x + SKY + SKY_GAP, 9.0, 0.0));
+        }
+        // The widest number fills the room it had before.
+        assert_eq!(weather_spots(c, 80.0), (RectF { x: 12.0, y: 9.0, w: SKY, h: SKY }, 35.0, TEMP_W));
     }
 
     #[test]
