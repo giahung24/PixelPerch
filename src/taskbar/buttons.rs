@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use windows::Win32::Foundation::{LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::SystemServices::MK_LBUTTON;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::SystemInformation::GetTickCount64;
@@ -1303,10 +1303,21 @@ fn answer_min_rect(lp: isize, find: impl FnOnce(isize) -> Option<RectI>) -> LRES
     // keeps alive for this call.
     let hwnd = unsafe { (*info).hwnd.0 as isize };
     let Some(r) = find(hwnd) else { return LRESULT(0) };
+    // SAFETY: as above; the four numbers fit in the RECT they start.
     unsafe {
-        (*info).rc = RECT { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+        (&raw mut (*info).rc).cast::<[i16; 4]>().write_unaligned(min_rect_words(r));
     }
     LRESULT(1)
+}
+
+/// A rectangle as Windows reads it from an answer to `HSHELL_GETMINRECT`:
+/// left, top, right and bottom as four 16-bit numbers at the start of the
+/// RECT, whatever the header says. Written as a RECT, a button at
+/// (900, 1030) was read as the line from 900 to 1030 along the screen's top
+/// edge: the window flew up there, or only faded when that line was empty.
+fn min_rect_words(r: RectI) -> [i16; 4] {
+    let word = |v: i32| v.clamp(i16::MIN as i32, i16::MAX as i32) as i16;
+    [word(r.left), word(r.top), word(r.right), word(r.bottom)]
 }
 
 /// `HSHELL_GETMINRECT` while the host is busy: from where the buttons were
@@ -1345,6 +1356,27 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_minimising_window_is_told_its_button_in_16_bit_numbers() {
+        use windows::Win32::Foundation::{HWND, RECT};
+        let button = RectI { left: 900, top: 1030, right: 948, bottom: 1078 };
+        let mut info = SHELLHOOKINFO { hwnd: HWND(7 as *mut _), rc: RECT { left: -1, top: -1, right: -1, bottom: -1 } };
+        let lp = &raw mut info as isize;
+        assert_eq!(answer_min_rect(lp, |hwnd| (hwnd == 7).then_some(button)), LRESULT(1));
+        // SAFETY: a RECT is 16 bytes of plain numbers.
+        let read: [i16; 4] = unsafe { (&raw const info.rc).cast::<[i16; 4]>().read_unaligned() };
+        assert_eq!(read, [900, 1030, 948, 1078]);
+
+        // A window without a button: no answer, nothing written.
+        let mut other = SHELLHOOKINFO { hwnd: HWND(8 as *mut _), rc: RECT { left: 1, top: 2, right: 3, bottom: 4 } };
+        assert_eq!(answer_min_rect(&raw mut other as isize, |_| None), LRESULT(0));
+        assert_eq!(other.rc, RECT { left: 1, top: 2, right: 3, bottom: 4 });
+
+        // A screen left of or above the main one, and numbers out of reach.
+        assert_eq!(min_rect_words(RectI { left: -1920, top: -40, right: -1872, bottom: 8 }), [-1920, -40, -1872, 8]);
+        assert_eq!(min_rect_words(RectI { left: -40000, top: 0, right: 40000, bottom: 1 }), [i16::MIN, 0, i16::MAX, 1]);
+    }
 
     #[test]
     fn our_own_windows_take_the_icon_from_our_program() {

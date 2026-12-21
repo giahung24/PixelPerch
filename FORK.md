@@ -295,13 +295,16 @@ window as small as the dock, the dock would be seen to jump.
   as small as the dock, moved with it.
 
 **A window that minimises** should fly into its app's button, on the dock
-of its own screen (`Host::buttons_on_screen`); on the owner's PC it still
-doesn't, see "Put off" under Milestones. Windows asks where
+of its own screen (`Host::buttons_on_screen`). Windows asks where
 (`HSHELL_GETMINRECT`) and wants the answer at once; when a click on the
 button did the minimising, it asks while the host is busy, and the
-original then gave none, so the window flew to a corner of the screen or
-only faded. Where the buttons are is noted at every draw for that
-(`note_buttons`, `min_rect_noted`).
+original then gave none. Where the buttons are is noted at every draw for
+that (`note_buttons`, `min_rect_noted`). The answer is four 16-bit numbers
+at the start of the RECT (`min_rect_words`), not the RECT the header
+shows: the original wrote a RECT, which Windows read as a line along the
+screen's top edge, so the window flew up there or only faded. Other
+taskbars (ManagedShell, RetroBar, ReactOS) write it the same way. Not yet
+tried on the owner's PC.
 
 ## The left piece
 
@@ -533,12 +536,11 @@ is done.
     with commas between (`typed_value`). Nothing is written when nothing
     changed.
 
-Put off, to look at again: **a window minimised from its dock button**
-still flies to the top of the screen or only fades. Answering
-`HSHELL_GETMINRECT` while the host is busy (`min_rect_noted`) did not
-change it on the owner's PC, so the cause is elsewhere: perhaps the
-question never reaches the dock's window, or Windows wants it answered by
-the window it knows as the taskbar.
+Looked at again: **a window minimised from its dock button** flew to the
+top of the screen or only faded, also after `HSHELL_GETMINRECT` was
+answered while the host is busy. The answer itself was in the wrong form
+(a RECT instead of four 16-bit numbers); see "A window that minimises"
+above. Waits for a build to be tried.
 
 ## Not proven yet
 

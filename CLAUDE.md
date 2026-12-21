@@ -371,6 +371,10 @@ When trying things in the running app on somebody's PC:
   Use `[NullString]::Value`.
 - `Remove-Item -DeleteKey` works only with a literal `Cert:\` path, not through
   the pipeline.
+- The rectangle in an answer to `HSHELL_GETMINRECT` is four 16-bit numbers,
+  not the RECT that `SHELLHOOKINFO` declares. A RECT is read as a line on the
+  screen's top edge, and a minimising window flies there
+  (`min_rect_words` in `taskbar/buttons.rs`).
 - **Windows answers late in Quick Controls.** It says yes to a radio before it
   has switched it, needs seconds for the Bluetooth list right after, and lets the
   first Wi-Fi list wait until the user answered its question about location. So
