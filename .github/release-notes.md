@@ -1,9 +1,6 @@
-PixelPier wherever you see the name, and this repository's new address.
+A new icon of its own.
 
-- The setup, Settings, the tray icon, Windows' list of apps, the Start menu and Task Manager say PixelPier.
-- The setup talks about the dock, not the island. A copy installed in `Programs\PixelPerch` moves into `Programs\PixelPier`, its settings and history with it.
-- The note under the unread-counts switch fits, and says the administrator's yes is optional.
-- When an update is ready, its card says how to install it: right-click the dock and choose Install update.
-- The repository is now github.com/giahung24/PixelPier; updates come from here.
+- PixelPier's icon is a sea-blue glass tile with the dock's three pieces along its bottom, in place of the purple one with the notch. It shows on the exe, the tray, the Start menu, the setup and Settings.
+- "Support PixelPier" in Settings opens the author's own page.
 
-With 0.0.1 installed, PixelPier offers this version by itself within ten minutes.
+With 0.0.1 or 0.0.2 installed, PixelPier offers this version by itself within ten minutes.

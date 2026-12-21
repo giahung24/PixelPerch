@@ -1,66 +1,66 @@
-# Draws the app icon: a blue-violet glass tile with a black island pill near
-# the top (a small cyan light at its right end). Writes res/pixelperch.ico
-# (every size Windows asks for, each drawn on its own so small ones stay
-# crisp) and the package logos.
+# Draws PixelPier's icon: a sea-blue glass tile with the dock's three pieces
+# along its bottom, a short one, a long one and a short one. Writes
+# res/pixelperch.ico (every size Windows asks for, each drawn on its own so
+# small ones stay crisp) and the Store package's logos. The logos in
+# package/content are left alone: that package is signed, and its key is gone.
 #
 #   python scripts/make-icon.py
 import os
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
 SS = 8  # supersampling
 
-TOP = (98, 132, 255)
-BOTTOM = (124, 66, 246)
-PILL = (10, 10, 16)
-LIGHT = (54, 227, 240)
+TOP = (34, 211, 238)     # cyan, the app's own accent
+BOTTOM = (30, 58, 138)   # deep sea blue
+WHITE = (255, 255, 255)
 
 
-def lerp(a, b, t):
-    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+def gradient(n):
+    """From the top left corner to the bottom right one."""
+    ramp = Image.linear_gradient("L").resize((n, n))
+    # Down plus rightwards: dark in the top left corner, light in the other.
+    diagonal = ImageChops.add(ramp, ramp.rotate(90), scale=2)
+    top = Image.new("RGBA", (n, n), TOP + (255,))
+    bottom = Image.new("RGBA", (n, n), BOTTOM + (255,))
+    return Image.composite(bottom, top, diagonal)
 
 
 def draw(size):
     n = size * SS
-    pad = max(1, round(size * 0.06)) * SS if size >= 24 else SS // 2
+    u = n / 64  # the drawing is made on a grid of 64
+    pad = 3 * u if size >= 24 else 1 * u
     tile = (pad, pad, n - pad, n - pad)
     w = tile[2] - tile[0]
-    radius = round(w * 0.24)
+    radius = w * 0.24
 
-    # Diagonal gradient, clipped to the rounded tile.
-    grad = Image.new("RGBA", (n, n))
-    px = grad.load()
-    for y in range(n):
-        for x in range(n):
-            px[x, y] = lerp(TOP, BOTTOM, (x + y) / (2 * n)) + (255,)
     mask = Image.new("L", (n, n), 0)
     ImageDraw.Draw(mask).rounded_rectangle(tile, radius, fill=255)
     img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    img.paste(grad, (0, 0), mask)
+    img.paste(gradient(n), (0, 0), mask)
 
-    # Glass sheen over the top half.
+    # Glass: a light over the top, fading out by the middle.
     sheen = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     sd = ImageDraw.Draw(sheen)
-    half = tile[1] + w // 2
-    for y in range(tile[1], half):
-        a = round(46 * (1 - (y - tile[1]) / (half - tile[1])))
-        sd.line([(tile[0], y), (tile[2], y)], fill=(255, 255, 255, a))
+    y0, y1 = int(tile[1]), int(tile[1] + w * 0.4)
+    for y in range(y0, y1):
+        a = round(40 * (1 - (y - y0) / (y1 - y0)))
+        sd.line([(tile[0], y), (tile[2], y)], fill=WHITE + (a,))
     clipped = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     clipped.paste(sheen, (0, 0), mask)
     img = Image.alpha_composite(img, clipped)
 
-    # The island: a black pill hanging near the top, with its light.
+    # The three pieces, on the tile's own grid of 58. Small icons get
+    # thicker pieces, or they vanish.
+    s = w / 58
+    thick = 9 if size >= 32 else 12
+    top = 38 - (thick - 9)
     d = ImageDraw.Draw(img)
-    pw, ph = round(w * 0.58), max(round(w * 0.19), 3 * SS)
-    px0 = tile[0] + (w - pw) // 2
-    py0 = tile[1] + round(w * 0.17)
-    d.rounded_rectangle((px0, py0, px0 + pw, py0 + ph), ph // 2, fill=PILL + (255,))
-    if size >= 20:
-        r = round(ph * 0.26)
-        cx, cy = px0 + pw - ph // 2, py0 + ph // 2
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=LIGHT + (255,))
+    for x0, x1, alpha in [(6, 15, 215), (18, 40, 255), (43, 52, 215)]:
+        box = (tile[0] + x0 * s, tile[1] + top * s, tile[0] + x1 * s, tile[1] + (top + thick) * s)
+        d.rounded_rectangle(box, thick * s / 2, fill=WHITE + (alpha,))
     return img.resize((size, size), Image.LANCZOS)
 
 
@@ -68,9 +68,6 @@ def main():
     frames = [draw(s) for s in ICO_SIZES]
     big = frames[-1]
     big.save(os.path.join(ROOT, "res", "pixelperch.ico"), sizes=[(s, s) for s in ICO_SIZES], append_images=frames[:-1])
-    assets = os.path.join(ROOT, "package", "content", "Assets")
-    draw(150).save(os.path.join(assets, "logo.png"))
-    draw(256).save(os.path.join(assets, "logo44.png"))
     store()
     print("icon written:", ICO_SIZES)
 

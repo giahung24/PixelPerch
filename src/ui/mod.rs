@@ -6,6 +6,7 @@ pub mod glide;
 pub mod hover;
 pub mod scroll;
 pub mod painter;
+pub mod pier;
 pub mod tabs;
 pub mod textbox;
 pub mod brand;

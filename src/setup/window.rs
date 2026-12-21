@@ -428,10 +428,8 @@ fn draw(p: &mut Painter, page: &Page, hits: &mut Vec<(RectF, Hit)>) {
 }
 
 fn draw_head(p: &mut Painter) {
-    let accent = p.theme.accent;
-    // A tiny island as the logo.
-    p.round_rect(RectF { x: PAD, y: 38.0, w: 46.0, h: 18.0 }, 9.0, Rgba(0, 0, 0, 0xFF));
-    p.circle(PAD + 37.0, 47.0, 3.4, accent);
+    // PixelPier's logo, beside its name and version.
+    crate::ui::pier::logo(p, RectF { x: PAD + 2.0, y: 26.0, w: 44.0, h: 44.0 });
     let title = TextStyle { size: 22.0, weight: 700, color: WHITE, ..TextStyle::default() };
     p.text("PixelPier", RectF { x: PAD + 60.0, y: 26.0, w: 240.0, h: 30.0 }, &title);
     let sub = TextStyle { size: 12.0, color: faint(0x96), ..TextStyle::default() };
