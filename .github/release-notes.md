@@ -1,5 +1,5 @@
-A tidier second screen.
+The toolbox on every screen, if you like.
 
-- On a second screen with no app open, the dock's middle piece goes and only the clock stays. It comes back as soon as an app opens there or is moved there.
+- Settings, Items: "Toolbox button on" puts the toolbox on the main screen's dock only, as before, or on every screen's. On another screen its popup opens over the button you clicked, on that screen.
 
 With an earlier version installed, PixelPier offers this one by itself within ten minutes.
