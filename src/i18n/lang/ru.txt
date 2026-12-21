@@ -805,3 +805,6 @@ Monkey	Обезьяна
 Rooster	Петух
 Dog	Собака
 Pig	Свинья
+Start button on	Кнопка «Пуск» на
+Search button on	Кнопка поиска на
+With more than one screen; Windows opens it on the main screen either way	Если экранов несколько; Windows в любом случае открывает его на основном экране

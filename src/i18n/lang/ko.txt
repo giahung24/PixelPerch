@@ -805,3 +805,6 @@ Monkey	원숭이
 Rooster	닭
 Dog	개
 Pig	돼지
+Start button on	시작 단추 표시 위치
+Search button on	검색 단추 표시 위치
+With more than one screen; Windows opens it on the main screen either way	화면이 둘 이상일 때, 어느 쪽이든 Windows는 주 화면에 엽니다

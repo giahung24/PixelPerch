@@ -938,11 +938,11 @@ impl Host {
             lead: self.lead(),
             accent: self.theme.accent,
             hover: self.hover.filter(|(h, _)| *h == hwnd.0 as isize).map(|(_, p)| p),
-            search: self.cfg.search,
+            search: button_here(self.cfg.search, self.cfg.search_screens, self.bars[i].monitor.primary),
             mic: self.mic_button(),
             lang: self.lang.clone(),
             start_logo: self.cfg.start_logo,
-            start: start_here(self.cfg.start, self.bars[i].monitor.primary),
+            start: button_here(self.cfg.start, self.cfg.start_screens, self.bars[i].monitor.primary),
             battery: self.battery,
             net: self.cfg.network.then_some(self.net),
             net_rates: self.live.as_ref().map(|l| l.rates),
@@ -1600,11 +1600,13 @@ fn quick_button(setting: crate::config::QuickButton, battery: bool, network: boo
     }
 }
 
-/// Whether a dock has the Start button (this fork): on the main screen
-/// only. Windows opens Start there whichever screen it was asked from, so
-/// a button on another screen's dock would open it away from the pointer.
-fn start_here(setting: bool, main_screen: bool) -> bool {
-    setting && main_screen
+/// Whether a dock has the Start (or the Search) button (this fork): while
+/// it is switched on, on the main screen, and on the others only when
+/// `screens` says every screen. Windows opens Start and Search on the main
+/// screen whichever screen asked, so a button on another screen's dock
+/// opens them away from the pointer.
+fn button_here(setting: bool, screens: crate::config::BarMonitors, main_screen: bool) -> bool {
+    setting && (main_screen || screens == crate::config::BarMonitors::All)
 }
 
 /// What plays, with all the music service said of it; none while nothing
@@ -1751,11 +1753,17 @@ mod tests {
     }
 
     #[test]
-    fn only_the_main_screens_dock_has_the_start_button() {
-        assert!(start_here(true, true));
-        // Windows would open Start on the main screen from there too.
-        assert!(!start_here(true, false));
-        assert!(!start_here(false, true) && !start_here(false, false));
+    fn only_the_main_screens_dock_has_start_and_search_unless_told() {
+        use crate::config::BarMonitors::{All, Primary};
+        assert!(button_here(true, Primary, true));
+        // Windows would open it on the main screen from there too.
+        assert!(!button_here(true, Primary, false));
+        // The owner may want it on every screen all the same.
+        assert!(button_here(true, All, false) && button_here(true, All, true));
+        // Switched off, it is nowhere.
+        assert!(!button_here(false, All, true) && !button_here(false, All, false) && !button_here(false, Primary, true));
+        let cfg = crate::config::TaskbarCfg::default();
+        assert_eq!((cfg.start_screens, cfg.search_screens), (Primary, Primary));
     }
 
     #[test]

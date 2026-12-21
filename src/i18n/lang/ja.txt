@@ -805,3 +805,6 @@ Monkey	猿
 Rooster	鶏
 Dog	犬
 Pig	豚
+Start button on	スタートボタンの表示先
+Search button on	検索ボタンの表示先
+With more than one screen; Windows opens it on the main screen either way	複数の画面があるとき。どちらでも Windows はメイン画面に開きます

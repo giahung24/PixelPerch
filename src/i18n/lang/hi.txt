@@ -805,3 +805,6 @@ Monkey	बंदर
 Rooster	मुर्गा
 Dog	कुत्ता
 Pig	सूअर
+Start button on	स्टार्ट बटन यहाँ
+Search button on	खोज बटन यहाँ
+With more than one screen; Windows opens it on the main screen either way	एक से ज़्यादा स्क्रीन होने पर; Windows इसे हर हाल में मुख्य स्क्रीन पर खोलता है

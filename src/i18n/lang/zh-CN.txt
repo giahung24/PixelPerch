@@ -805,3 +805,6 @@ Monkey	猴
 Rooster	鸡
 Dog	狗
 Pig	猪
+Start button on	“开始”按钮显示在
+Search button on	搜索按钮显示在
+With more than one screen; Windows opens it on the main screen either way	有多个屏幕时；无论哪种，Windows 都在主屏幕上打开

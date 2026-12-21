@@ -805,3 +805,6 @@ Monkey	Affe
 Rooster	Hahn
 Dog	Hund
 Pig	Schwein
+Start button on	Start-Schaltfläche auf
+Search button on	Suche-Schaltfläche auf
+With more than one screen; Windows opens it on the main screen either way	Bei mehreren Bildschirmen; Windows öffnet es in jedem Fall auf dem Hauptbildschirm

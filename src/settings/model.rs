@@ -253,9 +253,22 @@ fn dock_pages() -> Vec<Page> {
         o.key("taskbar", "apps"),
         o.key("taskbar", "tray"),
     ];
+    // Which screens' docks have a button: the main one's, or every one's.
+    let screens = |label, key, get: fn(&Config) -> &'static str| {
+        Some(row(
+            label,
+            k!("With more than one screen; Windows opens it on the main screen either way"),
+            Control::Choice { table: "taskbar", key, options: &[("primary", k!("Main screen")), ("all", k!("Every screen"))], get },
+        ))
+    };
+    fn on(m: BarMonitors) -> &'static str {
+        if m == BarMonitors::All { "all" } else { "primary" }
+    }
     let items = vec![
         o.key("taskbar", "start"),
+        screens(k!("Start button on"), "start_screens", |c| on(c.taskbar.start_screens)),
         o.key("taskbar", "search"),
+        screens(k!("Search button on"), "search_screens", |c| on(c.taskbar.search_screens)),
         apart(o.key("taskbar", "mic")),
         said(o.key("taskbar", "network"), k!("Wi-Fi or cable; point at it to see how fast it is")),
         o.key("taskbar", "net_speed"),
@@ -963,7 +976,7 @@ mod tests {
         size.extend([("island", "expanded_w"), ("island", "expanded_h")]);
         size.extend(taskbar(&["monitors", "apps", "tray"]));
         assert_eq!(keys_of("Size & position"), size);
-        assert_eq!(keys_of("Items"), taskbar(&["start", "search", "mic", "network", "net_speed", "sound", "language", "clock", "desktop", "desktop_line", "badges"]));
+        assert_eq!(keys_of("Items"), taskbar(&["start", "start_screens", "search", "search_screens", "mic", "network", "net_speed", "sound", "language", "clock", "desktop", "desktop_line", "badges"]));
         let mut behaviour = taskbar(&["autohide", "hide", "under", "wheel_volume", "battery"]);
         behaviour.push(("preview", "enabled"));
         assert_eq!(keys_of("Behaviour"), behaviour);

@@ -509,6 +509,7 @@ Screenshot key
 Screenshot taken
 Scroll over the dock to turn the volume
 Search
+Search button on
 Search key
 Search on the dock
 Search the web for “{}”
@@ -552,6 +553,7 @@ Speakers
 Start
 Start at the top and add below, or centred along the side
 Start button
+Start button on
 Start on the dock
 Start settings
 Start with Windows
@@ -748,6 +750,7 @@ Wired
 With Auto-hide off: maximised windows fill the screen
 With Auto-hide on
 With more than one screen
+With more than one screen; Windows opens it on the main screen either way
 Without it, right-click the dock for Settings and Quit
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer

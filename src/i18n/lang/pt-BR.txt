@@ -805,3 +805,6 @@ Monkey	Macaco
 Rooster	Galo
 Dog	Cão
 Pig	Porco
+Start button on	Botão Iniciar em
+Search button on	Botão Pesquisar em
+With more than one screen; Windows opens it on the main screen either way	Com mais de uma tela; o Windows abre na tela principal de qualquer forma

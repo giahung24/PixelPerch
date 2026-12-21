@@ -805,3 +805,6 @@ Monkey	Khỉ
 Rooster	Gà
 Dog	Chó
 Pig	Lợn
+Start button on	Nút Start trên
+Search button on	Nút Tìm kiếm trên
+With more than one screen; Windows opens it on the main screen either way	Khi có nhiều màn hình; Windows luôn mở nó ở màn hình chính

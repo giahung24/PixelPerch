@@ -729,6 +729,11 @@ pub struct TaskbarCfg {
     pub desktop_line: bool,
     /// The button for Windows' search, after Start.
     pub search: bool,
+    /// Which screens' docks have the Start and the Search button (this
+    /// fork): the main one's only unless told. Windows opens both on the
+    /// main screen whichever screen asks.
+    pub start_screens: BarMonitors,
+    pub search_screens: BarMonitors,
     /// The microphone's button; a click opens its settings.
     pub mic: bool,
     /// The network's button; a click shows its speed.
@@ -831,6 +836,8 @@ impl Default for TaskbarCfg {
             desktop_line: false,
             // The original: true.
             search: false,
+            start_screens: BarMonitors::Primary,
+            search_screens: BarMonitors::Primary,
             mic: true,
             network: true,
             net_speed: false,
