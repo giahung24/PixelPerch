@@ -464,6 +464,7 @@ pub fn sync(cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
 fn sync_slot(slot: &mut Option<Host>, cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
     calbar::set_lunar(cfg.calendar.lunar);
     weatherbar::set_forecast(cfg.widgets.forecast);
+    tabsbar::set_any(crate::app::dock_has_tabs(cfg));
     let want = mode_of(&cfg.taskbar);
     if let Some(h) = slot.as_mut()
         && Some(h.mode) == want
@@ -947,8 +948,8 @@ impl Host {
             net_rates: self.live.as_ref().map(|l| l.rates),
             sound: self.sound.filter(|_| self.cfg.sound),
             quick: quick_button(self.cfg.quick, self.battery.is_some(), self.cfg.network, self.sound.is_some() && self.cfg.sound),
-            // The popup always has a tab: the Calendar can't be switched off.
-            tabs: true,
+            // While a tab that shows in the popup is switched on.
+            tabs: tabsbar::any(),
             tasks,
             tray,
             chevron,

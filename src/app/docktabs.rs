@@ -529,10 +529,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_popup_shows_every_tab_switched_on_but_the_music_and_the_notifications() {
+    fn the_popup_shows_every_tab_switched_on_but_those_that_work_unseen() {
         let have = [PanelId::Music, PanelId::Calendar, PanelId::Tools, PanelId::Clipboard, PanelId::Notifications];
-        assert_eq!(shown(&have), [PanelId::Calendar, PanelId::Tools, PanelId::Clipboard]);
-        assert!(shown(&[PanelId::Music]).is_empty());
+        // The calendar has its own popup, from the clock.
+        assert_eq!(shown(&have), [PanelId::Tools, PanelId::Clipboard]);
+        assert!(shown(&[PanelId::Music, PanelId::Calendar]).is_empty());
     }
 
     #[test]

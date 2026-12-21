@@ -3,8 +3,25 @@
 //! tabs it shows (Clipboard, Tools): two of a tab would each keep a history
 //! of their own (see `app/docktabs.rs`).
 
+use std::cell::Cell;
+
 use super::Host;
 use crate::events::AppEvent;
+
+thread_local! {
+    /// The popup would have a tab to show (`app::dock_has_tabs`): its
+    /// button is on the dock only then.
+    static ANY: Cell<bool> = const { Cell::new(true) };
+}
+
+/// Takes from the config whether there is a tab for the popup.
+pub fn set_any(any: bool) {
+    ANY.set(any);
+}
+
+pub fn any() -> bool {
+    ANY.get()
+}
 
 impl Host {
     /// A click on the tabs button of bar `i`: the app opens the popup over

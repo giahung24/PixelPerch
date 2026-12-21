@@ -448,8 +448,17 @@ fn app_of_popup(popup: Option<&PopupKind>) -> Option<&str> {
 const NO_DOCK_TAB: [PanelId; 2] = [PanelId::Search, PanelId::Shelf];
 /// Tabs that work for the dock without standing in its popup (this fork):
 /// the Music tab has the service the small player and the music popup
-/// follow, the Notifications tab the listener the badges count from.
-pub const UNSEEN_ON_DOCK: [PanelId; 2] = [PanelId::Music, PanelId::Notifications];
+/// follow, the Notifications tab the listener the badges count from, and
+/// the Calendar tab keeps the reminders and says when one is due. What
+/// each shows has a popup of its own on the dock (the calendar's opens
+/// from the clock).
+pub const UNSEEN_ON_DOCK: [PanelId; 3] = [PanelId::Music, PanelId::Notifications, PanelId::Calendar];
+
+/// Whether the dock's popup would have a tab to show with `cfg`: its
+/// button is on the dock only then.
+pub fn dock_has_tabs(cfg: &Config) -> bool {
+    !docktabs::shown(&panel_ids(cfg)).is_empty()
+}
 /// Tabs there always are without a notch, whatever `panels` says: the
 /// music's service, and the Calendar, which waits for the reminders.
 const DOCK_ALWAYS: [&str; 2] = ["music", "calendar"];
@@ -3065,8 +3074,13 @@ mod tests {
         cfg.panels = ["search", "shelf", "tools", "notifications"].map(String::from).to_vec();
         // In their usual places among the others.
         assert_eq!(panel_ids(&cfg), [PanelId::Music, PanelId::Calendar, PanelId::Tools, PanelId::Notifications]);
+        assert!(dock_has_tabs(&cfg));
+        // With only the tabs that work unseen, the popup has nothing to
+        // show, and its button isn't on the dock.
         cfg.panels.clear();
         assert_eq!(panel_ids(&cfg), [PanelId::Music, PanelId::Calendar]);
+        assert!(!dock_has_tabs(&cfg));
+        assert!(dock_has_tabs(&Config::default()));
         // With the notch, the tabs are those of the list, as in the original.
         cfg.island.enabled = true;
         assert_eq!(panel_ids(&cfg), [PanelId::Music]);
