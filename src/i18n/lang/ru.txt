@@ -807,3 +807,4 @@ Start button on	Кнопка «Пуск» на
 Search button on	Кнопка поиска на
 With more than one screen; Windows opens it on the main screen either way	Если экранов несколько; Windows в любом случае открывает его на основном экране
 Toolbox	Набор инструментов
+{}: right-click the dock and choose Install update	{}: щёлкните док правой кнопкой и выберите «Установить обновление»

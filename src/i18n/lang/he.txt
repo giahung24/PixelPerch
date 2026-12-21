@@ -808,3 +808,4 @@ Start button on	לחצן התחל ב־
 Search button on	לחצן החיפוש ב־
 With more than one screen; Windows opens it on the main screen either way	עם יותר ממסך אחד; Windows פותח אותו במסך הראשי בכל מקרה
 Toolbox	ארגז כלים
+{}: right-click the dock and choose Install update	{}: לחצו לחיצה ימנית על הרציף ובחרו התקנת עדכון

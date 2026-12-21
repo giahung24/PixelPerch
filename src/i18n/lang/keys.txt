@@ -797,6 +797,7 @@ under 1 min
 {}, feels like {}
 {}/{} (leap month)
 {}: open the island and click Update
+{}: right-click the dock and choose Install update
 {}d
 {}h
 {}m

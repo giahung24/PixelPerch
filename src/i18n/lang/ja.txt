@@ -807,3 +807,4 @@ Start button on	スタートボタンの表示先
 Search button on	検索ボタンの表示先
 With more than one screen; Windows opens it on the main screen either way	複数の画面があるとき。どちらでも Windows はメイン画面に開きます
 Toolbox	ツールボックス
+{}: right-click the dock and choose Install update	{}: ドックを右クリックして「更新をインストール」を選択

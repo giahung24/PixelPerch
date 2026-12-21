@@ -2092,7 +2092,9 @@ impl App {
             _ => String::new(),
         };
         if update::note(s) {
-            self.note(GLYPH_UPDATE, tr("Update ready"), &trf("{}: open the island and click Update", &[&version]));
+            // Without the notch, the dock's right-click menu installs it.
+            let how = if self.cfg.current.island.enabled { tr("{}: open the island and click Update") } else { tr("{}: right-click the dock and choose Install update") };
+            self.note(GLYPH_UPDATE, tr("Update ready"), &trf(how, &[&version]));
         }
         crate::settings::window::refresh();
         self.redraw();

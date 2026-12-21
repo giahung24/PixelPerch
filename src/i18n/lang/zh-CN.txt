@@ -807,3 +807,4 @@ Start button on	“开始”按钮显示在
 Search button on	搜索按钮显示在
 With more than one screen; Windows opens it on the main screen either way	有多个屏幕时；无论哪种，Windows 都在主屏幕上打开
 Toolbox	工具箱
+{}: right-click the dock and choose Install update	{}：右键单击程序坞，选择“安装更新”

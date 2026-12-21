@@ -807,3 +807,4 @@ Start button on	Botão Iniciar em
 Search button on	Botão Pesquisar em
 With more than one screen; Windows opens it on the main screen either way	Com mais de uma tela; o Windows abre na tela principal de qualquer forma
 Toolbox	Caixa de ferramentas
+{}: right-click the dock and choose Install update	{}: clique com o botão direito no dock e escolha Instalar atualização

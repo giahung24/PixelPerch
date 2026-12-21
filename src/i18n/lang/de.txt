@@ -807,3 +807,4 @@ Start button on	Start-Schaltfläche auf
 Search button on	Suche-Schaltfläche auf
 With more than one screen; Windows opens it on the main screen either way	Bei mehreren Bildschirmen; Windows öffnet es in jedem Fall auf dem Hauptbildschirm
 Toolbox	Werkzeugkasten
+{}: right-click the dock and choose Install update	{}: Rechtsklick auf das Dock und „Update installieren“ wählen

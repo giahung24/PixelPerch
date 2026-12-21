@@ -807,3 +807,4 @@ Start button on	Nút Start trên
 Search button on	Nút Tìm kiếm trên
 With more than one screen; Windows opens it on the main screen either way	Khi có nhiều màn hình; Windows luôn mở nó ở màn hình chính
 Toolbox	Hộp công cụ
+{}: right-click the dock and choose Install update	{}: nhấp chuột phải vào dock và chọn Cài đặt bản cập nhật

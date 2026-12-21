@@ -807,3 +807,4 @@ Start button on	स्टार्ट बटन यहाँ
 Search button on	खोज बटन यहाँ
 With more than one screen; Windows opens it on the main screen either way	एक से ज़्यादा स्क्रीन होने पर; Windows इसे हर हाल में मुख्य स्क्रीन पर खोलता है
 Toolbox	टूलबॉक्स
+{}: right-click the dock and choose Install update	{}: डॉक पर राइट-क्लिक करें और अपडेट इंस्टॉल करें चुनें

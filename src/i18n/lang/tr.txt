@@ -807,3 +807,4 @@ Start button on	Başlat düğmesi
 Search button on	Arama düğmesi
 With more than one screen; Windows opens it on the main screen either way	Birden çok ekran varken; Windows onu her durumda ana ekranda açar
 Toolbox	Araç kutusu
+{}: right-click the dock and choose Install update	{}: dock'a sağ tıklayın ve Güncellemeyi yükle'yi seçin
