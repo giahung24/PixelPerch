@@ -50,7 +50,6 @@ mod quickbar;
 pub mod quickpop;
 pub mod pins;
 mod relaunch;
-mod startbtn;
 pub mod tasks;
 mod tip;
 pub mod tray;
@@ -943,7 +942,7 @@ impl Host {
             mic: self.mic_button(),
             lang: self.lang.clone(),
             start_logo: self.cfg.start_logo,
-            start: self.cfg.start,
+            start: start_here(self.cfg.start, self.bars[i].monitor.primary),
             battery: self.battery,
             net: self.cfg.network.then_some(self.net),
             net_rates: self.live.as_ref().map(|l| l.rates),
@@ -1507,8 +1506,6 @@ impl Host {
                     Some(BarHit::Tabs) => self.ask_tabs(i),
                     Some(BarHit::Weather) => self.toggle_weather(i),
                     Some(BarHit::Start) if self.start_was_open => winwatch::close_start(),
-                    // On the screen of the dock that was clicked.
-                    Some(BarHit::Start) => startbtn::open_on(self.bars[i].monitor.rect),
                     Some(BarHit::Search) if self.search_was_open => winwatch::close_search(),
                     Some(h) => click(h, &self.tx, self.group_opens(), self.quick_was_open),
                     None => {}
@@ -1601,6 +1598,13 @@ fn quick_button(setting: crate::config::QuickButton, battery: bool, network: boo
         QuickButton::Never => false,
         QuickButton::Auto => !(battery || network || sound),
     }
+}
+
+/// Whether a dock has the Start button (this fork): on the main screen
+/// only. Windows opens Start there whichever screen it was asked from, so
+/// a button on another screen's dock would open it away from the pointer.
+fn start_here(setting: bool, main_screen: bool) -> bool {
+    setting && main_screen
 }
 
 /// What plays, with all the music service said of it; none while nothing
@@ -1744,6 +1748,14 @@ mod tests {
         assert_eq!(right_menu(None), RightMenu::Dock, "an empty part keeps the dock's menu");
         assert_eq!(right_menu(Some(BarHit::Clock)), RightMenu::Dock);
         assert_eq!(WIN_X, [VK_LWIN.0, b'X' as u16]);
+    }
+
+    #[test]
+    fn only_the_main_screens_dock_has_the_start_button() {
+        assert!(start_here(true, true));
+        // Windows would open Start on the main screen from there too.
+        assert!(!start_here(true, false));
+        assert!(!start_here(false, true) && !start_here(false, false));
     }
 
     #[test]

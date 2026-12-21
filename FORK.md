@@ -48,7 +48,7 @@ this file says what the fork changes and what is decided. Keep it true.
 | The tabs button | a button in the status piece (`status_order` item `tabs`, before the clock) opens the island's own tabs in a popup over the dock: every tab switched on in Settings but Music, Notifications and Calendar, which work unseen; Search and the Shelf are not made without a notch | `app/docktabs.rs` (the app owns it), `taskbar/tabsbar.rs`, `FlyoutKind::Tabs`, `AppEvent::DockTabs`, `WM_APP_TABS` |
 | Reminders from the dock | typed into the box at the bottom of the calendar popup's card; the Calendar tab keeps them | `taskbar/calpop.rs` (`Write`, `take_reminder`), `calbar.rs`, `AppEvent::AddReminder` |
 | Notes on the dock | what the island's popups said: a reminder that is due and the note before an event stay on a glass card over the status piece until their cross is pressed; a timer that ran out, what the Tools tab has done and errors go after a few seconds. The card never takes the focus, and is away while a fullscreen app has the main screen | `taskbar/notepop.rs`, `taskbar/notebar.rs`, `FlyoutKind::Notes`, `PopupKind::on_dock`, `taskbar::note` |
-| Start on the clicked dock's screen | Windows opens Start on the main screen for its key and its taskbar's command; a click on another screen's dock presses the Start button of Windows' own (hidden) taskbar there, through UI Automation, on a thread of its own. Without such a taskbar, or when the press fails: as before | `taskbar/startbtn.rs`, `explorer::explorer_second_trays` |
+| Start on the main screen's dock only | Windows opens Start on the main screen whichever screen it is asked from (its key, its taskbar's command; pressing the hidden taskbar's own button on another screen through UI Automation was tried and did nothing), so a dock on another screen has no Start button | `taskbar/mod.rs` (`start_here`) |
 | The popup's day card | laid out as the Calendar tab's: the number large, beside it the weekday, how far it is with its week, and the time (today) or the month; one lunar line under it: a moon, the lunar date, and the year's Vietnamese name with its animal in the user's language ("13/11 · Bính Ngọ (Cheval)"; no animal in Vietnamese, or when the line is too long). A reminder is one line with a tick once due, a bell before, and a cross that takes it away; an event of a linked calendar has none | `calpop.rs` (`paint_card`, `Mark`, `rows`, `hit_in`, `remove_line`), `calbar.rs` (`TIMER_CLOCK`), `AppEvent::RemoveReminder` |
 | Settings | pages by what a setting is about (General, Appearance, Size & position, Items, Behaviour, Weather, Music, Calendar, Tabs, Clipboard, AI, Data & about); the notch's rows, the Notifications page and the look for updates left out; new rows: three pieces, the weather's place, unit and first view, the media to pass over; boxes that words are typed into | `settings/model.rs` (`pages` = `dock_pages()`, rows taken from `all_pages()` by `Pool`; `Control::Text`, `Control::About`, `typed_value`), `settings/window.rs` (`typing`, `WM_CHAR`, `draw_about`) |
 | Lunar dates | the Vietnamese lunar calendar, worked out in the program; `[calendar] lunar` (on), "Lunar dates" on Settings' Calendar page | `calendar/lunar.rs` |
@@ -541,13 +541,6 @@ question never reaches the dock's window, or Windows wants it answered by
 the window it knows as the taskbar.
 
 ## Not proven yet
-
-- **Start on another screen** (`taskbar/startbtn.rs`): written from what is
-  documented, never run. It presses the Start button of Windows' own
-  taskbar on that screen through UI Automation, while that taskbar is
-  hidden. Should the button not take a press then, the click still opens
-  Start on the main screen, as before. It needs Windows' "Show my taskbar
-  on all displays".
 
 - **Step 1 compiles and its tests pass, but it has never run on a PC.** The
   tests only cover what is worked out, not windows. It leans on things

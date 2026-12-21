@@ -121,11 +121,6 @@ pub fn hidden_tray_rects() -> Vec<RectI> {
     tray_rects(false)
 }
 
-/// Windows' taskbars on the other screens, where it shows them.
-pub fn explorer_second_trays() -> Vec<HWND> {
-    windows_of_class(w!("Shell_SecondaryTrayWnd"))
-}
-
 /// Windows' main taskbar window (Explorer's `Shell_TrayWnd`), never ours.
 pub fn explorer_main_tray() -> Option<HWND> {
     windows_of_class(w!("Shell_TrayWnd")).into_iter().next()
