@@ -24,7 +24,12 @@ pub const EXE: &str = "pixelperch.exe";
 const NEW: &str = "pixelperch.new";
 /// What an update took the place of.
 const OLD: &str = "pixelperch.old";
-const NAME: &str = "PixelPerch";
+/// What Windows' list of apps and the Start menu call it, and the folder
+/// it goes in. The program and the list's key keep the original's names,
+/// which updates and the copy already installed go by.
+const NAME: &str = "PixelPier";
+/// The folder's name in copies installed before (`folder_in`).
+const OLD_NAME: &str = "PixelPerch";
 /// How Windows' list of apps knows it.
 const APPS_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PixelPerch");
 /// The app has this long to end by itself.
@@ -49,20 +54,20 @@ fn installed() -> Option<PathBuf> {
 }
 
 pub fn default_dir() -> PathBuf {
-    let usual = || known(&FOLDERID_LocalAppData).unwrap_or_else(|| PathBuf::from(r"C:\")).join(r"Programs\PixelPerch");
+    let usual = || known(&FOLDERID_LocalAppData).unwrap_or_else(|| PathBuf::from(r"C:\")).join(r"Programs\PixelPier");
     installed().filter(|d| d.is_absolute()).unwrap_or_else(usual)
 }
 
 /// A folder of its own in the one picked.
 pub fn folder_in(picked: &Path) -> PathBuf {
-    let own = picked.file_name().is_some_and(|n| n.eq_ignore_ascii_case(NAME)) || picked.join(EXE).is_file();
+    let own = picked.file_name().is_some_and(|n| n.eq_ignore_ascii_case(NAME) || n.eq_ignore_ascii_case(OLD_NAME)) || picked.join(EXE).is_file();
     if own { picked.into() } else { picked.join(NAME) }
 }
 
 /// Ends the running app, wherever it was started from.
 fn quit_running() -> Result<(), String> {
     let Ok(app) = (unsafe { FindWindowW(CLASS_NAME, None) }) else { return Ok(()) };
-    end(app).map_err(|e| trf("PixelPerch is still running and couldn't be closed: {}", &[&e]))
+    end(app).map_err(|e| trf("PixelPier is still running and couldn't be closed: {}", &[&e]))
 }
 
 fn end(app: HWND) -> windows::core::Result<()> {
@@ -182,6 +187,8 @@ pub fn update(dir: &Path) -> Result<(), String> {
         // Copies that were only unpacked aren't in Windows' list.
         if installed().is_some_and(|d| d == dir) {
             let _ = list(dir, program.len()).inspect_err(|e| log::debug(&format!("setup: {e}")));
+            // Its Start menu shortcut takes the new name too.
+            let _ = shortcut(dir).inspect_err(|e| log::debug(&format!("setup: {e}")));
         }
         identity::refresh(dir);
         Ok(())
@@ -228,18 +235,26 @@ fn list(dir: &Path, size: usize) -> windows::core::Result<()> {
 }
 
 fn shortcut_file() -> Option<PathBuf> {
-    known(&FOLDERID_Programs).map(|d| d.join("PixelPerch.lnk"))
+    known(&FOLDERID_Programs).map(|d| d.join(format!("{NAME}.lnk")))
+}
+
+/// The shortcut of a copy installed under the original's name.
+fn old_shortcut_file() -> Option<PathBuf> {
+    known(&FOLDERID_Programs).map(|d| d.join(format!("{OLD_NAME}.lnk")))
 }
 
 /// In the Start menu. The app has no window to show, so it opens Settings.
 fn shortcut(dir: &Path) -> windows::core::Result<()> {
+    if let Some(old) = old_shortcut_file() {
+        let _ = std::fs::remove_file(old);
+    }
     let Some(file) = shortcut_file() else { return Ok(()) };
     unsafe {
         let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
         link.SetPath(&HSTRING::from(dir.join(EXE).as_path()))?;
         link.SetArguments(w!("--settings"))?;
         link.SetWorkingDirectory(&HSTRING::from(dir))?;
-        link.SetDescription(&HSTRING::from(tr("Dynamic Island and dock")))?;
+        link.SetDescription(&HSTRING::from(tr("A glass dock for Windows")))?;
         link.cast::<IPersistFile>()?.Save(&HSTRING::from(file.as_path()), true)
     }
 }
@@ -249,7 +264,7 @@ fn shortcut(dir: &Path) -> windows::core::Result<()> {
 pub fn leave_and_uninstall() -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let dir = exe.parent().ok_or("no folder")?;
-    let copy = std::env::temp_dir().join("PixelPerch-Uninstall.exe");
+    let copy = std::env::temp_dir().join("PixelPier-Uninstall.exe");
     std::fs::write(&copy, this_as(false)?).map_err(|e| e.to_string())?;
     start_setup(&copy, super::UNINSTALL_FROM, dir)
 }
@@ -263,19 +278,19 @@ pub fn start_setup(exe: &Path, what: &str, dir: &Path) -> Result<(), String> {
 /// Takes everything back; settings and history only if `data`.
 pub fn uninstall(dir: &Path, data: bool) -> Result<(), String> {
     if !dir.join(EXE).is_file() {
-        return Err(tr("PixelPerch isn't in that folder any more").into());
+        return Err(tr("PixelPier isn't in that folder any more").into());
     }
     quit_running()?;
     // All or nothing: its watchdog, or a scanner, can still hold it.
     if let Err(e) = patiently(|| free(&dir.join(EXE))) {
         let _ = start(dir);
-        return Err(trf("PixelPerch is still in use: {}", &[&e]));
+        return Err(trf("PixelPier is still in use: {}", &[&e]));
     }
     identity::unregister();
     if let Err(e) = crate::autostart::remove() {
         log::debug(&format!("setup: {e}"));
     }
-    if let Some(link) = shortcut_file() {
+    for link in [shortcut_file(), old_shortcut_file()].into_iter().flatten() {
         let _ = std::fs::remove_file(link);
     }
     remove_files(dir, data).map_err(|e| trf("Some files are still in use: {}", &[&e]))?;
@@ -315,8 +330,10 @@ mod tests {
 
     #[test]
     fn it_gets_a_folder_of_its_own() {
-        assert_eq!(folder_in(Path::new(r"D:\Apps")), Path::new(r"D:\Apps\PixelPerch"));
-        assert_eq!(folder_in(Path::new(r"D:\")), Path::new(r"D:\PixelPerch"));
+        assert_eq!(folder_in(Path::new(r"D:\Apps")), Path::new(r"D:\Apps\PixelPier"));
+        assert_eq!(folder_in(Path::new(r"D:\")), Path::new(r"D:\PixelPier"));
+        assert_eq!(folder_in(Path::new(r"D:\Apps\pixelpier")), Path::new(r"D:\Apps\pixelpier"));
+        // A folder of a copy installed under the original's name is its own too.
         assert_eq!(folder_in(Path::new(r"D:\Apps\pixelperch")), Path::new(r"D:\Apps\pixelperch"));
         let d = folder("own");
         std::fs::write(d.join(EXE), "x").unwrap();

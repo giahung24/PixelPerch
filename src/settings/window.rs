@@ -229,7 +229,7 @@ fn create(dev: &RenderDevice) -> Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_NOREDIRECTIONBITMAP,
             CLASS,
-            &HSTRING::from(tr("PixelPerch Settings")),
+            &HSTRING::from(tr("PixelPier Settings")),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -746,7 +746,7 @@ impl Win {
     /// The title bar, in the current language.
     fn retitle(&self) {
         unsafe {
-            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("PixelPerch Settings")));
+            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("PixelPier Settings")));
         }
     }
 
@@ -790,7 +790,7 @@ impl View {
 
     /// The sidebar's Support link: a heart and its words, lit on hover.
     fn draw_support(&self, p: &mut Painter, r: RectF) {
-        nav_item(p, r, self.ptr.look(r), false, SUPPORT_PINK, '\u{EB52}', tr("Support PixelPerch"));
+        nav_item(p, r, self.ptr.look(r), false, SUPPORT_PINK, '\u{EB52}', tr("Support PixelPier"));
     }
 
     /// One page in the sidebar: its icon in its colour and its name, on a
@@ -1128,7 +1128,7 @@ fn draw_brand(p: &mut Painter) {
     p.round_rect(RectF { x: 20.0, y: 32.0, w: 26.0, h: 10.0 }, 5.0, Rgba(0, 0, 0, 0xFF));
     p.circle(41.0, 37.0, 2.0, accent);
     let title = TextStyle { size: 14.0, weight: 600, color: WHITE, ..TextStyle::default() };
-    p.text("PixelPerch", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
+    p.text("PixelPier", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
     let sub = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
     p.text(tr("Settings"), RectF { x: 56.0, y: 41.0, w: 160.0, h: 16.0 }, &sub);
 }
@@ -1268,7 +1268,7 @@ fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits:
         None => version,
     };
     p.text(&line, RectF { x: r.x + INSET, y: r.y + 40.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
-    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project), (tr("Support PixelPerch"), Hit::Support)], hits);
+    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project), (tr("Support PixelPier"), Hit::Support)], hits);
 }
 
 /// What a theme card says: the built-in ones in the current language,

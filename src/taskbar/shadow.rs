@@ -198,7 +198,7 @@ impl Shadow {
     pub fn new(dev: &RenderDevice) -> Result<Shadow> {
         register_class();
         let ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TRANSPARENT;
-        let hwnd = unsafe { CreateWindowExW(ex, CLASS, w!("PixelPerch shadow"), WS_POPUP, 0, 0, 1, 1, None, None, Some(GetModuleHandleW(None)?.into()), None)? };
+        let hwnd = unsafe { CreateWindowExW(ex, CLASS, w!("PixelPier shadow"), WS_POPUP, 0, 0, 1, 1, None, None, Some(GetModuleHandleW(None)?.into()), None)? };
         let built: Result<(DesktopWindowTarget, SpriteVisual, CompositionNineGridBrush)> = (|| {
             unsafe { SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA)? };
             let c = &dev.compositor;

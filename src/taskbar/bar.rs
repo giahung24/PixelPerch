@@ -391,7 +391,7 @@ fn create_window(r: RectI) -> Result<HWND> {
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP,
             CLASS,
-            w!("PixelPerch taskbar"),
+            w!("PixelPier taskbar"),
             WS_POPUP,
             r.left,
             r.top,

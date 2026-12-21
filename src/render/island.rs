@@ -816,7 +816,7 @@ mod tests {
     #[ignore = "moves the pointer onto the running app's island"]
     fn live_the_running_island_opens_where_it_is() {
         use windows::Win32::Foundation::{POINT, RECT};
-        let hwnd = unsafe { FindWindowW(crate::window::overlay::CLASS_NAME, None) }.expect("PixelPerch is running");
+        let hwnd = unsafe { FindWindowW(crate::window::overlay::CLASS_NAME, None) }.expect("PixelPier is running");
         let mut r = RECT::default();
         unsafe { GetWindowRect(hwnd, &mut r).unwrap() };
         let at = RectI { left: r.left - 40, top: r.top, right: r.right + 40, bottom: r.top + 70 };

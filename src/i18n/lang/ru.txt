@@ -1,10 +1,10 @@
-# PixelPerch translations: Русский (Russian) (ru)
+# PixelPier translations: Русский (Russian) (ru)
 #
 # One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
 # Keep every {} : a number or a name goes there. You may move it within the sentence,
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
-# Don't translate PixelPerch, Windows, or names of other products.
+# Don't translate PixelPier, Windows, or names of other products.
 +{} background	+{} в фоне
 +{} more	еще +{}
 0 min	0 мин
@@ -136,7 +136,6 @@ Drizzle	Морось
 Drop files here	Перетащите файлы сюда
 Drop pictures, videos or documents here	Перетащите сюда изображения, видео или документы
 Duplicate	Повторяющийся
-Dynamic Island and dock	Динамический остров и док
 Empty pill	Пустая капсула
 End	Завершить
 Energy saver	Экономия энергии
@@ -321,7 +320,6 @@ Notification access is off	Доступ к уведомлениям выключ
 Notifications	Уведомления
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	Уведомления не настроены: {}. Это можно сделать позже на вкладке «Уведомления».
 Notifications couldn't be set up: {}	Не удалось настроить уведомления: {}
-Notifications in the island	Уведомления на острове
 Notifications need your permission	Для уведомлений нужно ваше разрешение
 Notifications: not set up yet: see the Notifications tab	Уведомления: еще не настроены, см. вкладку «Уведомления»
 Notifications: set up	Уведомления: настроены
@@ -338,13 +336,13 @@ On the island, 10 minutes before each one starts	На острове, за 10 м
 On the left, under “Settings for my calendars”, pick a calendar.	Слева в разделе «Настройки моих календарей» выберите календарь.
 One moment	Минутку
 Only icons on the buttons	Только значки на кнопках
-Only read: PixelPerch never changes your calendar.	Только чтение: PixelPerch никогда не изменяет ваш календарь.
+Only read: PixelPier never changes your calendar.	Только чтение: PixelPier никогда не изменяет ваш календарь.
 Only that screen's	Только этого экрана
 Opacity	Непрозрачность
 Open	Открыть
 Open Google Calendar's settings with the button below.	Откройте настройки Google Календаря кнопкой ниже.
 Open Outlook's shared calendar settings with the button below.	Откройте параметры общих календарей Outlook кнопкой ниже.
-Open PixelPerch when you sign in	Открывать PixelPerch при входе в систему
+Open PixelPier when you sign in	Открывать PixelPier при входе в систему
 Open Todoist's integration settings with the button below.	Откройте настройки интеграций Todoist кнопкой ниже.
 Open after hovering	Открывать после наведения
 Open config file	Открыть файл конфигурации
@@ -368,15 +366,15 @@ Photos	Фотографии
 Pick an area or a window, from any app	Выберите область или окно в любом приложении
 Pin to taskbar	Закрепить на панели задач
 Pinned items are always kept	Закрепленные элементы сохраняются всегда
-PixelPerch Settings	Параметры PixelPerch
-PixelPerch Setup	Установка PixelPerch
-PixelPerch is removed	PixelPerch удален
-PixelPerch is running	PixelPerch запущен
-PixelPerch is still in use: {}	PixelPerch все еще используется: {}
-PixelPerch is still running and couldn't be closed: {}	PixelPerch все еще работает, и его не удалось закрыть: {}
-PixelPerch isn't in that folder any more	PixelPerch больше нет в этой папке
-PixelPerch needs Windows 11.	Для PixelPerch нужна Windows 11.
-PixelPerch's own dock	Собственный док PixelPerch
+PixelPier Settings	Параметры PixelPier
+PixelPier Setup	Установка PixelPier
+PixelPier is removed	PixelPier удален
+PixelPier is running	PixelPier запущен
+PixelPier is still in use: {}	PixelPier все еще используется: {}
+PixelPier is still running and couldn't be closed: {}	PixelPier все еще работает, и его не удалось закрыть: {}
+PixelPier isn't in that folder any more	PixelPier больше нет в этой папке
+PixelPier needs Windows 11.	Для PixelPier нужна Windows 11.
+PixelPier's own dock	Собственный док PixelPier
 Popup time	Время показа окон
 Popups	Всплывающие окна
 Power and battery	Питание и батарея
@@ -397,10 +395,9 @@ Recovery	Восстановление
 Reminder	Напоминание
 Remote Desktop	Удаленный рабочий стол
 Remove	Удалить
-Remove PixelPerch	Удалить PixelPerch
-Remove PixelPerch from this PC?	Удалить PixelPerch с этого компьютера?
+Remove PixelPier	Удалить PixelPier
+Remove PixelPier from this PC?	Удалить PixelPier с этого компьютера?
 Removing. Windows may ask for your permission…	Удаление. Windows может запросить разрешение…
-Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	Наведите указатель на остров вверху экрана, чтобы открыть его. Он запускается вместе с Windows; это и все остальное настраивается в его параметрах.
 Restart	Перезапустить
 Right	Справа
 Rose	Роза
@@ -509,7 +506,7 @@ This file can't be made into that format	Этот файл нельзя прео
 This file can't be read: {}	Не удается прочитать этот файл: {}
 This file couldn't be converted	Не удалось преобразовать этот файл
 This file isn't whole ({} names)	Файл поврежден (имен: {})
-This is PixelPerch {}	Это PixelPerch {}
+This is PixelPier {}	Это PixelPier {}
 This is the newest	Это последняя версия
 This needs Microsoft Office or LibreOffice	Для этого нужен Microsoft Office или LibreOffice
 Thunderstorm	Гроза
@@ -547,7 +544,7 @@ Update ready	Обновление готово
 Updated	Обновлено
 Updates	Обновления
 Updates come from the Microsoft Store	Обновления приходят из Microsoft Store
-Use PixelPerch's taskbar	Использовать панель задач PixelPerch
+Use PixelPier's taskbar	Использовать панель задач PixelPier
 VPN	VPN
 Version {}	Версия {}
 Violet	Фиалка
@@ -563,7 +560,7 @@ What the closed island shows	Что показывает закрытый ост
 What you copy, kept for later	Скопированное, сохраненное на потом
 Whatever you start shows up here	Здесь появится все, что вы запустите
 When nothing is playing	Когда ничего не играет
-Where PixelPerch goes	Куда установить PixelPerch
+Where PixelPier goes	Куда установить PixelPier
 Where things are kept, and the version	Где хранятся данные, и версия
 Which monitor shows the island	На каком мониторе показывать остров
 Which tabs the open island has, and their keys	Какие вкладки есть у открытого острова и их клавиши
@@ -575,8 +572,7 @@ Windows	Windows
 Windows Security	Безопасность Windows
 Windows Update	Центр обновления Windows
 Windows accent colour	Акцентный цвет Windows
-Windows asks for your permission once	Windows запросит разрешение один раз
-Windows asks once; PixelPerch then restarts	Windows спросит один раз, затем PixelPerch перезапустится
+Windows asks once; PixelPier then restarts	Windows спросит один раз, затем PixelPier перезапустится
 Windows behind don't show through; music colours still do	Окна позади не просвечивают, а цвета музыки — да
 Windows can't read that picture	Windows не удается прочитать это изображение
 Windows couldn't join {}	Windows не удалось подключиться к {}
@@ -712,7 +708,7 @@ When several apps have music, the island shows this one	Если музыку в
 Which assistants the AI tab shows	Какие ассистенты показывает вкладка ИИ
 Pop up when Windows' banners are off	Показывать уведомления и без баннеров Windows
 Turn off an app's banners in Windows to see it only here	Отключите баннеры приложения в Windows, чтобы видеть уведомления только на острове
-Support PixelPerch	Поддержать PixelPerch
+Support PixelPier	Поддержать PixelPier
 Start on the dock	«Пуск» на доке
 Off: the Windows key still opens Start	Выкл.: клавиша Windows по-прежнему открывает «Пуск»
 Todo	Задачи
@@ -752,7 +748,7 @@ Lunar New Year is today	Лунный Новый год сегодня
 Lunar dates	Лунные даты
 In the dock's calendar: the lunar date under each day, and the lunar year	В календаре дока: лунная дата под каждым днём и лунный год
 Dock	Док
-The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Собственное окно дока, элементы управления PixelPerch на острове или быстрые настройки Windows
+The dock's own popup, PixelPier's controls on the island, or Windows' quick settings	Собственное окно дока, элементы управления PixelPier на острове или быстрые настройки Windows
 Three pieces	Три части
 The weather and player, the apps, and the status items apart; off, one dock	Погода и плеер, приложения и значки состояния отдельно; выкл. — один док
 Weather place	Место для погоды
@@ -808,3 +804,7 @@ Search button on	Кнопка поиска на
 With more than one screen; Windows opens it on the main screen either way	Если экранов несколько; Windows в любом случае открывает его на основном экране
 Toolbox	Набор инструментов
 {}: right-click the dock and choose Install update	{}: щёлкните док правой кнопкой и выберите «Установить обновление»
+Right-click the dock for its Settings. It starts with Windows.	Щёлкните док правой кнопкой, чтобы открыть настройки. Он запускается вместе с Windows.
+Unread counts on the dock's apps	Счётчики непрочитанного на приложениях дока
+Windows asks an administrator once; without one, say No	Windows один раз попросит администратора; если его нет, ответьте «Нет»
+A glass dock for Windows	Стеклянный док для Windows

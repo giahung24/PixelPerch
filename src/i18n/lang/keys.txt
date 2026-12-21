@@ -3,6 +3,7 @@
 0 min
 1 event
 7 days
+A glass dock for Windows
 A note before events
 A thin strip at the end of the dock
 AI
@@ -151,7 +152,6 @@ Drizzle
 Drop files here
 Drop pictures, videos or documents here
 Duplicate
-Dynamic Island and dock
 Empty pill
 End
 End task
@@ -389,7 +389,6 @@ Notification access is off
 Notifications
 Notifications aren't set up: {}. You can do it later in the Notifications tab.
 Notifications couldn't be set up: {}
-Notifications in the island
 Notifications need your permission
 Notifications: not set up yet: see the Notifications tab
 Notifications: set up
@@ -410,13 +409,13 @@ On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 One moment
 Only icons on the buttons
-Only read: PixelPerch never changes your calendar.
+Only read: PixelPier never changes your calendar.
 Only that screen's
 Opacity
 Open
 Open Google Calendar's settings with the button below.
 Open Outlook's shared calendar settings with the button below.
-Open PixelPerch when you sign in
+Open PixelPier when you sign in
 Open Todoist's integration settings with the button below.
 Open after hovering
 Open config file
@@ -448,15 +447,15 @@ Pig
 Pin to taskbar
 Pinned
 Pinned items are always kept
-PixelPerch Settings
-PixelPerch Setup
-PixelPerch is removed
-PixelPerch is running
-PixelPerch is still in use: {}
-PixelPerch is still running and couldn't be closed: {}
-PixelPerch isn't in that folder any more
-PixelPerch needs Windows 11.
-PixelPerch's own dock
+PixelPier Settings
+PixelPier Setup
+PixelPier is removed
+PixelPier is running
+PixelPier is still in use: {}
+PixelPier is still running and couldn't be closed: {}
+PixelPier isn't in that folder any more
+PixelPier needs Windows 11.
+PixelPier's own dock
 Player doesn't report progress
 Player to follow
 Point at the closed island, or click it
@@ -485,12 +484,12 @@ Recovery
 Reminder
 Remote Desktop
 Remove
-Remove PixelPerch
-Remove PixelPerch from this PC?
+Remove PixelPier
+Remove PixelPier from this PC?
 Removing. Windows may ask for your permission…
-Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
 Right
+Right-click the dock for its Settings. It starts with Windows.
 Rooster
 Rose
 Same as Windows
@@ -562,7 +561,7 @@ Sticky keys aren't available
 Stopped; the rest wasn't converted
 Storage
 Sunset
-Support PixelPerch
+Support PixelPier
 Synced lyrics
 Tabs
 Tabs popup height
@@ -595,7 +594,7 @@ The clipboard has no link or program path.
 The closed island stays a thin line; hover it to see the music
 The dock itself, startup and language
 The dock sits in the middle of this edge
-The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings
+The dock's own popup, PixelPier's controls on the island, or Windows' quick settings
 The dock's own quick settings, or Windows'
 The faint light across the dock and its popups, from above
 The last ones show here
@@ -634,7 +633,7 @@ This file can't be made into that format
 This file can't be read: {}
 This file couldn't be converted
 This file isn't whole ({} names)
-This is PixelPerch {}
+This is PixelPier {}
 This is the newest
 This needs Microsoft Office or LibreOffice
 Three pieces
@@ -670,6 +669,7 @@ Under “Publish a calendar”, pick a calendar and “Can view all details”, 
 Unknown title
 Unpin from taskbar
 Unread badges
+Unread counts on the dock's apps
 Until {}
 Untitled window
 Up to 8 calendars can be followed.
@@ -678,7 +678,7 @@ Update ready
 Updated
 Updates
 Updates come from the Microsoft Store
-Use PixelPerch's taskbar
+Use PixelPier's taskbar
 VPN
 Version {}
 Violet
@@ -704,7 +704,7 @@ When a network connects or disconnects
 When nothing is playing
 When several apps have music, the dock shows this one
 When several apps have music, the island shows this one
-Where PixelPerch goes
+Where PixelPier goes
 Where things are kept, and the version
 Which assistants the AI tab shows
 Which monitor shows the island
@@ -722,8 +722,8 @@ Windows
 Windows Security
 Windows Update
 Windows accent colour
-Windows asks for your permission once
-Windows asks once; PixelPerch then restarts
+Windows asks an administrator once; without one, say No
+Windows asks once; PixelPier then restarts
 Windows behind don't show through; music colours still do
 Windows blue
 Windows can't read that picture

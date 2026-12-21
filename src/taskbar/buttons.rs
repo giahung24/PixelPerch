@@ -1490,7 +1490,7 @@ mod tests {
         assert!(is_own_group(Some(&store_pin), None, own_exe, Some(store_id)));
         assert!(!is_own_group(Some(&other_pin), None, own_exe, Some(store_id)));
 
-        let own_win = TaskWindow { hwnd: 1, title: "PixelPerch Settings".into(), aumid: None, exe: own_exe.into() };
+        let own_win = TaskWindow { hwnd: 1, title: "PixelPier Settings".into(), aumid: None, exe: own_exe.into() };
         let other_win = TaskWindow { hwnd: 2, title: "Notepad".into(), aumid: None, exe: r"C:\Windows\notepad.exe".into() };
         assert!(is_own_group(None, Some(&own_win), own_exe, None));
         assert!(!is_own_group(None, Some(&other_win), own_exe, None));

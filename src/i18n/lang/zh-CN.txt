@@ -1,10 +1,10 @@
-# PixelPerch translations: 简体中文 (Chinese, Simplified) (zh-CN)
+# PixelPier translations: 简体中文 (Chinese, Simplified) (zh-CN)
 #
 # One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
 # Keep every {} : a number or a name goes there. You may move it within the sentence,
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
-# Don't translate PixelPerch, Windows, or names of other products.
+# Don't translate PixelPier, Windows, or names of other products.
 +{} background	+{} 后台
 +{} more	+{} 项
 0 min	0 分钟
@@ -136,7 +136,6 @@ Drizzle	毛毛雨
 Drop files here	将文件拖放到此处
 Drop pictures, videos or documents here	将图片、视频或文档拖放到此处
 Duplicate	复制
-Dynamic Island and dock	灵动岛和程序坞
 Empty pill	空胶囊
 End	结束
 Energy saver	节能模式
@@ -321,7 +320,6 @@ Notification access is off	通知访问权限已关闭
 Notifications	通知
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	通知未设置：{}。你可以稍后在“通知”标签页中设置。
 Notifications couldn't be set up: {}	无法设置通知：{}
-Notifications in the island	灵动岛中的通知
 Notifications need your permission	通知需要你的许可
 Notifications: not set up yet: see the Notifications tab	通知：尚未设置，请查看“通知”标签页
 Notifications: set up	通知：已设置
@@ -338,13 +336,13 @@ On the island, 10 minutes before each one starts	在每个日程开始前 10 分
 On the left, under “Settings for my calendars”, pick a calendar.	在左侧“我的日历的设置”下，选择一个日历。
 One moment	请稍候
 Only icons on the buttons	按钮上仅显示图标
-Only read: PixelPerch never changes your calendar.	只读：PixelPerch 绝不会更改你的日历。
+Only read: PixelPier never changes your calendar.	只读：PixelPier 绝不会更改你的日历。
 Only that screen's	仅该屏幕上的
 Opacity	不透明度
 Open	打开
 Open Google Calendar's settings with the button below.	使用下面的按钮打开 Google 日历的设置。
 Open Outlook's shared calendar settings with the button below.	使用下面的按钮打开 Outlook 的共享日历设置。
-Open PixelPerch when you sign in	登录时打开 PixelPerch
+Open PixelPier when you sign in	登录时打开 PixelPier
 Open Todoist's integration settings with the button below.	使用下面的按钮打开 Todoist 的集成设置。
 Open after hovering	悬停后打开
 Open config file	打开配置文件
@@ -368,15 +366,15 @@ Photos	照片
 Pick an area or a window, from any app	在任何应用中选择区域或窗口
 Pin to taskbar	固定到任务栏
 Pinned items are always kept	已固定的项目始终保留
-PixelPerch Settings	PixelPerch 设置
-PixelPerch Setup	PixelPerch 安装程序
-PixelPerch is removed	PixelPerch 已卸载
-PixelPerch is running	PixelPerch 正在运行
-PixelPerch is still in use: {}	PixelPerch 仍在使用中：{}
-PixelPerch is still running and couldn't be closed: {}	PixelPerch 仍在运行，无法关闭：{}
-PixelPerch isn't in that folder any more	PixelPerch 已不在该文件夹中
-PixelPerch needs Windows 11.	PixelPerch 需要 Windows 11。
-PixelPerch's own dock	PixelPerch 自己的程序坞
+PixelPier Settings	PixelPier 设置
+PixelPier Setup	PixelPier 安装程序
+PixelPier is removed	PixelPier 已卸载
+PixelPier is running	PixelPier 正在运行
+PixelPier is still in use: {}	PixelPier 仍在使用中：{}
+PixelPier is still running and couldn't be closed: {}	PixelPier 仍在运行，无法关闭：{}
+PixelPier isn't in that folder any more	PixelPier 已不在该文件夹中
+PixelPier needs Windows 11.	PixelPier 需要 Windows 11。
+PixelPier's own dock	PixelPier 自己的程序坞
 Popup time	弹窗时长
 Popups	弹窗
 Power and battery	电源和电池
@@ -397,10 +395,9 @@ Recovery	恢复
 Reminder	提醒
 Remote Desktop	远程桌面
 Remove	卸载
-Remove PixelPerch	卸载 PixelPerch
-Remove PixelPerch from this PC?	要从此电脑卸载 PixelPerch 吗？
+Remove PixelPier	卸载 PixelPier
+Remove PixelPier from this PC?	要从此电脑卸载 PixelPier 吗？
 Removing. Windows may ask for your permission…	正在卸载。Windows 可能会请求你的许可…
-Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	将指针停在屏幕顶部的灵动岛上即可打开。它会随 Windows 启动；此项及其他所有选项都在其设置中。
 Restart	重启
 Right	右侧
 Rose	玫瑰
@@ -509,7 +506,7 @@ This file can't be made into that format	此文件无法转换为该格式
 This file can't be read: {}	无法读取此文件：{}
 This file couldn't be converted	无法转换此文件
 This file isn't whole ({} names)	此文件不完整（{} 个名称）
-This is PixelPerch {}	这是 PixelPerch {}
+This is PixelPier {}	这是 PixelPier {}
 This is the newest	已是最新版本
 This needs Microsoft Office or LibreOffice	需要 Microsoft Office 或 LibreOffice
 Thunderstorm	雷暴
@@ -547,7 +544,7 @@ Update ready	更新已就绪
 Updated	已更新
 Updates	更新
 Updates come from the Microsoft Store	更新来自 Microsoft Store
-Use PixelPerch's taskbar	使用 PixelPerch 的任务栏
+Use PixelPier's taskbar	使用 PixelPier 的任务栏
 VPN	VPN
 Version {}	版本 {}
 Violet	紫罗兰
@@ -563,7 +560,7 @@ What the closed island shows	灵动岛收起时显示的内容
 What you copy, kept for later	保留你复制的内容，供以后使用
 Whatever you start shows up here	你启动的任何程序都会显示在这里
 When nothing is playing	未播放时
-Where PixelPerch goes	PixelPerch 的安装位置
+Where PixelPier goes	PixelPier 的安装位置
 Where things are kept, and the version	数据存放位置和版本
 Which monitor shows the island	在哪个显示器上显示灵动岛
 Which tabs the open island has, and their keys	灵动岛展开后的标签页及其快捷键
@@ -575,8 +572,7 @@ Windows	Windows
 Windows Security	Windows 安全中心
 Windows Update	Windows 更新
 Windows accent colour	Windows 强调色
-Windows asks for your permission once	Windows 会请求一次你的许可
-Windows asks once; PixelPerch then restarts	Windows 会询问一次，随后 PixelPerch 将重启
+Windows asks once; PixelPier then restarts	Windows 会询问一次，随后 PixelPier 将重启
 Windows behind don't show through; music colours still do	后方窗口不会透出；音乐颜色仍会显示
 Windows can't read that picture	Windows 无法读取该图片
 Windows couldn't join {}	Windows 无法连接到 {}
@@ -712,7 +708,7 @@ When several apps have music, the island shows this one	多个应用同时播放
 Which assistants the AI tab shows	AI 标签页显示哪些助手
 Pop up when Windows' banners are off	关闭 Windows 通知横幅后仍弹出提醒
 Turn off an app's banners in Windows to see it only here	在 Windows 中关闭该应用的通知横幅，即可只在灵动岛查看提醒
-Support PixelPerch	支持 PixelPerch
+Support PixelPier	支持 PixelPier
 Start on the dock	在程序坞上显示“开始”
 Off: the Windows key still opens Start	关闭：仍可用 Windows 键打开“开始”
 Todo	待办
@@ -752,7 +748,7 @@ Lunar New Year is today	今天是春节
 Lunar dates	农历日期
 In the dock's calendar: the lunar date under each day, and the lunar year	在 Dock 的日历中：每天下方的农历日期，以及农历年
 Dock	程序坞
-The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	程序坞自带的弹出面板、灵动岛上的 PixelPerch 控件，或 Windows 快速设置
+The dock's own popup, PixelPier's controls on the island, or Windows' quick settings	程序坞自带的弹出面板、灵动岛上的 PixelPier 控件，或 Windows 快速设置
 Three pieces	三段
 The weather and player, the apps, and the status items apart; off, one dock	天气和播放器、应用、状态项分开显示；关闭则为一个程序坞
 Weather place	天气地点
@@ -808,3 +804,7 @@ Search button on	搜索按钮显示在
 With more than one screen; Windows opens it on the main screen either way	有多个屏幕时；无论哪种，Windows 都在主屏幕上打开
 Toolbox	工具箱
 {}: right-click the dock and choose Install update	{}：右键单击程序坞，选择“安装更新”
+Right-click the dock for its Settings. It starts with Windows.	右键单击程序坞打开设置。它随 Windows 启动。
+Unread counts on the dock's apps	程序坞应用上的未读数
+Windows asks an administrator once; without one, say No	Windows 会请求一次管理员权限；没有的话请选“否”
+A glass dock for Windows	适用于 Windows 的玻璃程序坞
