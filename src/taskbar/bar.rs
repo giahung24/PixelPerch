@@ -129,8 +129,9 @@ const GLYPH_SOUND: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
 const GLYPH_SOUND_MUTED: char = '\u{E74F}';
 /// Quick settings: sliders.
 const GLYPH_QUICK: char = '\u{E9E9}';
-/// The toolbox, the dock's tabs (this fork): a box of tools.
-const GLYPH_TABS: char = '\u{EC7A}';
+/// The toolbox's two cards keep this line however much the icon grows: a
+/// glyph's strokes grow with it and looked heavy beside the apps (DIP).
+const TOOLBOX_LINE: f32 = 1.5;
 const MUTED: Rgba = Rgba(0xFF, 0x6B, 0x6B, 0xFF);
 const GLYPH_MORE: char = '\u{E712}';
 const GLYPH_SEARCH: char = '\u{E721}';
@@ -1458,7 +1459,7 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         p.icon(GLYPH_SEARCH, cell, SEARCH_ICON * look.zoom(cell), theme.text);
     }
     if let Some(cell) = parts.tabs.filter(|_| scene.tabs) {
-        p.icon(GLYPH_TABS, cell, SEARCH_ICON * look.zoom(cell), theme.text);
+        toolbox_logo(p, cell, theme.text, SEARCH_ICON * look.zoom(cell));
     }
     for (cell, t) in parts.tasks.iter().zip(&scene.tasks) {
         task(p, *cell, t, scene.accent, look);
@@ -1761,6 +1762,26 @@ fn windows_logo(p: &mut Painter, cell: RectF, colours: [Rgba; 4], zoom: f32) {
     }
 }
 
+/// The toolbox (this fork): two panes of glass, one behind the other, as
+/// the popup of tabs it opens. Drawn with fine lines, as the dock's glass.
+fn toolbox_logo(p: &mut Painter, cell: RectF, c: Rgba, size: f32) {
+    let (back, front) = toolbox_cards(cell, size);
+    let radius = front.w * 0.23;
+    let faded = |a: f32| Rgba(c.0, c.1, c.2, (c.3 as f32 * a).round() as u8);
+    p.round_rect_stroke(back, radius, TOOLBOX_LINE, faded(0.55));
+    p.round_rect(front, radius, faded(0.16));
+    p.round_rect_stroke(front, radius, TOOLBOX_LINE, faded(0.95));
+}
+
+/// Where the toolbox's cards are in `cell`, for an icon `size` across: the
+/// one behind up and to the right, the one in front down and to the left.
+fn toolbox_cards(cell: RectF, size: f32) -> (RectF, RectF) {
+    let (cx, cy) = (cell.x + cell.w / 2.0, cell.y + cell.h / 2.0);
+    let (card, d) = (size * 0.66, size * 0.17);
+    let at = |dx: f32, dy: f32| RectF { x: cx - card / 2.0 + dx, y: cy - card / 2.0 + dy, w: card, h: card };
+    (at(d, -d), at(-d, d))
+}
+
 /// Wi-Fi by its bars, a cable when wired, a faint Wi-Fi when offline.
 fn net_look(n: Net, theme: &Theme) -> (char, Rgba) {
     match n {
@@ -1998,6 +2019,20 @@ mod tests {
         assert_eq!(chevron_glyph(Side::Left, false), right);
         assert_eq!(chevron_glyph(Side::Left, true), left);
         assert_eq!(chevron_glyph(Side::Right, false), left);
+    }
+
+    #[test]
+    fn the_toolbox_cards_sit_in_the_middle_of_their_cell_one_behind_the_other() {
+        let cell = RectF { x: 100.0, y: 0.0, w: 44.0, h: 48.0 };
+        let (back, front) = toolbox_cards(cell, 38.0);
+        assert_eq!((back.w, back.h), (front.w, front.h));
+        // Behind: up and to the right; in front: down and to the left.
+        assert!(back.x > front.x && back.y < front.y);
+        // Together they are centred, and stay within the icon's size.
+        let (left, right) = (front.x, back.x + back.w);
+        let (top, bottom) = (back.y, front.y + front.h);
+        assert!(((left + right) / 2.0 - 122.0).abs() < 0.01 && ((top + bottom) / 2.0 - 24.0).abs() < 0.01);
+        assert!(right - left <= 38.0 && bottom - top <= 38.0);
     }
 
     #[test]
