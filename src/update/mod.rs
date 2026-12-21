@@ -22,8 +22,9 @@ use offer::{Found, Offer};
 
 /// This fork's page; its updates come from its own releases.
 pub const PAGE: &str = "https://github.com/giahung24/PixelPier";
-/// Where people can support the project with a coffee or a monthly amount.
-pub const SPONSOR: &str = "https://github.com/sponsors/Rover1218";
+/// Where people can support this fork (its owner's own page; the original's
+/// author is credited in the README).
+pub const SPONSOR: &str = "https://revolut.me/giahung";
 /// Where the newest release keeps its files. Set while building to try
 /// updates without GitHub.
 const FEED: &str = match option_env!("PIXELPERCH_FEED") {
