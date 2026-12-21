@@ -4,14 +4,14 @@
 
 **A glass dock for Windows 11, in three pieces. One small file, written in Rust.**
 
-[![Latest release](https://img.shields.io/github/v/release/giahung24/PixelPerch)](https://github.com/giahung24/PixelPerch/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/giahung24/PixelPier)](https://github.com/giahung24/PixelPier/releases/latest)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
 [![Based on PixelPerch](https://img.shields.io/badge/based%20on-PixelPerch-555)](https://github.com/Rover1218/PixelPerch)
 
 ![The dock on the desktop: the weather on the left, the apps in the middle, the status icons and the clock on the right](docs/fork/desktop.jpg)
 
-### [⬇ Download PixelPier-Setup.exe](https://github.com/giahung24/PixelPerch/releases/latest/download/PixelPier-Setup.exe)
+### [⬇ Download PixelPier-Setup.exe](https://github.com/giahung24/PixelPier/releases/latest/download/PixelPier-Setup.exe)
 
 </div>
 
@@ -48,8 +48,8 @@ of the screen. What is different, and why, is in [FORK.md](FORK.md).
 You need Windows 11, and no administrator.
 
 1. Download
-   [PixelPier-Setup.exe](https://github.com/giahung24/PixelPerch/releases/latest/download/PixelPier-Setup.exe)
-   from the [latest release](https://github.com/giahung24/PixelPerch/releases/latest)
+   [PixelPier-Setup.exe](https://github.com/giahung24/PixelPier/releases/latest/download/PixelPier-Setup.exe)
+   from the [latest release](https://github.com/giahung24/PixelPier/releases/latest)
    and open it.
 2. Windows may say "Windows protected your PC", because the file isn't signed
    with a paid certificate. Click **More info**, then **Run anyway**.
@@ -169,7 +169,7 @@ As with any website, these services see your internet address.
 ## Your data
 
 Everything is in the `data` folder next to the exe: unless you chose another
-folder, `%LOCALAPPDATA%\Programs\PixelPerch\data`.
+folder, `%LOCALAPPDATA%\Programs\PixelPier\data`.
 
 | What | Where |
 |---|---|
@@ -189,8 +189,8 @@ read them, or left out, as you choose in Settings.
 You need [Rust](https://rustup.rs) with the Visual Studio C++ build tools.
 
 ```powershell
-git clone https://github.com/giahung24/PixelPerch
-cd PixelPerch
+git clone https://github.com/giahung24/PixelPier
+cd PixelPier
 git checkout dock
 cargo test
 cargo build --release

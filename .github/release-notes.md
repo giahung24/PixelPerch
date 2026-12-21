@@ -1,7 +1,9 @@
-The first release of PixelPier, a fork of PixelPerch that keeps its glass dock, in three pieces, and leaves out the notch.
+PixelPier wherever you see the name, and this repository's new address.
 
-- The left piece: the weather and the music, each with a popup of its own.
-- The middle: Start, Search, the toolbox (your tabs in one popup) and your apps.
-- The right: the status icons, quick settings, and a calendar with the lunar date and reminders.
+- The setup, Settings, the tray icon, Windows' list of apps, the Start menu and Task Manager say PixelPier.
+- The setup talks about the dock, not the island. A copy installed in `Programs\PixelPerch` moves into `Programs\PixelPier`, its settings and history with it.
+- The note under the unread-counts switch fits, and says the administrator's yes is optional.
+- When an update is ready, its card says how to install it: right-click the dock and choose Install update.
+- The repository is now github.com/giahung24/PixelPier; updates come from here.
 
-Install this one by hand: download PixelPier-Setup.exe and open it (Windows may ask to confirm, as the file isn't signed with a paid certificate). From now on PixelPier looks for new versions here and offers them; one is installed only when you click.
+With 0.0.1 installed, PixelPier offers this version by itself within ten minutes.
