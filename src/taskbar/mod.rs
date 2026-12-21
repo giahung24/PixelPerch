@@ -908,6 +908,12 @@ impl Host {
         self.keep_space();
     }
 
+    /// What the status group opens: as the settings say, and never the
+    /// island's controls while there is no notch to show them.
+    fn group_opens(&self) -> BatteryOpens {
+        if NOTCH.get() { self.cfg.battery } else { self.cfg.battery.without_notch() }
+    }
+
     fn set_theme(&mut self, t: &Theme) {
         let new = self.theme != *t;
         self.theme = t.clone();
@@ -941,7 +947,8 @@ impl Host {
             net_rates: self.live.as_ref().map(|l| l.rates),
             sound: self.sound.filter(|_| self.cfg.sound),
             quick: quick_button(self.cfg.quick, self.battery.is_some(), self.cfg.network, self.sound.is_some() && self.cfg.sound),
-            tabs: !self.cfg.tabs.is_empty(),
+            // The popup always has a tab: the Calendar can't be switched off.
+            tabs: true,
             tasks,
             tray,
             chevron,
@@ -1491,7 +1498,7 @@ impl Host {
                     Some(BarHit::Clock) => self.toggle_calendar(i),
                     // The dock's own quick settings, from any of the status
                     // group (the network, the speaker, the battery).
-                    Some(BarHit::Net | BarHit::Sound | BarHit::Battery | BarHit::Quick) if self.cfg.battery == BatteryOpens::Dock => self.toggle_quick(i),
+                    Some(BarHit::Net | BarHit::Sound | BarHit::Battery | BarHit::Quick) if self.group_opens() == BatteryOpens::Dock => self.toggle_quick(i),
                     // Its own music and weather.
                     Some(BarHit::Track) => self.toggle_music(i),
                     // The island's own tabs, in a popup the app owns.
@@ -1499,7 +1506,7 @@ impl Host {
                     Some(BarHit::Weather) => self.toggle_weather(i),
                     Some(BarHit::Start) if self.start_was_open => winwatch::close_start(),
                     Some(BarHit::Search) if self.search_was_open => winwatch::close_search(),
-                    Some(h) => click(h, &self.tx, self.cfg.battery, self.quick_was_open),
+                    Some(h) => click(h, &self.tx, self.group_opens(), self.quick_was_open),
                     None => {}
                 }
             }

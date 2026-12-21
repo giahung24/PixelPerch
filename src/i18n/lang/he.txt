@@ -774,13 +774,36 @@ The weather and player, the apps, and the status items apart; off, one dock	מז
 Weather place	מיקום מזג האוויר
 The town the dock shows the weather of	העיר שמזג האוויר שלה מוצג בתחנת העגינה
 For the weather on the dock and in the Widgets tab	למזג האוויר בתחנת העגינה ובכרטיסייה Widgets
-Tabs in the dock's popup	כרטיסיות בחלון הקופץ של תחנת העגינה
-By their names, with commas between; only tabs switched on in Tabs show	לפי שמן, מופרדות בפסיקים; מופיעות רק כרטיסיות שמופעלות בכרטיסיות
 Media to pass over	מדיה לדלג עליה
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	מילים בכותרת, באמן או בנגן, מופרדות בפסיקים: סרטון בפייסבוק כולל Facebook
-Startup, updates and language	הפעלה, עדכונים ושפה
-Theme, glass, and the size of the tabs popup	ערכת נושא, זכוכית וגודל החלון הקופץ של הכרטיסיות
 Battery {}%	סוללה {}%
 Battery {}%, charging	סוללה {}%, בטעינה
 Hours	שעות
 Days	ימים
+About	אודות
+Colours of the dock and its popups	צבעי תחנת העגינה והחלונות הקופצים שלה
+Hang from the screen's edge, or float above it	תלוי מקצה המסך, או צף מעליו
+Hiding, the wheel, and what a click opens	הסתרה, הגלגלת, ומה שלחיצה פותחת
+Items	פריטים
+Its level; the wheel over it turns it	העוצמה; הגלגלת מעליו משנה אותה
+Lower shows more of what is behind the dock and its popups	ערך נמוך יותר מראה יותר ממה שמאחורי תחנת העגינה והחלונות הקופצים שלה
+Network, sound and battery open	רשת, שמע וסוללה פותחים
+Of the words on the dock, in its popups and in Settings	של המילים בתחנת העגינה, בחלונות הקופצים שלה ובהגדרות
+On the dock, 10 minutes before each one starts	בתחנת העגינה, 10 דקות לפני תחילת כל אירוע
+Shape, sizes, and which screens	צורה, גדלים ובאילו מסכים
+Size & position	גודל ומיקום
+Tabs popup height	גובה חלון הכרטיסיות
+Tabs popup width	רוחב חלון הכרטיסיות
+The dock itself, startup and language	תחנת העגינה עצמה, הפעלה ושפה
+The dock's own quick settings, or Windows'	ההגדרות המהירות של תחנת העגינה, או של Windows
+The next hours or the next days; two words on it change that	השעות הקרובות או הימים הקרובים; שתי מילים בו מחליפות ביניהם
+The place, the unit, and what the popup shows	המקום, היחידה, ומה שהחלון הקופץ מציג
+The time and the date; a click opens the calendar	השעה והתאריך; לחיצה פותחת את לוח השנה
+Theme, glass and motion	ערכת נושא, זכוכית ותנועה
+Weather popup opens on	חלון מזג האוויר נפתח על
+What stands on the dock	מה מופיע בתחנת העגינה
+When several apps have music, the dock shows this one	כשבכמה אפליקציות יש מוזיקה, תחנת העגינה מציגה את זו
+Which player the dock follows, and what it passes over	אחרי איזה נגן תחנת העגינה עוקבת, ועל מה היא מדלגת
+Which tabs the dock's popup has, and their keys	אילו כרטיסיות יש בחלון הקופץ של תחנת העגינה, ומקשי הקיצור שלהן
+Wi-Fi or cable; point at it to see how fast it is	Wi-Fi או כבל; הצבע עליו כדי לראות את המהירות
+Without it, right-click the dock for Settings and Quit	בלעדיו, לחץ לחיצה ימנית על תחנת העגינה עבור הגדרות ויציאה

@@ -56,6 +56,9 @@ pub enum Control {
     /// Words typed into a box (this fork): a text, or a list written with
     /// commas between (`list`). Saved on Enter, or when the box is left.
     Text { table: &'static str, key: &'static str, hint: &'static str, list: bool, get: fn(&Config) -> String },
+    /// The version and the project's pages (this fork): `Updates` without
+    /// the look for a newer one, which a fork has no use for.
+    About,
 }
 
 pub struct Row {
@@ -88,6 +91,7 @@ impl Control {
                 | Control::Skipped
                 | Control::DataFolder
                 | Control::Updates
+                | Control::About
                 | Control::Calendars
                 | Control::Language
                 | Control::AiAssistants
@@ -129,13 +133,9 @@ pub fn cards(rows: &[Row]) -> Vec<Range<usize>> {
     out
 }
 
-/// Pages of the notch alone, which this fork leaves out: how it opens and
-/// closes, and what drops down from it (nothing does while it is off).
-const NOTCH_PAGES: [&str; 2] = ["Behaviour", "Popups"];
-/// The pages left, in this order: the dock's first.
-const DOCK_ORDER: [&str; 10] = ["Dock", "Appearance", "General", "Calendar", "Music", "Clipboard", "Tabs", "Notifications", "AI", "Data & about"];
 /// Of the island's own keys, those the dock uses too: how solid the glass
 /// is, and the size the tabs popup takes from the open island.
+#[cfg(test)]
 const ISLAND_KEPT: [&str; 3] = ["opacity", "expanded_w", "expanded_h"];
 
 /// The table and key a row sets, for those that set one.
@@ -148,70 +148,184 @@ fn key_of(c: &Control) -> Option<(&'static str, &'static str)> {
 
 /// Whether a row sets something only the notch has: its shape, where it
 /// shows, its thin line, and the music and notifications on it.
+#[cfg(test)]
 fn notch_only(c: &Control) -> bool {
     match key_of(c) {
         Some(("island", key)) => !ISLAND_KEPT.contains(&key),
-        Some(("general", "follow")) | Some(("music", "closed_lyrics" | "tint" | "clock")) | Some(("notifications", "without_banners")) => true,
+        Some(("general", "follow")) | Some(("music", "closed_lyrics" | "tint" | "clock")) | Some(("notifications", "without_banners")) | Some(("popups", _)) => true,
         _ => false,
     }
 }
 
-/// The original's pages made the dock's: the notch's rows and pages left
-/// out, rows the dock lacked added (its three pieces, the weather's place,
-/// the tabs of its popup, the media to pass over), and the dock's page
-/// first.
-fn for_the_dock(all: Vec<Page>) -> Vec<Page> {
-    let mut pages: Vec<Page> = all.into_iter().filter(|p| !NOTCH_PAGES.contains(&p.title)).collect();
-    for page in &mut pages {
-        page.rows.retain(|r| !notch_only(&r.control));
-        match page.title {
-            "Taskbar" => {
-                page.title = k!("Dock");
-                let at = page.rows.iter().position(|r| key_of(&r.control) == Some(("taskbar", "width"))).map_or(page.rows.len(), |i| i + 1);
-                page.rows.insert(at, row(k!("Three pieces"), k!("The weather and player, the apps, and the status items apart; off, one dock"), toggle("taskbar", "pieces", |c| c.taskbar.pieces)));
-                page.rows.push(
-                    row(
-                        k!("Weather place"),
-                        k!("The town the dock shows the weather of"),
-                        Control::Text { table: "widgets", key: "place", hint: "Bordeaux", list: false, get: |c| c.widgets.place.clone() },
-                    )
-                    .apart(),
-                );
-                page.rows.push(row(
-                    k!("Temperature"),
-                    k!("For the weather on the dock and in the Widgets tab"),
-                    Control::Choice { table: "widgets", key: "units", options: &[("auto", k!("Auto")), ("celsius", "°C"), ("fahrenheit", "°F")], get: |c| c.widgets.units.name() },
-                ));
-                page.rows.push(
-                    row(
-                        k!("Tabs in the dock's popup"),
-                        k!("By their names, with commas between; only tabs switched on in Tabs show"),
-                        Control::Text { table: "taskbar", key: "tabs", hint: "clipboard, tools", list: true, get: |c| c.taskbar.tabs.join(", ") },
-                    )
-                    .apart(),
-                );
-            }
-            "General" => page.subtitle = k!("Startup, updates and language"),
-            "Appearance" => {
-                page.subtitle = k!("Theme, glass, and the size of the tabs popup");
-                // The open island's size stands alone now: the tabs popup's.
-                if let Some(r) = page.rows.iter_mut().find(|r| key_of(&r.control) == Some(("island", "expanded_w"))) {
-                    r.apart = true;
-                }
-            }
-            "Music" => page.rows.push(
-                row(
-                    k!("Media to pass over"),
-                    k!("Words in its title, artist or player, with commas between: a video on Facebook says Facebook"),
-                    Control::Text { table: "music", key: "skip", hint: "Facebook, Instagram, TikTok", list: true, get: |c| c.music.skip.join(", ") },
-                )
-                .apart(),
-            ),
-            _ => {}
-        }
+/// The original's rows, to take from: a row of this fork's pages is the
+/// original's wherever it has one, so a change there comes along. One it
+/// no longer has is left out (`None`), and the tests say which.
+struct Pool(Vec<Page>);
+
+impl Pool {
+    fn take(&mut self, is: impl Fn(&Control) -> bool) -> Option<Row> {
+        self.0.iter_mut().find_map(|p| p.rows.iter().position(|r| is(&r.control)).map(|i| Row { apart: false, ..p.rows.remove(i) }))
     }
-    pages.sort_by_key(|p| DOCK_ORDER.iter().position(|t| *t == p.title).unwrap_or(DOCK_ORDER.len()));
-    pages
+
+    /// The row that sets `table`.`key`.
+    fn key(&mut self, table: &str, key: &str) -> Option<Row> {
+        self.take(|c| key_of(c) == Some((table, key)))
+    }
+
+    /// All rows of the page called `title` that are left.
+    fn page(&mut self, title: &str) -> Vec<Option<Row>> {
+        let rows = self.0.iter_mut().find(|p| p.title == title).map(|p| std::mem::take(&mut p.rows)).unwrap_or_default();
+        rows.into_iter().map(Some).collect()
+    }
+}
+
+/// `row` saying `desc` under its name.
+fn said(row: Option<Row>, desc: &'static str) -> Option<Row> {
+    row.map(|r| Row { desc, ..r })
+}
+
+/// `row` under the name `label`.
+fn named(row: Option<Row>, label: &'static str) -> Option<Row> {
+    row.map(|r| Row { label, ..r })
+}
+
+/// `row` at the top of a card of its own.
+fn apart(row: Option<Row>) -> Option<Row> {
+    row.map(Row::apart)
+}
+
+/// Tabs the Tabs page doesn't offer (this fork): the dock has no place
+/// for Search and the Shelf, the Music and Notifications tabs only work
+/// for it unseen, and the Calendar can't be switched off (see
+/// `app::panel_ids`).
+const TABS_NOT_OFFERED: [&str; 5] = ["music", "search", "calendar", "shelf", "notifications"];
+
+/// This fork's pages: the dock's settings by what they are about, and the
+/// tabs of its popup. What only the notch used is left out: its shape and
+/// where it shows, what dropped down from it, the Notifications page, the
+/// look for updates. The notch's code stays, and so do its keys in
+/// config.toml.
+fn dock_pages() -> Vec<Page> {
+    let mut o = Pool(all_pages());
+    let page = |title, glyph, subtitle, colour, rows: Vec<Option<Row>>| Page { title, glyph, subtitle, colour, rows: rows.into_iter().flatten().collect() };
+    let general = vec![
+        o.key("taskbar", "enabled"),
+        o.key("general", "start_with_windows"),
+        said(o.key("general", "show_tray_icon"), k!("Without it, right-click the dock for Settings and Quit")),
+        said(o.take(|c| matches!(c, Control::Language)), k!("Of the words on the dock, in its popups and in Settings")),
+    ];
+    let appearance = vec![
+        said(o.take(|c| matches!(c, Control::Themes)), k!("Colours of the dock and its popups")),
+        o.key("general", "windows_accent"),
+        said(o.key("island", "opacity"), k!("Lower shows more of what is behind the dock and its popups")),
+        o.key("taskbar", "rim"),
+        o.key("taskbar", "sheen"),
+        o.key("taskbar", "shadow"),
+        apart(o.key("taskbar", "start_logo")),
+        o.key("taskbar", "zoom"),
+        o.key("taskbar", "speed"),
+    ];
+    let size = vec![
+        Some(row(
+            k!("Shape"),
+            k!("Hang from the screen's edge, or float above it"),
+            Control::Choice {
+                table: "taskbar",
+                key: "shape",
+                options: &[("notch", k!("Hanging")), ("island", k!("Floating"))],
+                get: |c| match c.taskbar.shape {
+                    BarShape::Notch => "notch",
+                    BarShape::Island => "island",
+                },
+            },
+        )),
+        o.key("taskbar", "width"),
+        Some(row(k!("Three pieces"), k!("The weather and player, the apps, and the status items apart; off, one dock"), toggle("taskbar", "pieces", |c| c.taskbar.pieces))),
+        o.key("taskbar", "edge"),
+        o.key("taskbar", "vertical_align"),
+        apart(o.key("taskbar", "height")),
+        o.key("taskbar", "bar_height"),
+        o.key("taskbar", "icons"),
+        o.key("taskbar", "gap"),
+        apart(named(o.key("island", "expanded_w"), k!("Tabs popup width"))),
+        named(o.key("island", "expanded_h"), k!("Tabs popup height")),
+        apart(o.key("taskbar", "monitors")),
+        o.key("taskbar", "apps"),
+        o.key("taskbar", "tray"),
+    ];
+    let items = vec![
+        o.key("taskbar", "start"),
+        o.key("taskbar", "search"),
+        apart(o.key("taskbar", "mic")),
+        said(o.key("taskbar", "network"), k!("Wi-Fi or cable; point at it to see how fast it is")),
+        o.key("taskbar", "net_speed"),
+        said(o.key("taskbar", "sound"), k!("Its level; the wheel over it turns it")),
+        o.key("taskbar", "language"),
+        said(o.key("taskbar", "clock"), k!("The time and the date; a click opens the calendar")),
+        apart(o.key("taskbar", "desktop")),
+        o.key("taskbar", "desktop_line"),
+        apart(o.key("taskbar", "badges")),
+    ];
+    let behaviour = vec![
+        o.key("taskbar", "autohide"),
+        o.key("taskbar", "hide"),
+        o.key("taskbar", "under"),
+        apart(o.key("taskbar", "wheel_volume")),
+        // The island's controls have nowhere to show: they aren't offered.
+        Some(row(
+            k!("Network, sound and battery open"),
+            k!("The dock's own quick settings, or Windows'"),
+            Control::Choice { table: "taskbar", key: "battery", options: &[("dock", k!("Dock")), ("windows", k!("Windows"))], get: |c| c.taskbar.battery.without_notch().name() },
+        )),
+        apart(o.key("preview", "enabled")),
+    ];
+    let weather = vec![
+        Some(row(k!("Weather place"), k!("The town the dock shows the weather of"), Control::Text { table: "widgets", key: "place", hint: "Bordeaux", list: false, get: |c| c.widgets.place.clone() })),
+        said(o.key("widgets", "units"), k!("For the weather on the dock and in the Widgets tab")),
+        Some(row(
+            k!("Weather popup opens on"),
+            k!("The next hours or the next days; two words on it change that"),
+            Control::Choice { table: "widgets", key: "forecast", options: &[("hours", k!("Hours")), ("days", k!("Days"))], get: |c| c.widgets.forecast.name() },
+        )),
+    ];
+    let music = vec![
+        said(o.take(|c| matches!(c, Control::Player)), k!("When several apps have music, the dock shows this one")),
+        Some(row(
+            k!("Media to pass over"),
+            k!("Words in its title, artist or player, with commas between: a video on Facebook says Facebook"),
+            Control::Text { table: "music", key: "skip", hint: "Facebook, Instagram, TikTok", list: true, get: |c| c.music.skip.join(", ") },
+        )),
+    ];
+    let calendar = vec![
+        o.take(|c| matches!(c, Control::Calendars)),
+        said(o.key("calendar", "notes"), k!("On the dock, 10 minutes before each one starts")),
+        o.key("calendar", "lunar"),
+    ];
+    let offered = PANELS.iter().filter(|name| !TABS_NOT_OFFERED.contains(name));
+    let mut tabs: Vec<Option<Row>> = offered.filter_map(|name| PanelId::from_config_name(name).map(|id| Some(row(id.title(), panel_words(id), Control::Panel(name))))).collect();
+    tabs.extend([
+        apart(o.key("screenshots", "key")),
+        o.key("screenshots", "copy"),
+        apart(o.key("wallpapers", "daily")),
+        apart(o.key("taskmgr", "rows")),
+        o.key("taskmgr", "sort"),
+    ]);
+    let (clipboard, ai) = (o.page("Clipboard"), o.page("AI"));
+    let about = vec![o.take(|c| matches!(c, Control::DataFolder)), Some(row(k!("About"), "", Control::About))];
+    vec![
+        page(k!("General"), '\u{E713}', k!("The dock itself, startup and language"), Rgba(0x8A, 0x8F, 0x98, 0xFF), general),
+        page(k!("Appearance"), '\u{E790}', k!("Theme, glass and motion"), Rgba(0xC9, 0x4F, 0xE0, 0xFF), appearance),
+        page(k!("Size & position"), '\u{E740}', k!("Shape, sizes, and which screens"), Rgba(0x2F, 0x7F, 0xEA, 0xFF), size),
+        page(k!("Items"), '\u{E71D}', k!("What stands on the dock"), Rgba(0x2E, 0xAD, 0x5B, 0xFF), items),
+        page(k!("Behaviour"), '\u{E916}', k!("Hiding, the wheel, and what a click opens"), Rgba(0xF5, 0x82, 0x2A, 0xFF), behaviour),
+        page(k!("Weather"), '\u{E706}', k!("The place, the unit, and what the popup shows"), Rgba(0x1F, 0xA2, 0xD6, 0xFF), weather),
+        page(k!("Music"), '\u{E8D6}', k!("Which player the dock follows, and what it passes over"), Rgba(0xF0, 0x48, 0x7F, 0xFF), music),
+        page(k!("Calendar"), '\u{E787}', k!("Events from the calendars you use"), Rgba(0xE8, 0x45, 0x45, 0xFF), calendar),
+        page(k!("Tabs"), '\u{E8A9}', k!("Which tabs the dock's popup has, and their keys"), Rgba(0x13, 0xAF, 0xA8, 0xFF), tabs),
+        page(k!("Clipboard"), '\u{E77F}', k!("What you copy, kept for later"), Rgba(0xE3, 0x9D, 0x12, 0xFF), clipboard),
+        page(k!("AI"), '\u{E99A}', k!("Which assistants the AI tab shows"), Rgba(0x6E, 0x5B, 0xF0, 0xFF), ai),
+        page(k!("Data & about"), '\u{E946}', k!("Where things are kept, and the version"), Rgba(0xA0, 0x71, 0x4F, 0xFF), about),
+    ]
 }
 
 /// What a box's words are saved as: the text, or the list of what stands
@@ -234,11 +348,9 @@ fn slider(table: &'static str, key: &'static str, min: f32, max: f32, step: f32,
     Control::Slider { table, key, min, max, step, unit, get }
 }
 
-/// This fork's pages (step 7): the dock's first, and what only the notch
-/// uses left out (see `for_the_dock`). The notch's code stays, and so do its
-/// keys in config.toml.
+/// What Settings shows: this fork's pages (see `dock_pages`).
 pub fn pages() -> Vec<Page> {
-    for_the_dock(all_pages())
+    dock_pages()
 }
 
 /// The original's pages, as they are.
@@ -812,32 +924,80 @@ mod tests {
         }
     }
 
-    #[test]
-    fn the_dock_comes_first_and_the_notch_is_left_out() {
-        let shown = pages();
-        let titles: Vec<&str> = shown.iter().map(|p| p.title).collect();
-        assert_eq!(titles, ["Dock", "Appearance", "General", "Calendar", "Music", "Clipboard", "Tabs", "Notifications", "AI", "Data & about"]);
-        // No row sets what only the notch has; what the dock uses stays.
-        let keys: Vec<(&str, &str)> = shown.iter().flat_map(|p| p.rows.iter().filter_map(|r| key_of(&r.control))).collect();
-        assert!(keys.iter().all(|(t, k)| *t != "island" || ISLAND_KEPT.contains(k)), "{keys:?}");
-        for gone in [("general", "follow"), ("music", "tint"), ("music", "closed_lyrics"), ("notifications", "without_banners"), ("popups", "volume")] {
-            assert!(!keys.contains(&gone), "{gone:?}");
-        }
-        for kept in [("island", "opacity"), ("island", "expanded_w"), ("general", "start_with_windows"), ("calendar", "lunar"), ("clipboard", "paste_on_click")] {
-            assert!(keys.contains(&kept), "{kept:?}");
-        }
+    fn keys_of(title: &str) -> Vec<(&'static str, &'static str)> {
+        let page = pages().into_iter().find(|p| p.title == title).unwrap_or_else(|| panic!("no page {title}"));
+        page.rows.iter().filter_map(|r| key_of(&r.control)).collect()
     }
 
     #[test]
-    fn the_dock_page_has_what_the_dock_lacked() {
-        let page = pages().into_iter().find(|p| p.title == "Dock").expect("Dock page");
-        let keys: Vec<(&str, &str)> = page.rows.iter().filter_map(|r| key_of(&r.control)).collect();
-        // Its three pieces (4b) right after its length.
-        let width = keys.iter().position(|k| *k == ("taskbar", "width")).unwrap();
-        assert_eq!(keys[width + 1], ("taskbar", "pieces"));
-        assert_eq!(&keys[keys.len() - 3..], [("widgets", "place"), ("widgets", "units"), ("taskbar", "tabs")]);
-        let music = pages().into_iter().find(|p| p.title == "Music").unwrap();
-        assert_eq!(music.rows.last().and_then(|r| key_of(&r.control)), Some(("music", "skip")));
+    fn the_pages_are_the_docks_and_the_notch_is_left_out() {
+        let shown = pages();
+        let titles: Vec<&str> = shown.iter().map(|p| p.title).collect();
+        assert_eq!(titles, ["General", "Appearance", "Size & position", "Items", "Behaviour", "Weather", "Music", "Calendar", "Tabs", "Clipboard", "AI", "Data & about"]);
+        // No row sets what only the notch has; what the dock uses stays.
+        let keys: Vec<(&str, &str)> = shown.iter().flat_map(|p| p.rows.iter().filter_map(|r| key_of(&r.control))).collect();
+        assert!(shown.iter().flat_map(|p| &p.rows).all(|r| !notch_only(&r.control)), "{keys:?}");
+        // Nor what this fork has no use for: updates, the Search tab's key,
+        // lyrics, the button the status group made needless, the old list
+        // of the popup's tabs, the Notifications page.
+        for gone in [("general", "updates"), ("search", "key"), ("music", "lyrics"), ("music", "icons_only"), ("taskbar", "quick"), ("taskbar", "tabs"), ("notifications", "enabled")] {
+            assert!(!keys.contains(&gone), "{gone:?}");
+        }
+        assert!(shown.iter().flat_map(|p| &p.rows).all(|r| !matches!(r.control, Control::Updates | Control::Muted)));
+        // Every key is set in one place only.
+        let mut once = keys.clone();
+        once.sort();
+        once.dedup();
+        assert_eq!(once.len(), keys.len(), "{keys:?}");
+    }
+
+    #[test]
+    fn each_page_has_the_rows_it_was_planned_with() {
+        assert_eq!(keys_of("General"), [("taskbar", "enabled"), ("general", "start_with_windows"), ("general", "show_tray_icon")]);
+        assert_eq!(
+            keys_of("Appearance"),
+            [("general", "windows_accent"), ("island", "opacity"), ("taskbar", "rim"), ("taskbar", "sheen"), ("taskbar", "shadow"), ("taskbar", "start_logo"), ("taskbar", "zoom"), ("taskbar", "speed")]
+        );
+        let taskbar = |keys: &[&'static str]| -> Vec<(&'static str, &'static str)> { keys.iter().map(|k| ("taskbar", *k)).collect() };
+        let mut size = taskbar(&["shape", "width", "pieces", "edge", "vertical_align", "height", "bar_height", "icons", "gap"]);
+        size.extend([("island", "expanded_w"), ("island", "expanded_h")]);
+        size.extend(taskbar(&["monitors", "apps", "tray"]));
+        assert_eq!(keys_of("Size & position"), size);
+        assert_eq!(keys_of("Items"), taskbar(&["start", "search", "mic", "network", "net_speed", "sound", "language", "clock", "desktop", "desktop_line", "badges"]));
+        let mut behaviour = taskbar(&["autohide", "hide", "under", "wheel_volume", "battery"]);
+        behaviour.push(("preview", "enabled"));
+        assert_eq!(keys_of("Behaviour"), behaviour);
+        assert_eq!(keys_of("Weather"), [("widgets", "place"), ("widgets", "units"), ("widgets", "forecast")]);
+        assert_eq!(keys_of("Music"), [("music", "skip")]);
+        assert_eq!(keys_of("Calendar"), [("calendar", "notes"), ("calendar", "lunar")]);
+        assert_eq!(keys_of("Tabs"), [("screenshots", "key"), ("screenshots", "copy"), ("wallpapers", "daily"), ("taskmgr", "rows"), ("taskmgr", "sort")]);
+        assert_eq!(keys_of("Clipboard"), [("clipboard", "enabled"), ("clipboard", "paste_on_click"), ("clipboard", "capture_private"), ("clipboard", "max_items")]);
+        // The blocks: each where it belongs.
+        let has = |title: &str, is: fn(&Control) -> bool| pages().into_iter().find(|p| p.title == title).is_some_and(|p| p.rows.iter().any(|r| is(&r.control)));
+        assert!(has("General", |c| matches!(c, Control::Language)) && has("Appearance", |c| matches!(c, Control::Themes)));
+        assert!(has("Music", |c| matches!(c, Control::Player)) && has("Calendar", |c| matches!(c, Control::Calendars)));
+        assert!(has("Clipboard", |c| matches!(c, Control::Skipped)) && has("AI", |c| matches!(c, Control::AiAssistants)) && has("AI", |c| matches!(c, Control::AiAdd)));
+        assert!(has("Data & about", |c| matches!(c, Control::DataFolder)) && has("Data & about", |c| matches!(c, Control::About)));
+    }
+
+    #[test]
+    fn the_tabs_page_offers_the_tabs_of_the_docks_popup() {
+        let page = pages().into_iter().find(|p| p.title == "Tabs").unwrap();
+        let offered: Vec<&str> = page.rows.iter().filter_map(|r| if let Control::Panel(name) = r.control { Some(name) } else { None }).collect();
+        // Not the two the dock has no place for, the two that work unseen,
+        // and the Calendar, which is always there.
+        assert_eq!(offered, ["ai", "todo", "notes", "widgets", "wallpapers", "tools", "taskmgr", "screentime", "clipboard", "controls"]);
+        assert_eq!(cards(&page.rows)[0], 0..offered.len(), "tabs on and off share the first card");
+    }
+
+    #[test]
+    fn the_status_group_never_opens_the_island_without_a_notch() {
+        let page = pages().into_iter().find(|p| p.title == "Behaviour").unwrap();
+        let Some(Control::Choice { options, get, .. }) = page.rows.iter().map(|r| &r.control).find(|c| key_of(c) == Some(("taskbar", "battery"))) else { panic!("no row") };
+        assert_eq!(options.iter().map(|(v, _)| *v).collect::<Vec<_>>(), ["dock", "windows"]);
+        // A config.toml that still says the island shows as the dock's own.
+        let old = crate::config::parse("[taskbar]\nbattery = \"island\"").unwrap();
+        assert_eq!((get(&old), get(&Config::default())), ("dock", "dock"));
     }
 
     #[test]
@@ -846,8 +1006,8 @@ mod tests {
         assert_eq!(typed_value("Facebook, , TikTok ,", true), "[\"Facebook\", \"TikTok\"]");
         assert_eq!(typed_value(" ", true), "[]");
         // What is saved reads back as the config's own.
-        let c = crate::config::parse(&set_value("", "taskbar", "tabs", &typed_value("clipboard,tools", true))).unwrap();
-        assert_eq!(c.taskbar.tabs, ["clipboard", "tools"]);
+        let c = crate::config::parse(&set_value("", "music", "skip", &typed_value("Facebook,TikTok", true))).unwrap();
+        assert_eq!(c.music.skip, ["Facebook", "TikTok"]);
     }
 
     #[test]

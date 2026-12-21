@@ -773,13 +773,36 @@ The weather and player, the apps, and the status items apart; off, one dock	Wett
 Weather place	Ort für das Wetter
 The town the dock shows the weather of	Der Ort, dessen Wetter das Dock zeigt
 For the weather on the dock and in the Widgets tab	Für das Wetter im Dock und im Tab „Widgets“
-Tabs in the dock's popup	Tabs im Popup des Docks
-By their names, with commas between; only tabs switched on in Tabs show	Mit ihren Namen, durch Kommas getrennt; nur unter „Tabs“ eingeschaltete erscheinen
 Media to pass over	Zu überspringende Medien
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Wörter in Titel, Künstler oder Player, durch Kommas getrennt: ein Video auf Facebook enthält Facebook
-Startup, updates and language	Start, Updates und Sprache
-Theme, glass, and the size of the tabs popup	Design, Glas und Größe des Tab-Popups
 Battery {}%	Akku {}%
 Battery {}%, charging	Akku {}%, wird geladen
 Hours	Stunden
 Days	Tage
+About	Über
+Colours of the dock and its popups	Farben des Docks und seiner Popups
+Hang from the screen's edge, or float above it	Am Bildschirmrand hängend oder darüber schwebend
+Hiding, the wheel, and what a click opens	Ausblenden, das Mausrad und was ein Klick öffnet
+Items	Elemente
+Its level; the wheel over it turns it	Die Lautstärke; das Mausrad darüber ändert sie
+Lower shows more of what is behind the dock and its popups	Niedriger zeigt mehr von dem, was hinter dem Dock und seinen Popups liegt
+Network, sound and battery open	Netzwerk, Ton und Akku öffnen
+Of the words on the dock, in its popups and in Settings	Der Texte im Dock, in seinen Popups und in den Einstellungen
+On the dock, 10 minutes before each one starts	Im Dock, 10 Minuten vor Beginn
+Shape, sizes, and which screens	Form, Größen und welche Bildschirme
+Size & position	Größe & Position
+Tabs popup height	Höhe des Tab-Popups
+Tabs popup width	Breite des Tab-Popups
+The dock itself, startup and language	Das Dock selbst, Autostart und Sprache
+The dock's own quick settings, or Windows'	Die eigenen Schnelleinstellungen des Docks oder die von Windows
+The next hours or the next days; two words on it change that	Die nächsten Stunden oder die nächsten Tage; zwei Wörter darauf wechseln das
+The place, the unit, and what the popup shows	Der Ort, die Einheit und was das Popup zeigt
+The time and the date; a click opens the calendar	Uhrzeit und Datum; ein Klick öffnet den Kalender
+Theme, glass and motion	Design, Glas und Bewegung
+Weather popup opens on	Wetter-Popup öffnet mit
+What stands on the dock	Was im Dock steht
+When several apps have music, the dock shows this one	Wenn mehrere Apps Musik haben, zeigt das Dock diese
+Which player the dock follows, and what it passes over	Welchem Player das Dock folgt und was es übergeht
+Which tabs the dock's popup has, and their keys	Tabs im Popup des Docks und ihre Tasten
+Wi-Fi or cable; point at it to see how fast it is	WLAN oder Kabel; darauf zeigen, um die Geschwindigkeit zu sehen
+Without it, right-click the dock for Settings and Quit	Ohne es: Rechtsklick auf das Dock für Einstellungen und Beenden

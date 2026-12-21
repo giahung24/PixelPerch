@@ -441,10 +441,32 @@ fn app_of_popup(popup: Option<&PopupKind>) -> Option<&str> {
     }
 }
 
+/// Tabs the dock has no place for (this fork): Search, as Windows' own is
+/// on the dock, and for now the Shelf, which takes what is dropped on the
+/// notch. Without a notch they aren't made, so their keys and services
+/// aren't there either.
+const NO_DOCK_TAB: [PanelId; 2] = [PanelId::Search, PanelId::Shelf];
+/// Tabs that work for the dock without standing in its popup (this fork):
+/// the Music tab has the service the small player and the music popup
+/// follow, the Notifications tab the listener the badges count from.
+pub const UNSEEN_ON_DOCK: [PanelId; 2] = [PanelId::Music, PanelId::Notifications];
+/// Tabs there always are without a notch, whatever `panels` says: the
+/// music's service, and the Calendar, which waits for the reminders.
+const DOCK_ALWAYS: [&str; 2] = ["music", "calendar"];
+
 fn panel_ids(cfg: &Config) -> Vec<PanelId> {
     // The dock's battery opens Windows' quick settings instead.
     let windows_quick = cfg.taskbar.enabled && cfg.taskbar.battery == crate::config::BatteryOpens::Windows;
-    let order: Vec<PanelId> = panel_order(&cfg.panels).into_iter().filter(|id| !(windows_quick && *id == PanelId::Controls)).collect();
+    let notch = cfg.island.enabled;
+    let mut names = cfg.panels.clone();
+    if !notch {
+        for must in DOCK_ALWAYS {
+            if !names.iter().any(|n| n.eq_ignore_ascii_case(must)) {
+                names = crate::config::with_panel(&names, must);
+            }
+        }
+    }
+    let order: Vec<PanelId> = panel_order(&names).into_iter().filter(|id| !(windows_quick && *id == PanelId::Controls) && (notch || !NO_DOCK_TAB.contains(id))).collect();
     if order.is_empty() { vec![PanelId::Music] } else { order }
 }
 
@@ -593,7 +615,8 @@ impl App {
         let p = self.cfg.current.popups.clone();
         let hwnd = self.hwnd();
         let t = &self.cfg.current.taskbar;
-        if p.volume || p.mic || (t.enabled && t.mic) {
+        // The dock's speaker and microphone read from it too.
+        if p.volume || p.mic || (t.enabled && (t.mic || t.sound)) {
             if self.audio.is_none() {
                 self.audio = AudioWatch::new(self.tx.clone())
                     .inspect_err(|e| log::debug(&format!("audio watch failed: {e}")))
@@ -661,7 +684,8 @@ impl App {
             let key = match job {
                 Job::Search if has(PanelId::Search) => self.cfg.current.search.key,
                 Job::Screenshot if has(PanelId::Tools) => self.cfg.current.screenshots.key,
-                Job::ToggleIsland => self.cfg.current.island.key,
+                // Without a notch its key is left to other apps.
+                Job::ToggleIsland if self.cfg.current.island.enabled => self.cfg.current.island.key,
                 _ => Default::default(),
             };
             if !self.hotkeys.set(hwnd, job, key) {
@@ -1811,6 +1835,8 @@ impl App {
         let new_order = panel_ids(cfg);
         let old_order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
         if new_order != old_order {
+            // The dock's popup has the old tabs: it opens again with the new.
+            self.close_dock_tabs();
             self.tab_slide = TabSlide::default();
             let active_id = old_order.get(self.active).copied();
             let old = std::mem::take(&mut self.panels);
@@ -3030,6 +3056,22 @@ mod tests {
         assert_eq!(app_of_popup(Some(&notice(""))), None, "nothing known to open");
         assert_eq!(app_of_popup(Some(&PopupKind::Error("x".into()))), None);
         assert_eq!(app_of_popup(None), None);
+    }
+
+    #[test]
+    fn without_a_notch_the_music_and_the_calendar_are_always_there_and_search_and_the_shelf_never() {
+        let mut cfg = Config::default();
+        assert!(!cfg.island.enabled, "this fork has no notch unless asked");
+        cfg.panels = ["search", "shelf", "tools", "notifications"].map(String::from).to_vec();
+        // In their usual places among the others.
+        assert_eq!(panel_ids(&cfg), [PanelId::Music, PanelId::Calendar, PanelId::Tools, PanelId::Notifications]);
+        cfg.panels.clear();
+        assert_eq!(panel_ids(&cfg), [PanelId::Music, PanelId::Calendar]);
+        // With the notch, the tabs are those of the list, as in the original.
+        cfg.island.enabled = true;
+        assert_eq!(panel_ids(&cfg), [PanelId::Music]);
+        cfg.panels = ["search", "shelf", "tools"].map(String::from).to_vec();
+        assert_eq!(panel_ids(&cfg), [PanelId::Search, PanelId::Shelf, PanelId::Tools]);
     }
 
     #[test]

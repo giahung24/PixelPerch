@@ -773,13 +773,36 @@ The weather and player, the apps, and the status items apart; off, one dock	날�
 Weather place	날씨 위치
 The town the dock shows the weather of	독에 날씨를 표시할 도시
 For the weather on the dock and in the Widgets tab	독과 위젯 탭의 날씨
-Tabs in the dock's popup	독 팝업의 탭
-By their names, with commas between; only tabs switched on in Tabs show	이름을 쉼표로 구분해 입력. 탭에서 켠 탭만 표시됩니다
 Media to pass over	건너뛸 미디어
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	제목, 아티스트, 플레이어에 들어 있는 단어를 쉼표로 구분해 입력. Facebook 동영상에는 Facebook이 들어 있습니다
-Startup, updates and language	시작, 업데이트, 언어
-Theme, glass, and the size of the tabs popup	테마, 유리 효과, 탭 팝업 크기
 Battery {}%	배터리 {}%
 Battery {}%, charging	배터리 {}%, 충전 중
 Hours	시간
 Days	일
+About	정보
+Colours of the dock and its popups	독과 팝업의 색상
+Hang from the screen's edge, or float above it	화면 가장자리에 붙이거나 그 위에 띄우기
+Hiding, the wheel, and what a click opens	숨기기, 휠, 클릭하면 열리는 것
+Items	항목
+Its level; the wheel over it turns it	음량 표시, 그 위에서 휠을 돌려 조절
+Lower shows more of what is behind the dock and its popups	낮출수록 독과 팝업 뒤가 더 많이 보입니다
+Network, sound and battery open	네트워크, 소리, 배터리로 여는 것
+Of the words on the dock, in its popups and in Settings	독, 팝업, 설정에 표시되는 언어
+On the dock, 10 minutes before each one starts	독에, 각 일정 시작 10분 전에 표시
+Shape, sizes, and which screens	모양, 크기, 표시할 화면
+Size & position	크기 및 위치
+Tabs popup height	탭 팝업 높이
+Tabs popup width	탭 팝업 너비
+The dock itself, startup and language	독 자체, 시작 프로그램, 언어
+The dock's own quick settings, or Windows'	독 자체 빠른 설정 또는 Windows 빠른 설정
+The next hours or the next days; two words on it change that	다음 몇 시간 또는 다음 며칠, 팝업의 두 단어로 바꿀 수 있습니다
+The place, the unit, and what the popup shows	장소, 단위, 팝업에 표시할 내용
+The time and the date; a click opens the calendar	시간과 날짜, 클릭하면 캘린더가 열립니다
+Theme, glass and motion	테마, 유리 효과, 움직임
+Weather popup opens on	날씨 팝업을 열 때 표시
+What stands on the dock	독에 표시할 것
+When several apps have music, the dock shows this one	여러 앱에 음악이 있을 때 독은 이 앱을 표시합니다
+Which player the dock follows, and what it passes over	독이 따르는 플레이어와 건너뛰는 것
+Which tabs the dock's popup has, and their keys	독 팝업의 탭과 단축키
+Wi-Fi or cable; point at it to see how fast it is	Wi-Fi 또는 유선, 가리키면 속도가 표시됩니다
+Without it, right-click the dock for Settings and Quit	없으면 독을 마우스 오른쪽 단추로 클릭해 설정과 종료

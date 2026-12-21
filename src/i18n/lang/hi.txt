@@ -773,13 +773,36 @@ The weather and player, the apps, and the status items apart; off, one dock	म�
 Weather place	मौसम का स्थान
 The town the dock shows the weather of	वह शहर जिसका मौसम डॉक दिखाता है
 For the weather on the dock and in the Widgets tab	डॉक पर और Widgets टैब में मौसम के लिए
-Tabs in the dock's popup	डॉक के पॉपअप में टैब
-By their names, with commas between; only tabs switched on in Tabs show	उनके नामों से, बीच में अल्पविराम; केवल टैब में चालू टैब दिखते हैं
 Media to pass over	छोड़े जाने वाले मीडिया
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	उसके शीर्षक, कलाकार या प्लेयर में शब्द, बीच में अल्पविराम: Facebook के वीडियो में Facebook लिखा होता है
-Startup, updates and language	स्टार्टअप, अपडेट और भाषा
-Theme, glass, and the size of the tabs popup	थीम, ग्लास और टैब पॉपअप का आकार
 Battery {}%	बैटरी {}%
 Battery {}%, charging	बैटरी {}%, चार्ज हो रही है
 Hours	घंटे
 Days	दिन
+About	परिचय
+Colours of the dock and its popups	डॉक और उसके पॉपअप के रंग
+Hang from the screen's edge, or float above it	स्क्रीन के किनारे से जुड़ा, या उसके ऊपर तैरता हुआ
+Hiding, the wheel, and what a click opens	छिपना, व्हील, और क्लिक से क्या खुलता है
+Items	आइटम
+Its level; the wheel over it turns it	इसका स्तर; इस पर व्हील घुमाने से बदलता है
+Lower shows more of what is behind the dock and its popups	कम करने पर डॉक और उसके पॉपअप के पीछे का हिस्सा ज़्यादा दिखता है
+Network, sound and battery open	नेटवर्क, ध्वनि और बैटरी खोलते हैं
+Of the words on the dock, in its popups and in Settings	डॉक, उसके पॉपअप और सेटिंग्स के शब्दों की
+On the dock, 10 minutes before each one starts	डॉक पर, हर एक के शुरू होने से 10 मिनट पहले
+Shape, sizes, and which screens	आकृति, आकार और कौन-सी स्क्रीन
+Size & position	आकार और स्थिति
+Tabs popup height	टैब पॉपअप की ऊँचाई
+Tabs popup width	टैब पॉपअप की चौड़ाई
+The dock itself, startup and language	डॉक, स्टार्टअप और भाषा
+The dock's own quick settings, or Windows'	डॉक की अपनी त्वरित सेटिंग्स, या Windows की
+The next hours or the next days; two words on it change that	अगले घंटे या अगले दिन; उस पर दो शब्दों से यह बदलता है
+The place, the unit, and what the popup shows	जगह, इकाई, और पॉपअप क्या दिखाता है
+The time and the date; a click opens the calendar	समय और तारीख; क्लिक करने पर कैलेंडर खुलता है
+Theme, glass and motion	थीम, ग्लास और गति
+Weather popup opens on	मौसम पॉपअप इस पर खुलता है
+What stands on the dock	डॉक पर क्या दिखता है
+When several apps have music, the dock shows this one	जब कई ऐप में संगीत हो, तो डॉक इसे दिखाता है
+Which player the dock follows, and what it passes over	डॉक किस प्लेयर का अनुसरण करता है, और क्या छोड़ देता है
+Which tabs the dock's popup has, and their keys	डॉक के पॉपअप में कौन-से टैब हों, और उनकी कुंजियाँ
+Wi-Fi or cable; point at it to see how fast it is	Wi-Fi या केबल; गति देखने के लिए पॉइंटर उस पर ले जाएँ
+Without it, right-click the dock for Settings and Quit	इसके बिना, सेटिंग्स और बंद करने के लिए डॉक पर राइट-क्लिक करें

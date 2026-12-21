@@ -773,13 +773,36 @@ The weather and player, the apps, and the status items apart; off, one dock	Hava
 Weather place	Hava durumu konumu
 The town the dock shows the weather of	Dock'un hava durumunu gösterdiği şehir
 For the weather on the dock and in the Widgets tab	Dock'taki ve Widgets sekmesindeki hava durumu için
-Tabs in the dock's popup	Dock açılır penceresindeki sekmeler
-By their names, with commas between; only tabs switched on in Tabs show	Adlarıyla, aralarında virgülle; yalnızca Sekmeler'de açık olanlar görünür
 Media to pass over	Atlanacak medya
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Başlığında, sanatçısında veya oynatıcısında geçen sözcükler, aralarında virgülle: Facebook'taki bir video Facebook der
-Startup, updates and language	Başlangıç, güncellemeler ve dil
-Theme, glass, and the size of the tabs popup	Tema, cam ve sekme açılır penceresinin boyutu
 Battery {}%	Pil %{}
 Battery {}%, charging	Pil %{}, şarj oluyor
 Hours	Saat
 Days	Gün
+About	Hakkında
+Colours of the dock and its popups	Dock'un ve açılır pencerelerinin renkleri
+Hang from the screen's edge, or float above it	Ekranın kenarına bitişik veya üzerinde yüzer
+Hiding, the wheel, and what a click opens	Gizleme, tekerlek ve bir tıklamanın açtığı şey
+Items	Öğeler
+Its level; the wheel over it turns it	Düzeyi; üzerinde tekerlek onu değiştirir
+Lower shows more of what is behind the dock and its popups	Daha düşük değer, dock'un ve açılır pencerelerinin arkasını daha çok gösterir
+Network, sound and battery open	Ağ, ses ve pil şunu açar
+Of the words on the dock, in its popups and in Settings	Dock'taki, açılır pencerelerindeki ve Ayarlar'daki yazıların dili
+On the dock, 10 minutes before each one starts	Dock'ta, her biri başlamadan 10 dakika önce
+Shape, sizes, and which screens	Şekil, boyutlar ve hangi ekranlar
+Size & position	Boyut ve konum
+Tabs popup height	Sekme penceresinin yüksekliği
+Tabs popup width	Sekme penceresinin genişliği
+The dock itself, startup and language	Dock'un kendisi, başlangıç ve dil
+The dock's own quick settings, or Windows'	Dock'un kendi hızlı ayarları veya Windows'unkiler
+The next hours or the next days; two words on it change that	Önümüzdeki saatler veya günler; üzerindeki iki sözcük bunu değiştirir
+The place, the unit, and what the popup shows	Yer, birim ve açılır pencerenin gösterdiği şey
+The time and the date; a click opens the calendar	Saat ve tarih; tıklayınca takvim açılır
+Theme, glass and motion	Tema, cam ve hareket
+Weather popup opens on	Hava durumu penceresi şununla açılır
+What stands on the dock	Dock'ta neler duracağı
+When several apps have music, the dock shows this one	Birden çok uygulamada müzik olduğunda dock bunu gösterir
+Which player the dock follows, and what it passes over	Dock'un izlediği oynatıcı ve atladıkları
+Which tabs the dock's popup has, and their keys	Dock'un açılır penceresindeki sekmeler ve tuşları
+Wi-Fi or cable; point at it to see how fast it is	Wi-Fi veya kablo; hızını görmek için üzerine gelin
+Without it, right-click the dock for Settings and Quit	Kapalıyken Ayarlar ve Çıkış için dock'a sağ tıklayın

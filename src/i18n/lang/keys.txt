@@ -7,6 +7,7 @@ A note before events
 A thin strip at the end of the dock
 AI
 AI apps on this PC, a website, or any program
+About
 About this PC
 Accent colour
 Accessibility
@@ -55,7 +56,6 @@ Brightness
 Brightness can't be changed on this screen
 Built-in screen
 Busy
-By their names, with commas between; only tabs switched on in Tabs show
 CPU
 Calendar
 Calm
@@ -101,6 +101,7 @@ Closing…
 Cloudy
 Color filters
 Colors
+Colours of the dock and its popups
 Colours of the island
 Connect
 Connected
@@ -202,6 +203,7 @@ Glass sheen
 Google Calendar, Outlook or Todoist, by their secret link
 Graphite
 Hang from the edge like the notch, or float above it
+Hang from the screen's edge, or float above it
 Hanging
 Hanging joins the top edge like a laptop notch
 Heavy rain
@@ -211,6 +213,7 @@ Hidden on screen and encrypted for your Windows account
 Hide in fullscreen
 Hide the dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
+Hiding, the wheel, and what a click opens
 Hold it down and drag
 Hours
 Hover
@@ -247,8 +250,10 @@ It is in the AI tab already.
 It is in {}
 It starts with Windows, for this account only.
 It stays on your PC. Off in Settings, Tabs.
+Items
 Items to keep
 Its level; a click opens the volume, the wheel over it turns it
+Its level; the wheel over it turns it
 Its settings and history are gone too.
 Its settings are kept for the next time.
 Keep on the shelf
@@ -280,6 +285,7 @@ Looking for apps on this PC…
 Looking outside…
 Looking…
 Looking… Windows may ask for your location first
+Lower shows more of what is behind the dock and its popups
 Lower shows more of what is behind the island and the dock
 Lunar New Year is today
 Lunar New Year is tomorrow
@@ -330,6 +336,7 @@ Needs a password: opening Windows' Wi-Fi list
 Network and internet
 Network on the dock
 Network speed always shown
+Network, sound and battery open
 Never
 New note
 New notifications drop down from the island
@@ -385,6 +392,7 @@ Notifications: not set up yet: see the Notifications tab
 Notifications: set up
 Ocean
 Of the words in the island, the dock and Settings
+Of the words on the dock, in its popups and in Settings
 Off
 Off: nothing is counted. It never leaves your PC.
 Off: the Windows key still opens Start
@@ -394,6 +402,7 @@ Office took too long
 On
 On GitHub, every 10 minutes; they are installed when you say so
 On the closed island, between the cover and the bars
+On the dock, 10 minutes before each one starts
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 One moment
@@ -503,6 +512,7 @@ Settings
 Settings and clipboard history live here
 Settings error
 Shape
+Shape, sizes, and which screens
 Show Windows taskbar
 Show Windows' taskbar
 Show desktop
@@ -519,6 +529,7 @@ Shrink to a thin line so it never covers tabs
 Side
 Sign-in options
 Size
+Size & position
 Snow
 Solid when closed
 Some files are still in use: {}
@@ -536,7 +547,6 @@ Start on the dock
 Start settings
 Start with Windows
 Startup apps
-Startup, updates and language
 Startup, updates and where the island shows
 Sticky keys
 Sticky keys aren't available
@@ -546,7 +556,8 @@ Sunset
 Support PixelPerch
 Synced lyrics
 Tabs
-Tabs in the dock's popup
+Tabs popup height
+Tabs popup width
 Task Manager
 Task Manager order
 Task Manager rows
@@ -573,17 +584,22 @@ The AI tab is full: hide one to add another.
 The Windows logo in your accent colour, or in Windows' blue
 The clipboard has no link or program path.
 The closed island stays a thin line; hover it to see the music
+The dock itself, startup and language
 The dock sits in the middle of this edge
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings
+The dock's own quick settings, or Windows'
 The faint light across the dock and its popups, from above
 The last ones show here
 The light line round the dock and its popups
 The link didn't answer: check the internet connection, or copy it again.
+The next hours or the next days; two words on it change that
 The notch already shows the time when nothing is playing
 The one playing
 The picture service didn't answer
+The place, the unit, and what the popup shows
 The shelf is full
 The soft shadow under the dock's floating pieces
+The time and the date; a click opens the calendar
 The town the dock shows the weather of
 The update couldn't be put in place. Nothing has changed.
 The update is being fetched again
@@ -592,7 +608,7 @@ The weather service didn't answer
 The window couldn't be opened.
 Their copies stay out of the history
 Theme
-Theme, glass, and the size of the tabs popup
+Theme, glass and motion
 Theme, shape and size of the island
 Themes
 Themes without an accent of their own use it, and follow when it changes
@@ -666,23 +682,29 @@ Wallpaper
 Wallpapers
 Weather
 Weather place
+Weather popup opens on
 Website
 What drops down from the island
+What stands on the dock
 What the closed island shows
 What you copy, kept for later
 Whatever you start shows up here
 When a network connects or disconnects
 When nothing is playing
+When several apps have music, the dock shows this one
 When several apps have music, the island shows this one
 Where PixelPerch goes
 Where things are kept, and the version
 Which assistants the AI tab shows
 Which monitor shows the island
+Which player the dock follows, and what it passes over
+Which tabs the dock's popup has, and their keys
 Which tabs the open island has, and their keys
 While something plays
 Wi-Fi
 Wi-Fi is off
 Wi-Fi or cable; a click shows how fast it is
+Wi-Fi or cable; point at it to see how fast it is
 Wider while music plays, with the title and artist beside the cover
 Widgets
 Windows
@@ -716,6 +738,7 @@ Wired
 With Auto-hide off: maximised windows fill the screen
 With Auto-hide on
 With more than one screen
+Without it, right-click the dock for Settings and Quit
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook

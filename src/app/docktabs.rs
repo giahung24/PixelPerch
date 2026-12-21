@@ -138,15 +138,11 @@ pub struct Tabs {
     paste_into: Option<isize>,
 }
 
-/// The tabs of `wanted` (config names) that the app has, in that order.
-pub fn shown(wanted: &[String], have: &[PanelId]) -> Vec<PanelId> {
-    let mut out = Vec::new();
-    for id in wanted.iter().filter_map(|w| PanelId::from_config_name(w)) {
-        if have.contains(&id) && !out.contains(&id) {
-            out.push(id);
-        }
-    }
-    out
+/// The tabs the popup shows: all the app has (those switched on in
+/// Settings), in their order, but for those that only work for the dock
+/// (`UNSEEN_ON_DOCK`).
+pub fn shown(have: &[PanelId]) -> Vec<PanelId> {
+    have.iter().copied().filter(|id| !super::UNSEEN_ON_DOCK.contains(id)).collect()
 }
 
 /// The tab to open on: the last one, if it is still among them.
@@ -167,7 +163,7 @@ impl App {
             return;
         }
         let have: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
-        let ids = shown(&self.cfg.current.taskbar.tabs, &have);
+        let ids = shown(&have);
         let Some(active) = first(&ids, self.tabs.last) else {
             log::debug("dock tabs: none of [taskbar] tabs is among the island's tabs");
             return;
@@ -532,17 +528,11 @@ impl App {
 mod tests {
     use super::*;
 
-    fn names(list: &[&str]) -> Vec<String> {
-        list.iter().map(|s| s.to_string()).collect()
-    }
-
     #[test]
-    fn the_popup_shows_the_tabs_asked_for_that_the_island_has() {
-        let have = [PanelId::Music, PanelId::Clipboard, PanelId::Calendar, PanelId::Tools];
-        assert_eq!(shown(&names(&["clipboard", "tools"]), &have), [PanelId::Clipboard, PanelId::Tools]);
-        // In the order asked, once each, and unknown or missing ones left out.
-        assert_eq!(shown(&names(&["tools", "Clipboard", "tools", "nothing", "notes"]), &have), [PanelId::Tools, PanelId::Clipboard]);
-        assert!(shown(&[], &have).is_empty());
+    fn the_popup_shows_every_tab_switched_on_but_the_music_and_the_notifications() {
+        let have = [PanelId::Music, PanelId::Calendar, PanelId::Tools, PanelId::Clipboard, PanelId::Notifications];
+        assert_eq!(shown(&have), [PanelId::Calendar, PanelId::Tools, PanelId::Clipboard]);
+        assert!(shown(&[PanelId::Music]).is_empty());
     }
 
     #[test]

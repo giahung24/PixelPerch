@@ -773,13 +773,36 @@ The weather and player, the apps, and the status items apart; off, one dock	天�
 Weather place	天气地点
 The town the dock shows the weather of	程序坞显示天气的城市
 For the weather on the dock and in the Widgets tab	用于程序坞和小组件标签页中的天气
-Tabs in the dock's popup	程序坞弹出面板中的标签页
-By their names, with commas between; only tabs switched on in Tabs show	按名称填写，用逗号分隔；只显示在“标签页”中已开启的
 Media to pass over	要跳过的媒体
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	标题、艺术家或播放器中的词，用逗号分隔：Facebook 上的视频会含有 Facebook
-Startup, updates and language	启动、更新和语言
-Theme, glass, and the size of the tabs popup	主题、玻璃效果和标签页弹出面板的大小
 Battery {}%	电池 {}%
 Battery {}%, charging	电池 {}%，正在充电
 Hours	小时
 Days	天
+About	关于
+Colours of the dock and its popups	程序坞及其弹出面板的颜色
+Hang from the screen's edge, or float above it	贴在屏幕边缘，或悬浮在其上方
+Hiding, the wheel, and what a click opens	自动隐藏、滚轮，以及单击打开什么
+Items	项目
+Its level; the wheel over it turns it	显示音量；在其上滚动滚轮可调节
+Lower shows more of what is behind the dock and its popups	数值越低，程序坞及其弹出面板后面的内容越清晰
+Network, sound and battery open	网络、声音和电池打开
+Of the words on the dock, in its popups and in Settings	程序坞、其弹出面板和设置中的文字语言
+On the dock, 10 minutes before each one starts	在程序坞上，每个日程开始前 10 分钟
+Shape, sizes, and which screens	形状、尺寸以及显示在哪些屏幕上
+Size & position	大小和位置
+Tabs popup height	标签页弹出面板的高度
+Tabs popup width	标签页弹出面板的宽度
+The dock itself, startup and language	程序坞本身、开机启动和语言
+The dock's own quick settings, or Windows'	程序坞自带的快速设置，或 Windows 快速设置
+The next hours or the next days; two words on it change that	未来几小时或未来几天；面板上的两个词可切换
+The place, the unit, and what the popup shows	地点、单位，以及弹出面板显示的内容
+The time and the date; a click opens the calendar	时间和日期；单击打开日历
+Theme, glass and motion	主题、玻璃效果和动画
+Weather popup opens on	天气弹出面板打开时显示
+What stands on the dock	程序坞上显示的内容
+When several apps have music, the dock shows this one	多个应用都有音乐时，程序坞显示这一个
+Which player the dock follows, and what it passes over	程序坞跟随哪个播放器，以及忽略什么
+Which tabs the dock's popup has, and their keys	程序坞弹出面板中的标签页及其快捷键
+Wi-Fi or cable; point at it to see how fast it is	Wi-Fi 或有线；指向它可查看网速
+Without it, right-click the dock for Settings and Quit	关闭后，右键单击程序坞以打开设置和退出

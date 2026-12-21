@@ -406,7 +406,7 @@ pub struct MusicCfg {
 /// no music to show on the dock.
 pub const MUSIC_SKIP: [&str; 3] = ["Facebook", "Instagram", "TikTok"];
 
-/// The tabs the dock's popup shows unless told (this fork).
+/// What `[taskbar] tabs` starts with; the key is no longer used.
 pub const DOCK_TABS: [&str; 2] = ["clipboard", "tools"];
 
 impl Default for MusicCfg {
@@ -553,6 +553,22 @@ pub enum BatteryOpens {
     Windows,
     /// The dock's own quick-settings popup (this fork).
     Dock,
+}
+
+impl BatteryOpens {
+    /// What it opens while there is no notch (this fork): the island's
+    /// controls have nowhere to show, so the dock's own popup stands in.
+    pub fn without_notch(self) -> BatteryOpens {
+        if self == BatteryOpens::Island { BatteryOpens::Dock } else { self }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            BatteryOpens::Island => "island",
+            BatteryOpens::Windows => "windows",
+            BatteryOpens::Dock => "dock",
+        }
+    }
 }
 
 /// How long the dock is (#21).
@@ -725,9 +741,8 @@ pub struct TaskbarCfg {
     pub quick: QuickButton,
     /// What a click on the battery opens.
     pub battery: BatteryOpens,
-    /// The tabs a popup from the dock shows, by their names in `panels`
-    /// (this fork): its button is in the status piece while there are any.
-    /// Only tabs the island has too are shown, as they are the same ones.
+    /// No longer used: the dock's popup shows every tab switched on in
+    /// `panels`. Still read, so a config.toml that has it stays valid.
     pub tabs: Vec<String>,
     /// The keyboard language, when there is more than one (#21).
     pub language: bool,

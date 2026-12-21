@@ -773,13 +773,36 @@ The weather and player, the apps, and the status items apart; off, one dock	天�
 Weather place	天気の場所
 The town the dock shows the weather of	ドックに天気を表示する町
 For the weather on the dock and in the Widgets tab	ドックとウィジェット タブの天気
-Tabs in the dock's popup	ドックのポップアップのタブ
-By their names, with commas between; only tabs switched on in Tabs show	名前をカンマ区切りで。タブでオンにしたものだけが表示されます
 Media to pass over	無視するメディア
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	タイトル、アーティスト、プレーヤーに含まれる語をカンマ区切りで。Facebook の動画には Facebook と入っています
-Startup, updates and language	起動、更新、言語
-Theme, glass, and the size of the tabs popup	テーマ、ガラス、タブ ポップアップのサイズ
 Battery {}%	バッテリー {}%
 Battery {}%, charging	バッテリー {}%、充電中
 Hours	時間
 Days	日
+About	バージョン情報
+Colours of the dock and its popups	ドックとそのポップアップの色
+Hang from the screen's edge, or float above it	画面の端に付ける、または端から浮かせる
+Hiding, the wheel, and what a click opens	自動的に隠す、ホイール、クリックで開くもの
+Items	項目
+Its level; the wheel over it turns it	音量を表示。上でホイールを回すと変わります
+Lower shows more of what is behind the dock and its popups	低くすると、ドックとポップアップの背後がよく見えます
+Network, sound and battery open	ネットワーク、サウンド、バッテリーで開くもの
+Of the words on the dock, in its popups and in Settings	ドック、ポップアップ、設定の表示言語
+On the dock, 10 minutes before each one starts	ドックに、各予定の開始 10 分前に表示
+Shape, sizes, and which screens	形、サイズ、表示する画面
+Size & position	サイズと位置
+Tabs popup height	タブのポップアップの高さ
+Tabs popup width	タブのポップアップの幅
+The dock itself, startup and language	ドック本体、スタートアップ、言語
+The dock's own quick settings, or Windows'	ドック独自のクイック設定、または Windows のクイック設定
+The next hours or the next days; two words on it change that	今後の数時間または数日。ポップアップ上の 2 つの語で切り替えられます
+The place, the unit, and what the popup shows	場所、単位、ポップアップに表示する内容
+The time and the date; a click opens the calendar	時刻と日付。クリックでカレンダーを開きます
+Theme, glass and motion	テーマ、ガラス、動き
+Weather popup opens on	天気のポップアップを開いたとき
+What stands on the dock	ドックに表示するもの
+When several apps have music, the dock shows this one	複数のアプリが音楽を再生しているとき、ドックはこれを表示します
+Which player the dock follows, and what it passes over	ドックが追従するプレーヤーと、無視するもの
+Which tabs the dock's popup has, and their keys	ドックのポップアップのタブとそのキー
+Wi-Fi or cable; point at it to see how fast it is	Wi-Fi またはケーブル。ポインターを合わせると速度を表示します
+Without it, right-click the dock for Settings and Quit	オフのときは、ドックを右クリックして設定と終了

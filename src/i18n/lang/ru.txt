@@ -773,13 +773,36 @@ The weather and player, the apps, and the status items apart; off, one dock	По
 Weather place	Место для погоды
 The town the dock shows the weather of	Город, погоду которого показывает док
 For the weather on the dock and in the Widgets tab	Для погоды на доке и во вкладке «Виджеты»
-Tabs in the dock's popup	Вкладки в окне дока
-By their names, with commas between; only tabs switched on in Tabs show	По именам через запятую; показываются только вкладки, включённые в разделе «Вкладки»
 Media to pass over	Пропускаемые медиа
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Слова в названии, исполнителе или плеере через запятую: видео в Facebook содержит Facebook
-Startup, updates and language	Запуск, обновления и язык
-Theme, glass, and the size of the tabs popup	Тема, стекло и размер окна вкладок
 Battery {}%	Батарея {}%
 Battery {}%, charging	Батарея {}%, заряжается
 Hours	Часы
 Days	Дни
+About	О программе
+Colours of the dock and its popups	Цвета дока и его окон
+Hang from the screen's edge, or float above it	Прижат к краю экрана или парит над ним
+Hiding, the wheel, and what a click opens	Скрытие, колесо мыши и что открывает щелчок
+Items	Элементы
+Its level; the wheel over it turns it	Уровень громкости; колесо мыши над ним меняет его
+Lower shows more of what is behind the dock and its popups	Чем ниже, тем лучше видно то, что позади дока и его окон
+Network, sound and battery open	Сеть, звук и батарея открывают
+Of the words on the dock, in its popups and in Settings	Язык текста в доке, его окнах и настройках
+On the dock, 10 minutes before each one starts	В доке, за 10 минут до начала каждого
+Shape, sizes, and which screens	Форма, размеры и на каких экранах
+Size & position	Размер и положение
+Tabs popup height	Высота окна вкладок
+Tabs popup width	Ширина окна вкладок
+The dock itself, startup and language	Сам док, автозапуск и язык
+The dock's own quick settings, or Windows'	Собственные быстрые настройки дока или быстрые настройки Windows
+The next hours or the next days; two words on it change that	Ближайшие часы или ближайшие дни; два слова в окне переключают их
+The place, the unit, and what the popup shows	Место, единицы и что показывает окно
+The time and the date; a click opens the calendar	Время и дата; щелчок открывает календарь
+Theme, glass and motion	Тема, стекло и анимация
+Weather popup opens on	Окно погоды открывается на
+What stands on the dock	Что находится в доке
+When several apps have music, the dock shows this one	Когда музыка есть в нескольких приложениях, док показывает это
+Which player the dock follows, and what it passes over	За каким плеером следит док и что он пропускает
+Which tabs the dock's popup has, and their keys	Какие вкладки есть в окне дока и их клавиши
+Wi-Fi or cable; point at it to see how fast it is	Wi-Fi или кабель; наведите указатель, чтобы увидеть скорость
+Without it, right-click the dock for Settings and Quit	Без него щёлкните док правой кнопкой для настроек и выхода

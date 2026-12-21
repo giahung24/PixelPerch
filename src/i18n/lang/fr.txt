@@ -773,13 +773,36 @@ The weather and player, the apps, and the status items apart; off, one dock	La m
 Weather place	Lieu de la météo
 The town the dock shows the weather of	La ville dont le dock affiche la météo
 For the weather on the dock and in the Widgets tab	Pour la météo sur le dock et dans l'onglet Widgets
-Tabs in the dock's popup	Onglets du popup du dock
-By their names, with commas between; only tabs switched on in Tabs show	Par leur nom, séparés par des virgules ; seuls les onglets activés dans Onglets apparaissent
 Media to pass over	Médias à ignorer
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Des mots de son titre, de l'artiste ou du lecteur, séparés par des virgules : une vidéo sur Facebook contient Facebook
-Startup, updates and language	Démarrage, mises à jour et langue
-Theme, glass, and the size of the tabs popup	Thème, verre et taille du popup des onglets
 Battery {}%	Batterie {} %
 Battery {}%, charging	Batterie {} %, en charge
 Hours	Heures
 Days	Jours
+About	À propos
+Colours of the dock and its popups	Couleurs du dock et de ses popups
+Hang from the screen's edge, or float above it	Accroché au bord de l'écran, ou flottant au-dessus
+Hiding, the wheel, and what a click opens	Masquage, molette, et ce qu'ouvre un clic
+Items	Éléments
+Its level; the wheel over it turns it	Son niveau ; la molette dessus le règle
+Lower shows more of what is behind the dock and its popups	Plus bas, on voit davantage ce qui est derrière le dock et ses popups
+Network, sound and battery open	Réseau, son et batterie ouvrent
+Of the words on the dock, in its popups and in Settings	Des textes du dock, de ses popups et des Paramètres
+On the dock, 10 minutes before each one starts	Sur le dock, 10 minutes avant le début de chacun
+Shape, sizes, and which screens	Forme, tailles et écrans concernés
+Size & position	Taille et position
+Tabs popup height	Hauteur du popup des onglets
+Tabs popup width	Largeur du popup des onglets
+The dock itself, startup and language	Le dock lui-même, le démarrage et la langue
+The dock's own quick settings, or Windows'	Les paramètres rapides du dock, ou ceux de Windows
+The next hours or the next days; two words on it change that	Les prochaines heures ou les prochains jours ; deux mots dessus permettent d'en changer
+The place, the unit, and what the popup shows	Le lieu, l'unité, et ce qu'affiche le popup
+The time and the date; a click opens the calendar	L'heure et la date ; un clic ouvre le calendrier
+Theme, glass and motion	Thème, verre et animations
+Weather popup opens on	Le popup météo s'ouvre sur
+What stands on the dock	Ce qui figure sur le dock
+When several apps have music, the dock shows this one	Quand plusieurs applications ont de la musique, le dock affiche celle-ci
+Which player the dock follows, and what it passes over	Le lecteur que suit le dock, et ce qu'il ignore
+Which tabs the dock's popup has, and their keys	Onglets du popup du dock et leurs raccourcis
+Wi-Fi or cable; point at it to see how fast it is	Wi-Fi ou câble ; pointez dessus pour voir le débit
+Without it, right-click the dock for Settings and Quit	Sans elle, clic droit sur le dock pour Paramètres et Quitter

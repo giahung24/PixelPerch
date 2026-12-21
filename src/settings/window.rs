@@ -85,6 +85,9 @@ const SUPPORT_PINK: Rgba = Rgba(0xE0, 0x4F, 0x8A, 0xFF);
 /// the notch is off and its shape is no longer set here.
 const PREVIEW_H: f32 = 122.0;
 const ISLAND_PREVIEW: bool = false;
+/// The original's data block points to its Notifications tab; this fork
+/// has none.
+const NOTIFICATIONS_TAB: bool = false;
 /// A box that words are typed into (this fork), and how many a list's may
 /// have.
 const TEXT_W: f32 = 280.0;
@@ -966,6 +969,7 @@ impl View {
             }
             Control::DataFolder => draw_data(p, &self.ptr, r, hits),
             Control::Updates => draw_updates(p, &self.ptr, r, &crate::update::status(), hits),
+            Control::About => draw_about(p, &self.ptr, r, hits),
             Control::Language => self.draw_languages(p, r, hits),
             Control::Calendars => {
                 let mut cal = Vec::new();
@@ -1191,7 +1195,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
-        Control::Updates => 112.0,
+        Control::Updates | Control::About => 112.0,
         Control::Calendars => calendars::height(feeds::feeds().len()),
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
@@ -1223,7 +1227,14 @@ fn draw_data(p: &mut Painter, ptr: &Pointer, r: RectF, hits: &mut Vec<(RectF, Hi
     let dir = config::data_dir();
     p.text(&dir.to_string_lossy(), RectF { x: r.x + INSET, y: r.y + 58.0, w: r.w - 2.0 * INSET, h: 18.0 }, &mono);
     draw_buttons(p, ptr, r.x + INSET, r.y + 86.0, [(tr("Open data folder"), Hit::OpenData), (tr("Open config file"), Hit::OpenConfig)], hits);
-    let ident = if crate::notifications::listener::has_package_identity() { tr("Notifications: set up") } else { tr("Notifications: not set up yet: see the Notifications tab") };
+    // This fork has no Notifications tab to send anybody to.
+    let ident = if crate::notifications::listener::has_package_identity() {
+        tr("Notifications: set up")
+    } else if NOTIFICATIONS_TAB {
+        tr("Notifications: not set up yet: see the Notifications tab")
+    } else {
+        ""
+    };
     let st = TextStyle { size: 11.5, color: faint(0x88), ..TextStyle::default() };
     p.text(ident, RectF { x: r.x + INSET, y: r.y + 124.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
 }
@@ -1247,6 +1258,14 @@ fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
         Status::Trouble => check(tr("GitHub couldn't be asked")),
         Status::Ready(o) => (Some(trf("{} is ready", &[&o.version])), tr("Install and restart"), Hit::InstallUpdate),
     }
+}
+
+/// The version and the project's pages, without the look for a newer
+/// version (this fork).
+fn draw_about(p: &mut Painter, ptr: &Pointer, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
+    let st = TextStyle { size: 12.0, color: faint(0xD8), ..TextStyle::default() };
+    p.text(&trf("Version {}", &[&env!("CARGO_PKG_VERSION")]), RectF { x: r.x + INSET, y: r.y + 40.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
+    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(tr("Project page"), Hit::Project), (tr("Support PixelPerch"), Hit::Support)], hits);
 }
 
 fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits: &mut Vec<(RectF, Hit)>) {
@@ -1389,7 +1408,7 @@ mod tests {
         use crate::i18n::{Lang, set};
         for (lang, name) in [(Lang::Ja, "ja"), (Lang::Hi, "hi"), (Lang::De, "de"), (Lang::Ru, "ru"), (Lang::ZhCn, "zh"), (Lang::Ko, "ko"), (Lang::Es, "es"), (Lang::He, "he")] {
             set(lang);
-            drawn(&format!("settings-taskbar-{name}"), &view("Dock", Pointer::default()));
+            drawn(&format!("settings-taskbar-{name}"), &view("Size & position", Pointer::default()));
         }
         set(Lang::En);
     }
@@ -1429,11 +1448,11 @@ mod tests {
         language.clamp_scroll();
         drawn("settings-language", &language);
         drawn("settings-appearance", &view("Appearance", at(120.0, 98.0)));
-        drawn("settings-taskbar", &view("Dock", Pointer { at: Some((697.0, 282.0)), down: true }));
+        drawn("settings-taskbar", &view("Size & position", Pointer { at: Some((697.0, 282.0)), down: true }));
         drawn("settings-tabs", &view("Tabs", at(780.0, 190.0)));
         drawn("settings-data", &view("Data & about", at(330.0, 205.0)));
         drawn("settings-calendar", &view("Calendar", Pointer::default()));
-        let mut narrow = view("Dock", at(330.0, 210.0));
+        let mut narrow = view("Size & position", at(330.0, 210.0));
         narrow.size = (MIN_W, MIN_H - 32.0);
         let mut hits = Vec::new();
         crate::ui::painter::shot::take("settings-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| narrow.draw(p, true, &mut hits));

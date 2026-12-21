@@ -773,13 +773,36 @@ The weather and player, the apps, and the status items apart; off, one dock	O te
 Weather place	Local do tempo
 The town the dock shows the weather of	A cidade cujo tempo o dock mostra
 For the weather on the dock and in the Widgets tab	Para o tempo no dock e na aba Widgets
-Tabs in the dock's popup	Abas no pop-up do dock
-By their names, with commas between; only tabs switched on in Tabs show	Pelos nomes, separados por vírgulas; só aparecem as abas ligadas em Abas
 Media to pass over	Mídia a ignorar
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Palavras no título, artista ou player, separadas por vírgulas: um vídeo no Facebook diz Facebook
-Startup, updates and language	Inicialização, atualizações e idioma
-Theme, glass, and the size of the tabs popup	Tema, vidro e tamanho do pop-up de abas
 Battery {}%	Bateria {}%
 Battery {}%, charging	Bateria {}%, carregando
 Hours	Horas
 Days	Dias
+About	Sobre
+Colours of the dock and its popups	Cores do dock e dos seus pop-ups
+Hang from the screen's edge, or float above it	Preso à borda da tela ou flutuando acima dela
+Hiding, the wheel, and what a click opens	Ocultar, a roda e o que um clique abre
+Items	Itens
+Its level; the wheel over it turns it	O nível; a roda sobre ele o ajusta
+Lower shows more of what is behind the dock and its popups	Mais baixo mostra mais do que está atrás do dock e dos seus pop-ups
+Network, sound and battery open	Rede, som e bateria abrem
+Of the words on the dock, in its popups and in Settings	Dos textos do dock, dos seus pop-ups e das Configurações
+On the dock, 10 minutes before each one starts	No dock, 10 minutos antes de cada um começar
+Shape, sizes, and which screens	Forma, tamanhos e em quais telas
+Size & position	Tamanho e posição
+Tabs popup height	Altura do pop-up de guias
+Tabs popup width	Largura do pop-up de guias
+The dock itself, startup and language	O próprio dock, a inicialização e o idioma
+The dock's own quick settings, or Windows'	As configurações rápidas do próprio dock ou as do Windows
+The next hours or the next days; two words on it change that	As próximas horas ou os próximos dias; duas palavras nele mudam isso
+The place, the unit, and what the popup shows	O local, a unidade e o que o pop-up mostra
+The time and the date; a click opens the calendar	A hora e a data; um clique abre o calendário
+Theme, glass and motion	Tema, vidro e movimento
+Weather popup opens on	O pop-up do tempo abre em
+What stands on the dock	O que fica no dock
+When several apps have music, the dock shows this one	Quando vários aplicativos têm música, o dock mostra este
+Which player the dock follows, and what it passes over	Qual player o dock segue e o que ele ignora
+Which tabs the dock's popup has, and their keys	Quais guias o pop-up do dock tem e suas teclas
+Wi-Fi or cable; point at it to see how fast it is	Wi-Fi ou cabo; aponte para ele para ver a velocidade
+Without it, right-click the dock for Settings and Quit	Sem ele, clique com o botão direito no dock para Configurações e Sair
