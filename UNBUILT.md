@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below are built**: run 50781557517, commit `ff5f0c1`
+**All of the commits below but the last row are built**: run 50781557517, commit `ff5f0c1`
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -27,6 +27,7 @@ stays until then, for tracing a bug back.
 | `6a2c907` | 14e | the dock's tabs popup no longer shows the Calendar tab (the clock's popup is the calendar); the tab is still made, unseen, to keep the reminders and say when one is due. The tabs button is on the dock only while a tab that shows is switched on | `app.rs` (`UNSEEN_ON_DOCK`, `dock_has_tabs`), `app/docktabs.rs` (test), `taskbar/tabsbar.rs` (`set_any`, `any`), `taskbar/mod.rs` (`sync_slot`, scene) | reminders typed in the clock's popup must still be kept and said; the popup opens on another tab when Calendar was the last one shown |
 | `a0ff616` | 14f | a tab in the row of the dock's popup is dragged to another place (6 DIP before it counts as a drag); letting go writes the order to `panels` in config.toml, as the island does, and the tabs that don't show keep their places in that list | `app/docktabs.rs` (`Open::tab_drag`, `moved_to`, `drag_dock_tab_row`, `end_dock_tab_drag`, the mouse arms of `on_dock_tabs`) | a plain click on a tab must still select it (now on button-up); after the drag the config is read again: the popup must stay open; the capture is released after the order is saved |
 | `ca4e291`, `6b49b61`, then this one | 15 | Start on another screen: pressing the hidden taskbar's Start button through UI Automation was built (run 50778172265) and tried: Start still opened on the main screen. Taken out again (`startbtn.rs` is gone). Instead a dock on another screen has no Start and no Search button, unless `[taskbar] start_screens` / `search_screens` say `"all"` (two rows on Settings' Items page) | `taskbar/mod.rs` (`button_here`, the scene), `config/mod.rs`, `settings/model.rs`, `explorer.rs`, i18n (3 keys) | the main screen's dock keeps both buttons; an old config.toml without the new keys reads as main screen only; the new rows in Settings write `"primary"` or `"all"` |
+| `1da3119` | Lỗi | a minimising window flew to the top of the screen or only faded: the answer to `HSHELL_GETMINRECT` was written as a RECT, and Windows reads four 16-bit numbers there. Now written so (`min_rect_words`) | `taskbar/buttons.rs` (`answer_min_rect`), a test | minimise from the dock button, from the title bar and with Win+Down: the window should shrink into its app's button, on a second screen into that screen's dock; restoring flies back out of it. **Not built yet** |
 
 ## How these are checked
 
