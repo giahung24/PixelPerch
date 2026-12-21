@@ -284,7 +284,6 @@ pub fn has_status(s: &BarScene) -> bool {
         || s.net_rates.is_some()
         || s.sound.is_some()
         || s.quick
-        || s.tabs
         || s.desktop
 }
 
@@ -295,8 +294,8 @@ pub fn piece_scene(scene: BarScene, piece: Piece, full: bool) -> BarScene {
         Piece::Whole => scene,
         Piece::Apps if full => scene,
         Piece::Apps => BarScene { clock: None, lead: None, ..scene }.with_tray(false),
-        Piece::Status => BarScene { start: false, search: false, tasks: Vec::new(), lead: None, ..scene },
-        Piece::Left => BarScene { start: false, search: false, tasks: Vec::new(), clock: None, ..scene }.with_tray(false),
+        Piece::Status => BarScene { start: false, search: false, tabs: false, tasks: Vec::new(), lead: None, ..scene },
+        Piece::Left => BarScene { start: false, search: false, tabs: false, tasks: Vec::new(), clock: None, ..scene }.with_tray(false),
     }
 }
 
@@ -399,10 +398,10 @@ mod tests {
     #[test]
     fn the_apps_piece_leaves_the_status_items_to_the_other_one() {
         let apps = piece_scene(scene(), Piece::Apps, false);
-        assert!(apps.start && apps.search && apps.tasks.len() == 1);
+        assert!(apps.start && apps.search && apps.tabs && apps.tasks.len() == 1);
         assert!(!has_status(&apps));
         let status = piece_scene(scene(), Piece::Status, false);
-        assert!(!status.start && !status.search && status.tasks.is_empty());
+        assert!(!status.start && !status.search && !status.tabs && status.tasks.is_empty());
         assert!(status.clock.is_some() && status.tray.len() == 2 && status.chevron == Some(false));
         assert!(status.mic.is_some() && status.sound.is_some() && status.quick && status.desktop);
     }
@@ -583,7 +582,7 @@ mod tests {
     fn the_left_piece_has_the_weather_and_the_player_and_nothing_else() {
         let left = piece_scene(scene(), Piece::Left, false);
         assert!(left.lead.is_some() && !has_status(&left));
-        assert!(!left.start && !left.search && left.tasks.is_empty());
+        assert!(!left.start && !left.search && !left.tabs && left.tasks.is_empty());
         // Floating, neither other piece has them; flat, the dock has all.
         assert!(piece_scene(scene(), Piece::Apps, false).lead.is_none() && piece_scene(scene(), Piece::Status, false).lead.is_none());
         assert!(piece_scene(scene(), Piece::Apps, true).lead.is_some());

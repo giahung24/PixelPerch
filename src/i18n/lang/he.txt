@@ -754,7 +754,6 @@ Lunar dates	תאריכים ירחיים
 In the dock's calendar: the lunar date under each day, and the lunar year	בלוח השנה של ה-Dock: התאריך הירחי מתחת לכל יום, והשנה הירחית
 Dock	תחנת העגינה
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	החלון הקופץ של תחנת העגינה, הפקדים של PixelPerch באי, או ההגדרות המהירות של Windows
-Clipboard and tools	לוח וכלים
 Three pieces	שלושה חלקים
 The weather and player, the apps, and the status items apart; off, one dock	מזג האוויר והנגן, האפליקציות ופריטי המצב בנפרד; כבוי, תחנת עגינה אחת
 Weather place	מיקום מזג האוויר
@@ -809,3 +808,4 @@ Pig	חזיר
 Start button on	לחצן התחל ב־
 Search button on	לחצן החיפוש ב־
 With more than one screen; Windows opens it on the main screen either way	עם יותר ממסך אחד; Windows פותח אותו במסך הראשי בכל מקרה
+Toolbox	ארגז כלים

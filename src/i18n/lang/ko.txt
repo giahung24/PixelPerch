@@ -753,7 +753,6 @@ Lunar dates	음력 날짜
 In the dock's calendar: the lunar date under each day, and the lunar year	독의 달력에서 각 날짜 아래 음력 날짜와 음력 해를 표시
 Dock	독
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	독 자체 팝업, 아일랜드의 PixelPerch 컨트롤 또는 Windows 빠른 설정
-Clipboard and tools	클립보드 및 도구
 Three pieces	세 부분
 The weather and player, the apps, and the status items apart; off, one dock	날씨와 플레이어, 앱, 상태 항목을 따로 표시. 끄면 하나의 독
 Weather place	날씨 위치
@@ -808,3 +807,4 @@ Pig	돼지
 Start button on	시작 단추 표시 위치
 Search button on	검색 단추 표시 위치
 With more than one screen; Windows opens it on the main screen either way	화면이 둘 이상일 때, 어느 쪽이든 Windows는 주 화면에 엽니다
+Toolbox	도구 상자

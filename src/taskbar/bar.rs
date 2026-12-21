@@ -129,8 +129,8 @@ const GLYPH_SOUND: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
 const GLYPH_SOUND_MUTED: char = '\u{E74F}';
 /// Quick settings: sliders.
 const GLYPH_QUICK: char = '\u{E9E9}';
-/// The dock's tabs (this fork): "all apps", a grid of four.
-const GLYPH_TABS: char = '\u{E71D}';
+/// The toolbox, the dock's tabs (this fork): a box of tools.
+const GLYPH_TABS: char = '\u{EC7A}';
 const MUTED: Rgba = Rgba(0xFF, 0x6B, 0x6B, 0xFF);
 const GLYPH_MORE: char = '\u{E712}';
 const GLYPH_SEARCH: char = '\u{E721}';
@@ -268,7 +268,6 @@ impl BarScene {
             self.net_rates = None;
             self.sound = None;
             self.quick = false;
-            self.tabs = false;
             self.desktop = false;
             self.desktop_line = false;
         }
@@ -1219,10 +1218,10 @@ impl Bar {
                 Some((at, t)) => RectF { y: at, h: t, ..*r },
                 None => *r,
             };
-            let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Task(_));
+            let app = matches!(hit, BarHit::Start | BarHit::Search | BarHit::Tabs | BarHit::Task(_));
             let grows = app && full.is_some();
             let r = match hit {
-                BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick | BarHit::Tabs
+                BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick
                 | BarHit::Battery | BarHit::Clock | BarHit::Lang | BarHit::Net
                 | BarHit::Weather | BarHit::Track | BarHit::Prev | BarHit::Play | BarHit::Next => {
                     if pill { pill_highlight(cell, self.side) } else { tray_highlight(cell, self.side) }
@@ -1238,7 +1237,7 @@ impl Bar {
         let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
         // An app's highlight has the corners of the one drawn behind the
         // app in front: grown with the icon.
-        let app = matches!(part, Some(BarHit::Start | BarHit::Search | BarHit::Task(_)));
+        let app = matches!(part, Some(BarHit::Start | BarHit::Search | BarHit::Tabs | BarHit::Task(_)));
         let on_pill = pill && !app && !matches!(part, Some(BarHit::Desktop | BarHit::More));
         let radius = if part == Some(BarHit::Desktop) {
             // A capsule: its ends are half circles.
@@ -1351,6 +1350,7 @@ fn to_the_end(strip: RectF) -> RectF {
 pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
     let mut v: Vec<(RectF, BarHit)> = has_room(p.start).then_some((p.start, BarHit::Start)).into_iter().collect();
     v.extend(p.search.map(|r| (r, BarHit::Search)));
+    v.extend(p.tabs.map(|r| (r, BarHit::Tabs)));
     v.extend(p.tasks.iter().enumerate().map(|(i, r)| (*r, BarHit::Task(i))));
     v.extend(p.more.map(|r| (r, BarHit::More)));
     v.extend(p.chevron.map(|r| (r, BarHit::Chevron)));
@@ -1359,7 +1359,6 @@ pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
     v.extend(p.net.map(|r| (r, BarHit::Net)));
     v.extend(p.sound.map(|r| (r, BarHit::Sound)));
     v.extend(p.quick.map(|r| (r, BarHit::Quick)));
-    v.extend(p.tabs.map(|r| (r, BarHit::Tabs)));
     v.extend(p.lang.map(|r| (r, BarHit::Lang)));
     v.extend(p.battery.map(|r| (r, BarHit::Battery)));
     v.extend(p.clock.map(|r| (r, BarHit::Clock)));
@@ -1458,6 +1457,9 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     if let Some(cell) = parts.search {
         p.icon(GLYPH_SEARCH, cell, SEARCH_ICON * look.zoom(cell), theme.text);
     }
+    if let Some(cell) = parts.tabs.filter(|_| scene.tabs) {
+        p.icon(GLYPH_TABS, cell, SEARCH_ICON * look.zoom(cell), theme.text);
+    }
     for (cell, t) in parts.tasks.iter().zip(&scene.tasks) {
         task(p, *cell, t, scene.accent, look);
     }
@@ -1502,9 +1504,6 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     }
     if let Some(cell) = parts.quick.filter(|_| scene.quick) {
         p.icon(GLYPH_QUICK, cell, MIC_ICON, theme.text);
-    }
-    if let Some(cell) = parts.tabs.filter(|_| scene.tabs) {
-        p.icon(GLYPH_TABS, cell, MIC_ICON, theme.text);
     }
     if let (Some(cell), Some(level)) = (parts.battery, scene.battery) {
         battery(p, cell, level, theme);
@@ -2018,11 +2017,12 @@ mod tests {
         let second = make().with_tray(false);
         assert!(main.mic.is_some() && main.quick && main.desktop && main.tray.len() == 1);
         assert_eq!(second.clock, main.clock);
-        assert!(second.start && second.search && second.tasks.len() == 1);
+        // The toolbox is with Start and Search, not with the status items.
+        assert!(second.start && second.search && second.tabs && second.tasks.len() == 1);
         assert!(second.tray.is_empty() && second.chevron.is_none());
         assert!(second.mic.is_none() && second.lang.is_none() && second.battery.is_none());
         assert!(second.net.is_none() && second.net_rates.is_none() && second.sound.is_none());
-        assert!(!second.quick && !second.tabs && !second.desktop && !second.desktop_line);
+        assert!(!second.quick && !second.desktop && !second.desktop_line);
     }
 
     #[test]

@@ -670,7 +670,8 @@ pub enum StatusItem {
     Battery,
     Quick,
     Clock,
-    /// The button for the dock's tabs (this fork, `[taskbar] tabs`).
+    /// The button for the dock's tabs was a status item once (this fork).
+    /// It is after Search now, so this only keeps old lists readable.
     Tabs,
 }
 

@@ -753,7 +753,6 @@ Lunar dates	Лунные даты
 In the dock's calendar: the lunar date under each day, and the lunar year	В календаре дока: лунная дата под каждым днём и лунный год
 Dock	Док
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Собственное окно дока, элементы управления PixelPerch на острове или быстрые настройки Windows
-Clipboard and tools	Буфер обмена и инструменты
 Three pieces	Три части
 The weather and player, the apps, and the status items apart; off, one dock	Погода и плеер, приложения и значки состояния отдельно; выкл. — один док
 Weather place	Место для погоды
@@ -808,3 +807,4 @@ Pig	Свинья
 Start button on	Кнопка «Пуск» на
 Search button on	Кнопка поиска на
 With more than one screen; Windows opens it on the main screen either way	Если экранов несколько; Windows в любом случае открывает его на основном экране
+Toolbox	Набор инструментов

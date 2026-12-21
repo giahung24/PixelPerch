@@ -93,7 +93,7 @@ pub struct DockParts {
     /// The weather and the small player, before Start (this fork, see
     /// `left.rs`).
     pub lead: Option<RectF>,
-    /// The button for the dock's tabs (this fork, `[taskbar] tabs`).
+    /// The toolbox: the button for the dock's tabs, after Search (this fork).
     pub tabs: Option<RectF>,
 }
 
@@ -117,7 +117,8 @@ pub struct Contents {
     pub battery: bool,
     pub clock: bool,
     pub desktop: bool,
-    /// The button for the dock's tabs (this fork).
+    /// The toolbox, the button for the dock's tabs: after Search, as long
+    /// as Start's (this fork).
     pub tabs: bool,
     /// The status items alone, with no apps before them: no line between.
     pub no_divider: bool,
@@ -160,7 +161,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let battery_len = if battery { TRAY_W } else { 0.0 };
     let clock_len = if clock { clock_len } else { 0.0 };
     // With nothing after it, there is nothing to divide.
-    let divider_len = if !no_divider && (tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop || tabs) { DIVIDER } else { 0.0 };
+    let divider_len = if !no_divider && (tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop) { DIVIDER } else { 0.0 };
     let desktop_len = if desktop { DESKTOP_W } else { 0.0 };
     let mic_len = if mic { TRAY_W } else { 0.0 };
     let net_len = match (net, net_speed, vertical) {
@@ -171,7 +172,7 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
         (false, true, true) => SPEED_LEN_V,
     };
     let net = net || net_speed;
-    let icons_len = if net { net_len } else { 0.0 } + TRAY_W * (usize::from(sound) + usize::from(quick) + usize::from(tabs)) as f32;
+    let icons_len = if net { net_len } else { 0.0 } + TRAY_W * (usize::from(sound) + usize::from(quick)) as f32;
     let lang_len = match (lang, vertical) {
         (false, _) => 0.0,
         (true, false) => LANG_LEN,
@@ -180,7 +181,8 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let tail = divider_len + if chevron { CHEVRON_W } else { 0.0 } + TRAY_W * tray as f32 + mic_len + lang_len + icons_len + battery_len + clock_len + desktop_len;
     let search_len = if search { button } else { 0.0 };
     let start_len = if no_start { 0.0 } else { button };
-    let fixed = DOCK_PAD + lead_len + start_len + search_len + tail + DOCK_PAD;
+    let tabs_len = if tabs { button } else { 0.0 };
+    let fixed = DOCK_PAD + lead_len + start_len + search_len + tabs_len + tail + DOCK_PAD;
 
     // When the apps don't fit, keep a slot for "more".
     let (shown, more) = if fixed + button * tasks as f32 <= max_len {
@@ -198,10 +200,11 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let lead = (lead_len > 0.0).then(|| take(lead_len));
     let start = take(start_len);
     let search = search.then(|| take(search_len));
+    let tabs = tabs.then(|| take(tabs_len));
     let task_cells = (0..shown).map(|_| take(button)).collect();
     let more = more.then(|| take(button));
     let divider = take(divider_len);
-    let mut parts = DockParts { lead, start, search, tasks: task_cells, more, divider, ..DockParts::default() };
+    let mut parts = DockParts { lead, start, search, tabs, tasks: task_cells, more, divider, ..DockParts::default() };
     for item in status_order {
         match item {
             StatusItem::Tray => {
@@ -215,7 +218,8 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
             StatusItem::Quick => parts.quick = quick.then(|| take(TRAY_W)),
             StatusItem::Battery => parts.battery = battery.then(|| take(battery_len)),
             StatusItem::Clock => parts.clock = clock.then(|| take(clock_len)),
-            StatusItem::Tabs => parts.tabs = tabs.then(|| take(TRAY_W)),
+            // It was a status item once; `status_order` may still name it.
+            StatusItem::Tabs => {}
         }
     }
     parts.desktop = desktop.then(|| take(desktop_len));
@@ -259,7 +263,7 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, top: bool) -> DockP
         desktop: parts.desktop.map(t),
         // It stays at the start of the edge, where its own piece has it.
         lead: parts.lead,
-        tabs: parts.tabs.map(t),
+        tabs: parts.tabs.map(h),
     }
 }
 
@@ -403,19 +407,30 @@ mod tests {
     }
 
     #[test]
-    fn the_tabs_button_stands_before_the_clock_unless_moved() {
-        let p = layout_dock(48.0, 1536.0, false, Contents { tabs: true, ..ENDS }, BUTTON_W);
-        let (tabs, battery, clock) = (p.tabs.unwrap(), p.battery.unwrap(), p.clock.unwrap());
-        assert_eq!((battery.x + battery.w, tabs.x + tabs.w, tabs.w), (tabs.x, clock.x, TRAY_W));
-        let without = layout_dock(48.0, 1536.0, false, ENDS, BUTTON_W);
-        assert_eq!((without.tabs, without.len), (None, p.len - TRAY_W));
-        // Its click is its own, also once moved along with the rest.
+    fn the_toolbox_stands_after_search_and_before_the_apps() {
+        let p = layout_dock(48.0, 1536.0, false, Contents { search: true, tabs: true, tasks: 2, ..ENDS }, BUTTON_W);
+        let (search, tabs) = (p.search.unwrap(), p.tabs.unwrap());
+        assert_eq!((search.x + search.w, tabs.x + tabs.w, tabs.w), (tabs.x, p.tasks[0].x, BUTTON_W));
+        let without = layout_dock(48.0, 1536.0, false, Contents { search: true, tasks: 2, ..ENDS }, BUTTON_W);
+        assert_eq!((without.tabs, without.len), (None, p.len - BUTTON_W));
+        // Without Search it follows Start.
+        let no_search = layout_dock(48.0, 1536.0, false, Contents { tabs: true, tasks: 2, ..ENDS }, BUTTON_W);
+        assert_eq!(no_search.tabs.map(|r| r.x), Some(no_search.start.x + no_search.start.w));
+        // Its click is its own, and it moves with Start and the apps: centred
+        // with them on a dock along the whole edge, not at its far end.
         assert_eq!(hit_at(&hits_of(&p), tabs.x + 4.0, 24.0), Some(BarHit::Tabs));
-        assert_eq!(stretch(&p, p.len + 100.0, false, true).tabs.map(|r| r.x), Some(tabs.x + 100.0));
+        let wide = stretch(&p, p.len + 100.0, false, false);
+        assert_eq!(wide.tabs.map(|r| r.x - wide.start.x), Some(tabs.x - p.start.x));
+        assert_eq!(wide.tabs.map(|r| wide.tasks[0].x - r.x), Some(BUTTON_W));
         assert_eq!(p.moved(5.0, 0.0).tabs.map(|r| r.x), Some(tabs.x + 5.0));
-        // Alone it still takes a divider before it, as any status item does.
+        // It is no status item: alone it takes no divider, and where
+        // `status_order` has it changes nothing.
         let alone = layout_dock(48.0, 1536.0, false, Contents { tabs: true, ..Contents::EMPTY }, BUTTON_W);
-        assert!(alone.divider.w > 0.0);
+        assert_eq!(alone.divider.w, 0.0);
+        // It takes room from the apps like Search does.
+        let crowded = layout_dock(48.0, 600.0, false, Contents { search: true, tabs: true, tasks: 30, ..ENDS }, BUTTON_W);
+        let roomier = layout_dock(48.0, 600.0, false, Contents { search: true, tasks: 30, ..ENDS }, BUTTON_W);
+        assert_eq!(crowded.tasks.len() + 1, roomier.tasks.len());
     }
 
     #[test]

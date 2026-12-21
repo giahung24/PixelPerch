@@ -753,7 +753,6 @@ Lunar dates	Ay takvimi tarihleri
 In the dock's calendar: the lunar date under each day, and the lunar year	Dock'un takviminde: her günün altında ay takvimi tarihi ve ay yılı
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Dock'un kendi açılır penceresi, adadaki PixelPerch denetimleri veya Windows hızlı ayarları
-Clipboard and tools	Pano ve araçlar
 Three pieces	Üç parça
 The weather and player, the apps, and the status items apart; off, one dock	Hava durumu ve oynatıcı, uygulamalar ve durum öğeleri ayrı; kapalıyken tek dock
 Weather place	Hava durumu konumu
@@ -808,3 +807,4 @@ Pig	Domuz
 Start button on	Başlat düğmesi
 Search button on	Arama düğmesi
 With more than one screen; Windows opens it on the main screen either way	Birden çok ekran varken; Windows onu her durumda ana ekranda açar
+Toolbox	Araç kutusu

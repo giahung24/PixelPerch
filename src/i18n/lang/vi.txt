@@ -753,7 +753,6 @@ Lunar dates	Ngày âm lịch
 In the dock's calendar: the lunar date under each day, and the lunar year	Trong lịch của dock: ngày âm dưới mỗi ngày, và năm âm lịch
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Popup riêng của dock, các điều khiển của PixelPerch trên island, hoặc cài đặt nhanh của Windows
-Clipboard and tools	Bảng nhớ tạm và công cụ
 Three pieces	Ba cụm
 The weather and player, the apps, and the status items apart; off, one dock	Thời tiết và trình phát, các app, và cụm trạng thái tách riêng; tắt thì thành một dock
 Weather place	Nơi xem thời tiết
@@ -808,3 +807,4 @@ Pig	Lợn
 Start button on	Nút Start trên
 Search button on	Nút Tìm kiếm trên
 With more than one screen; Windows opens it on the main screen either way	Khi có nhiều màn hình; Windows luôn mở nó ở màn hình chính
+Toolbox	Hộp công cụ

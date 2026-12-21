@@ -441,7 +441,7 @@ impl Host {
             BarHit::Net => return self.start_speed(i),
             BarHit::Sound => sound_tip(),
             BarHit::Quick => tr("Quick settings").into(),
-            BarHit::Tabs => tr("Clipboard and tools").into(),
+            BarHit::Tabs => tr("Toolbox").into(),
             BarHit::Desktop => tr("Show desktop").into(),
             BarHit::Weather => self.weather_tip(),
             BarHit::Track => self.track_tip(),

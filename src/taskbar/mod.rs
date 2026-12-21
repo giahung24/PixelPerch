@@ -948,8 +948,9 @@ impl Host {
             net_rates: self.live.as_ref().map(|l| l.rates),
             sound: self.sound.filter(|_| self.cfg.sound),
             quick: quick_button(self.cfg.quick, self.battery.is_some(), self.cfg.network, self.sound.is_some() && self.cfg.sound),
-            // While a tab that shows in the popup is switched on.
-            tabs: tabsbar::any(),
+            // While a tab that shows in the popup is switched on; on the
+            // main screen's dock, as the popup is one.
+            tabs: tabsbar::any() && self.bars[i].monitor.primary,
             tasks,
             tray,
             chevron,

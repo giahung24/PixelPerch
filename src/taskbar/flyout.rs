@@ -71,7 +71,7 @@ pub enum FlyoutKind {
     Music,
     /// The weather popup, over the left piece (this fork, see `weatherpop`).
     Weather,
-    /// The island's tabs in a popup over the status piece (this fork):
+    /// The island's tabs in a popup over the toolbox's button (this fork):
     /// owned by the app, not the host (see `app/docktabs.rs`).
     Tabs,
     /// The dock's notes, over the status piece (this fork, see `notepop`).
@@ -330,14 +330,15 @@ impl Flyout {
         let s = mon.scale;
         let (w, h) = ((size_dip.0 * s).round() as i32, (size_dip.1 * s).round() as i32);
         let gap = (GAP * s).round() as i32;
-        let r = if matches!(kind, FlyoutKind::Menu(MenuOf::Task(_))) {
+        // The toolbox's tabs open over their button, like an app's menu.
+        let r = if matches!(kind, FlyoutKind::Menu(MenuOf::Task(_)) | FlyoutKind::Tabs) {
             geometry::beside(anchor, w, h, mon.rect, gap, side)
         } else if kind == FlyoutKind::TrayOverflow {
             // In this fork "^" is the first thing on its piece: the hidden
             // icons open from it towards the dock's end (see `pieces`).
             let px = |d: f32| (d * s).round() as i32;
             pieces::from_start(anchor, w, h, mon.rect, gap, side, px(PAD), px(pieces::END_MARGIN))
-        } else if matches!(kind, FlyoutKind::Calendar | FlyoutKind::Quick | FlyoutKind::Tabs | FlyoutKind::Notes) {
+        } else if matches!(kind, FlyoutKind::Calendar | FlyoutKind::Quick | FlyoutKind::Notes) {
             // Over the end of the piece with the status items (`anchor`).
             pieces::over_end(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
         } else if matches!(kind, FlyoutKind::Music | FlyoutKind::Weather) {

@@ -753,7 +753,6 @@ Lunar dates	农历日期
 In the dock's calendar: the lunar date under each day, and the lunar year	在 Dock 的日历中：每天下方的农历日期，以及农历年
 Dock	程序坞
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	程序坞自带的弹出面板、灵动岛上的 PixelPerch 控件，或 Windows 快速设置
-Clipboard and tools	剪贴板和工具
 Three pieces	三段
 The weather and player, the apps, and the status items apart; off, one dock	天气和播放器、应用、状态项分开显示；关闭则为一个程序坞
 Weather place	天气地点
@@ -808,3 +807,4 @@ Pig	猪
 Start button on	“开始”按钮显示在
 Search button on	搜索按钮显示在
 With more than one screen; Windows opens it on the main screen either way	有多个屏幕时；无论哪种，Windows 都在主屏幕上打开
+Toolbox	工具箱

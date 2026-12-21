@@ -753,7 +753,6 @@ Lunar dates	旧暦の日付
 In the dock's calendar: the lunar date under each day, and the lunar year	ドックのカレンダーに、各日の下の旧暦の日付と旧暦の年を表示
 Dock	ドック
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	ドック独自のポップアップ、アイランドの PixelPerch コントロール、または Windows のクイック設定
-Clipboard and tools	クリップボードとツール
 Three pieces	3 つのパーツ
 The weather and player, the apps, and the status items apart; off, one dock	天気とプレーヤー、アプリ、ステータス項目を分けて表示。オフで 1 つのドック
 Weather place	天気の場所
@@ -808,3 +807,4 @@ Pig	豚
 Start button on	スタートボタンの表示先
 Search button on	検索ボタンの表示先
 With more than one screen; Windows opens it on the main screen either way	複数の画面があるとき。どちらでも Windows はメイン画面に開きます
+Toolbox	ツールボックス

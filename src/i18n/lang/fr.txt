@@ -753,7 +753,6 @@ Lunar dates	Dates lunaires
 In the dock's calendar: the lunar date under each day, and the lunar year	Dans le calendrier du dock : la date lunaire sous chaque jour, et l'année lunaire
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Le popup du dock, les contrôles PixelPerch sur l'îlot, ou les paramètres rapides de Windows
-Clipboard and tools	Presse-papiers et outils
 Three pieces	Trois morceaux
 The weather and player, the apps, and the status items apart; off, one dock	La météo et le lecteur, les applis et les éléments d'état séparés ; désactivé, un seul dock
 Weather place	Lieu de la météo
@@ -808,3 +807,4 @@ Pig	Cochon
 Start button on	Bouton Démarrer sur
 Search button on	Bouton Recherche sur
 With more than one screen; Windows opens it on the main screen either way	Avec plusieurs écrans ; Windows l'ouvre de toute façon sur l'écran principal
+Toolbox	Boîte à outils

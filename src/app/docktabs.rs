@@ -1,6 +1,6 @@
-//! The island's tabs in a popup over the dock (this fork, step 6): a button
-//! in the status piece opens Clipboard and Tools (`[taskbar] tabs`) where the
-//! user's eyes and pointer already are, with no notch at the top.
+//! The island's tabs in a popup over the dock (this fork, step 6): the
+//! toolbox, a button after Search, opens Clipboard, Tools and the others
+//! where the user's eyes and pointer already are, with no notch at the top.
 //!
 //! The app owns the popup, because it owns the tabs: a second Clipboard tab
 //! would keep a history of its own beside the island's and write over it.

@@ -753,7 +753,6 @@ Lunar dates	चंद्र तिथियाँ
 In the dock's calendar: the lunar date under each day, and the lunar year	डॉक के कैलेंडर में: हर दिन के नीचे चंद्र तिथि और चंद्र वर्ष
 Dock	डॉक
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	डॉक का अपना पॉपअप, आइलैंड पर PixelPerch के नियंत्रण, या Windows की त्वरित सेटिंग्स
-Clipboard and tools	क्लिपबोर्ड और टूल
 Three pieces	तीन हिस्से
 The weather and player, the apps, and the status items apart; off, one dock	मौसम और प्लेयर, ऐप्स और स्थिति आइटम अलग-अलग; बंद होने पर एक डॉक
 Weather place	मौसम का स्थान
@@ -808,3 +807,4 @@ Pig	सूअर
 Start button on	स्टार्ट बटन यहाँ
 Search button on	खोज बटन यहाँ
 With more than one screen; Windows opens it on the main screen either way	एक से ज़्यादा स्क्रीन होने पर; Windows इसे हर हाल में मुख्य स्क्रीन पर खोलता है
+Toolbox	टूलबॉक्स
