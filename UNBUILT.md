@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below but the last row are built**: release v0.0.4 (run 50849835041, commit `4538388`)
+**All of the commits below are built**: release v0.0.5 (run 50853573925, commit `fa25edb`)
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -36,7 +36,7 @@ stays until then, for tracing a bug back.
 | `e56b573` | Support | "Support PixelPier" (Settings' side and Data & about) opens https://revolut.me/giahung | `update/mod.rs` (`SPONSOR`) | both buttons open that page in the browser. |
 | `cd09c7f` | Icon | PixelPier's own icon: the dock's three pieces on a sea-blue glass tile (`make-icon.py`, `res/pixelperch.ico`), drawn small in the setup and Settings (`ui/pier.rs`); 0.0.3 | `scripts/make-icon.py`, `res/pixelperch.ico`, `ui/pier.rs`, `setup/window.rs`, `settings/window.rs` | the exe, the tray, the Start menu and the windows' title bars show it; a Windows that kept the old icon in its cache may show that one until it is cleared |
 | `c0fffd7` | 20 | the middle piece of a second screen with no app open is hidden, and pops back from its middle when an app opens there; not while the dock hides by itself always | `taskbar/pieces.rs` (`is_bare`), `taskbar/mod.rs` (`redraw`), `taskbar/bar.rs` (`set_empty`) | close the last app on the second screen: only the clock piece stays; open or move an app there: the middle piece comes back; maximise a window there: one flat bar as before; the main screen's dock never goes. |
-| `c57c515` | 21 | Settings, Items: "Toolbox button on" Main screen / Every screen (`[taskbar] toolbox_screens`, main only by default), after the Start and Search choices | `config/mod.rs`, `taskbar/mod.rs`, `settings/model.rs`, i18n | with Every screen, a second screen's dock has the toolbox and its popup opens over that button, on that screen; that dock no longer goes when it has no app, as the toolbox is on it. **Not built yet** |
+| `c57c515` | 21 | Settings, Items: "Toolbox button on" Main screen / Every screen (`[taskbar] toolbox_screens`, main only by default), after the Start and Search choices | `config/mod.rs`, `taskbar/mod.rs`, `settings/model.rs`, i18n | with Every screen, a second screen's dock has the toolbox and its popup opens over that button, on that screen; that dock no longer goes when it has no app, as the toolbox is on it. |
 
 ## How these are checked
 
