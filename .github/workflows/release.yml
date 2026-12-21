@@ -1,7 +1,12 @@
-# Makes a release of this fork when a tag such as v1.4.0 is pushed: builds the
-# exe with that version, signs a description of it with the update key, and
-# puts both on a GitHub release. Installed copies look there every ten
-# minutes and offer the new version; it is installed only on a click.
+# Makes a release of this fork: builds the exe, signs a description of it with
+# the update key, and puts both on a GitHub release, tagged vX.Y.Z. Installed
+# copies look there every ten minutes and offer the new version; it is
+# installed only on a click.
+#
+# Started by pushing the commit to release to the release branch
+# (`git push origin dock:release`): the version is the one in Cargo.toml, the
+# notes are .github/release-notes.md, and the tag is made with the release. A
+# tag vX.Y.Z pushed by hand works too, with that version and the tag's message.
 #
 # The key's secret half is the repository secret UPDATE_KEY (base64, as
 # scripts/make-keys.ps1 writes it). It is never in the repository, and its
@@ -11,6 +16,7 @@ name: release
 
 on:
   push:
+    branches: [release]
     tags: ['v*.*.*']
 
 permissions:
@@ -31,16 +37,26 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: The version from the tag
+      - name: The version
         id: version
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $v = "${{ github.ref_name }}".TrimStart('v')
-          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "A release tag is vX.Y.Z, not ${{ github.ref_name }}" }
-          # The app compares this with what a release offers.
           $toml = Get-Content Cargo.toml -Raw
-          $toml = [regex]::Replace($toml, '(?m)^version = "[^"]+"', "version = `"$v`"", 1)
-          [IO.File]::WriteAllText("$PWD\Cargo.toml", $toml)
+          if ("${{ github.ref_type }}" -eq 'tag') {
+            $v = "${{ github.ref_name }}".TrimStart('v')
+            # The app compares this with what a release offers.
+            $toml = [regex]::Replace($toml, '(?m)^version = "[^"]+"', "version = `"$v`"", 1)
+            [IO.File]::WriteAllText("$PWD\Cargo.toml", $toml)
+          } else {
+            $v = [regex]::Match($toml, '(?m)^version = "([^"]+)"').Groups[1].Value
+          }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "A version is X.Y.Z, not $v" }
+          # A version is released once: raise it in Cargo.toml for the next.
+          gh release view "v$v" 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "v$v is released already" }
+          $global:LASTEXITCODE = 0
           "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: The newest stable Rust
@@ -77,9 +93,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "${{ github.ref_name }}"
-          # The tag's own message, when it has one, says what is new.
-          $notes = git tag -l --format='%(contents)' $tag
+          $tag = "v${{ steps.version.outputs.version }}"
+          $notes = if ("${{ github.ref_type }}" -eq 'tag') { git tag -l --format='%(contents)' $tag } else { Get-Content .github\release-notes.md -Raw -ErrorAction SilentlyContinue }
           if (-not "$notes".Trim()) { $notes = "PixelPier $tag" }
           [IO.File]::WriteAllText("$env:RUNNER_TEMP\notes.md", "$notes")
-          gh release create $tag dist\PixelPier-Setup.exe dist\update.json --title "PixelPier $tag" --notes-file "$env:RUNNER_TEMP\notes.md" --latest
+          # The tag is made here, on the commit that was built.
+          gh release create $tag dist\PixelPier-Setup.exe dist\update.json --target ${{ github.sha }} --title "PixelPier $tag" --notes-file "$env:RUNNER_TEMP\notes.md" --latest

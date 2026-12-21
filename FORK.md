@@ -26,16 +26,19 @@ this file says what the fork changes and what is decided. Keep it true.
 
 ## Releases
 
-Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, the only
-workflow that may write to the repository, and only releases: it builds the
-exe with that version (put into `Cargo.toml` for the build, not committed),
-signs `update.json` with `scripts/sign-update.ps1`, and makes a release with
-`PixelPier-Setup.exe` and `update.json`. Installed copies look at
+A release is `git push origin dock:release` (this workspace may push
+branches, not tags; the owner chose this way). That runs
+`.github/workflows/release.yml`, the only workflow that may write to the
+repository, and only releases: it builds the exe with the version in
+`Cargo.toml`, signs `update.json` with `scripts/sign-update.ps1`, and makes a
+release tagged `vX.Y.Z` on that commit, with `PixelPier-Setup.exe`,
+`update.json` and the notes in `.github/release-notes.md`. A version is
+released once: raise it in `Cargo.toml` and write the notes before the next.
+A tag pushed by hand works too, with its own version and message. Installed copies look at
 `releases/latest` every ten minutes and offer a newer version; it is put in
 place on a click, never silently.
 
-- **Only when the owner asks for a release**, as with builds. The tag's
-  message is the release's notes.
+- **Only when the owner asks for a release**, as with builds.
 - The update key's secret half is the repository secret `UPDATE_KEY` (base64
   of the private blob, as `make-keys.ps1` writes it). It never enters the
   repository or this workspace. Its public half is `res/update-key.txt`; the
