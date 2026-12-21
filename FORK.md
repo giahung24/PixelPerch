@@ -43,8 +43,10 @@ place on a click, never silently.
   more and need the new setup by hand.
 - The setup's name is PixelPier's from the first release on (`SETUP` in
   `update/mod.rs`): copies look for that name, so it must never change.
-- Versions go up from the original's (1.3.0) and are this fork's own; a merge
-  from the original never needs to change them.
+- Versions are this fork's own, from 0.0.1 on: `Cargo.toml` says the
+  newest released one, so a build from the Actions page is never newer than
+  a release and is offered it too. A merge from the original keeps our line
+  when its version line conflicts.
 - The updater's tests sign with a throwaway key of their own
   (`offer::TEST_KEY`), so they don't depend on the project's.
 

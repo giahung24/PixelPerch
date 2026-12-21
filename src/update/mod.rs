@@ -241,7 +241,8 @@ mod tests {
     #[test]
     fn the_same_version_again_means_it_didnt_work() {
         assert_eq!(how_it_went(concat!(env!("CARGO_PKG_VERSION"), "\r\n")), Finished::Not);
-        assert_eq!(how_it_went("0.0.1"), Finished::New);
+        // Any other version: this fork starts at 0.0.1, so not that one.
+        assert_eq!(how_it_went("99.0.0"), Finished::New);
     }
 
     #[test]
