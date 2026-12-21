@@ -11,7 +11,7 @@ Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
 | Commit | Row | What | Files | Watch for |
 |---|---|---|---|---|
-| (next) | 13, 8 | no notch line in the dock's and the tray icon's menus, and nothing shows the notch again; a second screen's dock has no unopened pins | `taskbar/buttons.rs` (`dock_lines`, `bar_groups`), `taskbar/mod.rs` (`NOTCH`), `window/tray.rs`, `app.rs` (`set_paused`), `taskbar/tasks.rs` (`on_screen`) | starting the exe twice must only open Settings; dragging and Win+digit on the main dock unchanged |
+| `1344f58` | 13, 8 | no notch line in the dock's and the tray icon's menus, and nothing shows the notch again; a second screen's dock has no unopened pins | `taskbar/buttons.rs` (`dock_lines`, `bar_groups`), `taskbar/mod.rs` (`NOTCH`), `window/tray.rs`, `app.rs` (`set_paused`), `taskbar/tasks.rs` (`on_screen`) | starting the exe twice must only open Settings; dragging and Win+digit on the main dock unchanged |
 
 ## How these are checked
 
