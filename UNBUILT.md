@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below are built**: run 50825117591, commit `1759b6a` (release v0.0.1 was `083b6d2`)
+**All of the commits below are built**: release v0.0.2 (run 50828482637, commit `10b5bc1`; v0.0.1 was `083b6d2`)
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
