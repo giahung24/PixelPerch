@@ -105,6 +105,8 @@ pub enum AppEvent {
     /// A reminder typed in the dock's calendar popup (this fork): the
     /// Calendar tab keeps it, and says when it is due.
     AddReminder { what: String, at: i64 },
+    /// A reminder taken away in the dock's calendar popup (this fork).
+    RemoveReminder { what: String, at: i64 },
     /// The dock's tabs button was clicked (this fork): the island's tabs in
     /// a popup over `anchor`, the piece the button is on, on `monitor`.
     DockTabs { anchor: crate::layout::RectI, monitor: crate::monitors::MonitorInfo, side: crate::taskbar::geometry::Side },

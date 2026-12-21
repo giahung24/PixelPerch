@@ -6,17 +6,19 @@
 //! (`calendar::feeds`, kept in memory there); the reminders are read from
 //! their file when the popup opens. One typed here is shown at once and
 //! sent to the Calendar tab, which keeps them and says when one is due
-//! (`AppEvent::AddReminder`): only it writes their file.
+//! (`AppEvent::AddReminder`): only it writes their file. The cross at a
+//! reminder's end takes it away the same way (`AppEvent::RemoveReminder`).
+//! While the popup is open, a timer on its window keeps the card's time.
 
 use std::cell::Cell;
 
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_LWIN};
-use windows::Win32::UI::WindowsAndMessaging::{WM_CHAR, WM_CLOSE, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL};
+use windows::Win32::UI::WindowsAndMessaging::{SetTimer, WM_CHAR, WM_CLOSE, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_TIMER};
 
 use super::buttons::{OpenFlyout, now_ms};
-use super::calpop::{self, CalPop, Hit, Line};
-use super::clock::time_of;
+use super::calpop::{self, CalPop, Hit, Line, Mark};
+use super::clock::{clock_text, time_of};
 use super::flyout::{self, Flyout, FlyoutKind};
 use super::{Host, WM_MOUSELEAVE, point};
 use crate::calendar::dates::{Day, week_start};
@@ -27,6 +29,12 @@ use crate::config::{Rgba, data_dir};
 use crate::controls::system::send_keys;
 use crate::events::AppEvent;
 use crate::{kept, log};
+
+/// The timer that keeps the card's time, on the popup's own window (it
+/// ends with the window), and how often it looks (ms): the popup is drawn
+/// again only when the time reads differently.
+const TIMER_CLOCK: usize = 19;
+const CLOCK_MS: u32 = 2_000;
 
 thread_local! {
     /// `[calendar] lunar`: the popup shows the lunar dates.
@@ -43,8 +51,12 @@ pub fn set_lunar(on: bool) {
 /// each day, a reminder's in `accent` first.
 fn fill(s: &mut CalPop, accent: Rgba) {
     let day = s.picked;
-    let mut lines: Vec<Line> = feeds::on(day).into_iter().map(|(colour, e)| Line { colour: Some(colour), when: when::of(&e, day), what: e.title.to_string() }).collect();
-    lines.extend(s.reminders.iter().filter(|r| r.day() == day).map(|r| Line { colour: None, when: time_of(r.at.rem_euclid(DAY_MIN) as u16), what: r.what.clone() }));
+    (s.now, s.clock) = (remind::now(), clock_text().0);
+    let now = s.now;
+    let mut lines: Vec<Line> = feeds::on(day).into_iter().map(|(colour, e)| Line { mark: Mark::Event(colour), when: when::of(&e, day), what: e.title.to_string() }).collect();
+    // A reminder whose time has come is ticked, also before the tab said so.
+    let mine = |r: &Reminder| Line { mark: Mark::Mine { at: r.at, done: r.said || r.at <= now }, when: time_of(r.at.rem_euclid(DAY_MIN) as u16), what: r.what.clone() };
+    lines.extend(s.reminders.iter().filter(|r| r.day() == day).map(mine));
     s.lines = lines;
     s.marks = s
         .days()
@@ -76,12 +88,14 @@ impl Host {
         let anchor = self.bars[holder].frame();
         let reminders: Vec<Reminder> = kept::load(&data_dir().join("reminders.json"));
         let mut state = CalPop::new(Day::today(), week_start(), LUNAR.get(), reminders);
-        state.now = remind::now();
         fill(&mut state, self.theme.accent);
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[holder].monitor, self.side, calpop::parts().size) {
             Ok(f) => {
                 let open = OpenFlyout::calendar(f, holder, anchor, state);
                 self.draw_calendar(&open);
+                unsafe {
+                    SetTimer(Some(open.flyout.hwnd), TIMER_CLOCK, CLOCK_MS, None);
+                }
                 open.flyout.show();
                 self.replace_flyout(open);
             }
@@ -130,10 +144,10 @@ impl Host {
                     f.tracking = true;
                 }
                 let parts = calpop::parts();
-                let hit = calpop::hit(&parts, x, y);
+                let hit = calpop::hit_in(&parts, s, x, y);
                 if hit != s.hover {
                     s.hover = hit;
-                    f.flyout.show_hover(hit.and_then(|h| calpop::lit(&parts, h)), &self.theme);
+                    f.flyout.show_hover(hit.and_then(|h| calpop::lit_in(&parts, s, h)), &self.theme);
                 }
             }
             WM_MOUSELEAVE => {
@@ -147,7 +161,18 @@ impl Host {
                 let f = self.flyout.as_mut()?;
                 let (x, y) = f.flyout.to_dip(px, py);
                 let s = f.cal.as_mut()?;
-                match calpop::hit(&calpop::parts(), x, y) {
+                match calpop::hit_in(&calpop::parts(), s, x, y) {
+                    // A reminder's cross: gone here at once, and the tab
+                    // that keeps them takes it out of its file.
+                    Some(Hit::Remove(line)) => {
+                        if let Some((what, at)) = s.remove_line(line) {
+                            s.hover = None;
+                            fill(s, accent);
+                            f.flyout.show_hover(None, &self.theme);
+                            self.tx.send(AppEvent::RemoveReminder { what, at });
+                            self.redraw_calendar();
+                        }
+                    }
                     // Windows' notifications, which the clock opened before.
                     Some(Hit::Bell) => {
                         self.close_flyout();
@@ -192,6 +217,15 @@ impl Host {
                     None => {}
                 }
                 self.redraw_calendar();
+            }
+            // The card's time, and a reminder whose time has come meanwhile.
+            WM_TIMER if wp.0 == TIMER_CLOCK => {
+                let s = self.flyout.as_mut()?.cal.as_mut()?;
+                let before = (s.clock.clone(), s.lines.clone());
+                fill(s, accent);
+                if (&before.0, &before.1) != (&s.clock, &s.lines) {
+                    self.redraw_calendar();
+                }
             }
             WM_CLOSE => self.on_flyout_left(),
             _ => return None,

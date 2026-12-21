@@ -1608,7 +1608,7 @@ impl App {
             AppEvent::Run(cmd) => self.run_tray(cmd),
             AppEvent::OpenControls => self.open_controls(),
             AppEvent::DockTabs { anchor, monitor, side } => self.toggle_dock_tabs(anchor, monitor, side),
-            AppEvent::AddReminder { .. } => {
+            AppEvent::AddReminder { .. } | AppEvent::RemoveReminder { .. } => {
                 // Only the Calendar tab keeps reminders and says when they are due.
                 if !self.panels.iter().any(|p| p.id() == PanelId::Calendar) {
                     log::debug("a reminder from the dock was lost: the Calendar tab is off");

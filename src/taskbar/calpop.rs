@@ -39,8 +39,16 @@ const BUTTON: f32 = 28.0;
 const CARD_RADIUS: f32 = 14.0;
 const CARD_ALPHA: u8 = 0x12;
 const CARD_PAD: f32 = 14.0;
-/// A line of the day's list: when, and what below it.
+/// The card's head: the day's number with three lines beside it; the
+/// lunar line under it; the room the line before the list takes.
+const HEAD_H_CARD: f32 = 54.0;
+const LUNAR_H: f32 = 17.0;
+const SEP_H_CARD: f32 = 13.0;
+/// A line of the day's list: an event's when, and what below it; a
+/// reminder on one line; the cross at a reminder's end.
 const LINE_H: f32 = 31.0;
+const MINE_H: f32 = 26.0;
+const REMOVE_W: f32 = 22.0;
 const MORE_H: f32 = 16.0;
 const SEP_ALPHA: u8 = 0x22;
 /// The day that is picked, when it is not today.
@@ -59,6 +67,8 @@ const WRITE_IN: f32 = 8.0;
 const UNDERSTOOD_H: f32 = 16.0;
 const GLYPH_ADD: char = '\u{E710}';
 const GLYPH_BELL: char = '\u{EA8F}';
+const GLYPH_DONE: char = '\u{E73E}';
+const GLYPH_REMOVE: char = '\u{E8BB}';
 const GLYPH_BACK: char = '\u{E76B}';
 const GLYPH_ON: char = '\u{E76C}';
 const WHEEL_NOTCH: i32 = 120;
@@ -82,10 +92,68 @@ const YEARS: [&str; 12] = [
 /// A line of the picked day's list.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line {
-    /// Its calendar's colour; `None` for a reminder.
-    pub colour: Option<Rgba>,
+    pub mark: Mark,
     pub when: String,
     pub what: String,
+}
+
+/// What a line of the list is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Mark {
+    /// An event of a followed calendar, in that calendar's colour.
+    Event(Rgba),
+    /// A reminder: when it is due (minutes), and whether that has come.
+    Mine { at: i64, done: bool },
+}
+
+impl Line {
+    fn height(&self) -> f32 {
+        match self.mark {
+            Mark::Event(_) => LINE_H,
+            Mark::Mine { .. } => MINE_H,
+        }
+    }
+}
+
+/// A line of the list as it stands in the card.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Row {
+    /// Which of `CalPop::lines`.
+    pub line: usize,
+    pub rect: RectF,
+    /// The cross that takes a reminder away.
+    pub remove: Option<RectF>,
+}
+
+/// Where the day's list is in the card: under the head (and the lunar
+/// line, when that shows), down to the line above the box for a reminder.
+pub fn list_area(parts: &Parts, lunar: bool) -> RectF {
+    let card = parts.card;
+    let y = card.y + CARD_PAD + HEAD_H_CARD + if lunar { LUNAR_H } else { 0.0 } + SEP_H_CARD;
+    let bottom = parts.write.y - UNDERSTOOD_H - 4.0;
+    RectF { x: card.x + CARD_PAD, y, w: card.w - 2.0 * CARD_PAD, h: (bottom - y).max(0.0) }
+}
+
+/// The lines of the list that fit, where they stand, and how many are left
+/// for a last line to count.
+pub fn rows(parts: &Parts, s: &CalPop) -> (Vec<Row>, usize) {
+    let area = list_area(parts, s.lunar);
+    let heights: Vec<f32> = s.lines.iter().map(Line::height).collect();
+    let (shown, more) = fitting(&heights, area.h);
+    let mut y = area.y;
+    let rows = s
+        .lines
+        .iter()
+        .take(shown)
+        .enumerate()
+        .map(|(line, l)| {
+            let rect = RectF { y, h: l.height(), ..area };
+            y += rect.h;
+            let remove = matches!(l.mark, Mark::Mine { .. }).then(|| RectF { x: rect.x + rect.w - REMOVE_W + 4.0, w: REMOVE_W, ..rect });
+            Row { line, rect, remove }
+        })
+        .collect();
+    (rows, more)
 }
 
 /// What is typed for a new reminder: a `Field`, here compared by its text
@@ -154,6 +222,8 @@ pub struct CalPop {
     /// For each day of the month on show, the dots under it.
     pub marks: Vec<Vec<Rgba>>,
     pub hover: Option<Hit>,
+    /// The time now as the card says it (the host's to set); empty: none.
+    pub clock: String,
     /// A new reminder being typed.
     pub write: Write,
     /// The time now (minutes, as reminders count it), for what is typed.
@@ -164,7 +234,19 @@ pub struct CalPop {
 
 impl CalPop {
     pub fn new(today: Day, week_starts: u8, lunar: bool, reminders: Vec<Reminder>) -> CalPop {
-        CalPop { today, picked: today, month: Month::of(today), week_starts, lunar, reminders, lines: Vec::new(), marks: Vec::new(), hover: None, write: Write::default(), now: 0, wheel: 0 }
+        CalPop { today, picked: today, month: Month::of(today), week_starts, lunar, reminders, lines: Vec::new(), marks: Vec::new(), hover: None, clock: String::new(), write: Write::default(), now: 0, wheel: 0 }
+    }
+
+    /// The cross of list line `line`: its reminder goes from those kept
+    /// here (the Calendar tab takes it out of its file). What it was and
+    /// when, for that; none for an event or a line that isn't there.
+    pub fn remove_line(&mut self, line: usize) -> Option<(String, i64)> {
+        let l = self.lines.get(line)?;
+        let Mark::Mine { at, .. } = l.mark else { return None };
+        let what = l.what.clone();
+        let k = self.reminders.iter().position(|r| r.at == at && r.what == what)?;
+        self.reminders.remove(k);
+        Some((what, at))
     }
 
     /// Enter: what is typed, understood, becomes a reminder kept here (the
@@ -221,7 +303,7 @@ impl CalPop {
                 Some(d) => self.pick(*d),
                 None => return false,
             },
-            Hit::Bell | Hit::Write => return false,
+            Hit::Bell | Hit::Write | Hit::Remove(_) => return false,
         }
         true
     }
@@ -283,6 +365,22 @@ pub enum Hit {
     Day(usize),
     /// The box for a new reminder.
     Write,
+    /// The cross of this line of the day's list (a reminder's).
+    Remove(usize),
+}
+
+/// What is at (`x`, `y`), the crosses of the day's list among it.
+pub fn hit_in(p: &Parts, s: &CalPop, x: f32, y: f32) -> Option<Hit> {
+    let cross = rows(p, s).0.into_iter().find(|r| r.remove.is_some_and(|c| c.contains(x, y)));
+    cross.map(|r| Hit::Remove(r.line)).or_else(|| hit(p, x, y))
+}
+
+/// What lights up under the pointer, the crosses of the list among it.
+pub fn lit_in(p: &Parts, s: &CalPop, h: Hit) -> Option<RectF> {
+    match h {
+        Hit::Remove(line) => rows(p, s).0.into_iter().find(|r| r.line == line).and_then(|r| r.remove).map(|c| RectF { y: c.y + (c.h - c.w) / 2.0, h: c.w, ..c }),
+        h => lit(p, h),
+    }
 }
 
 pub fn hit(p: &Parts, x: f32, y: f32) -> Option<Hit> {
@@ -305,8 +403,9 @@ pub fn lit(p: &Parts, h: Hit) -> Option<RectF> {
         Hit::Back => Some(p.back),
         Hit::On => Some(p.on),
         Hit::Day(i) => (i < CELLS).then(|| cell(p.grid, i)),
-        // The box lights up of itself while typed into.
-        Hit::Write => None,
+        // The box lights up of itself while typed into; a cross needs the
+        // list (`lit_in`).
+        Hit::Write | Hit::Remove(_) => None,
     }
 }
 
@@ -331,16 +430,22 @@ fn new_year_words(days: i64) -> String {
     }
 }
 
-/// How many of `lines` list lines fit in `room`, and how many are left
-/// for a last line to count: all of them, or as many as leave that line
-/// its room.
-pub fn fitting(lines: usize, room: f32) -> (usize, usize) {
-    let all = (room / LINE_H).floor().max(0.0) as usize;
-    if lines <= all {
-        return (lines, 0);
+/// How many of the list's lines, as high as `heights` say, fit in `room`,
+/// and how many are left for a last line to count: all of them, or as
+/// many as leave that line its room.
+pub fn fitting(heights: &[f32], room: f32) -> (usize, usize) {
+    if heights.iter().sum::<f32>() <= room {
+        return (heights.len(), 0);
     }
-    let shown = ((room - MORE_H) / LINE_H).floor().max(0.0) as usize;
-    (shown, lines - shown)
+    let mut used = 0.0;
+    let shown = heights
+        .iter()
+        .take_while(|h| {
+            used += **h;
+            used <= room - MORE_H
+        })
+        .count();
+    (shown, heights.len() - shown)
 }
 
 /// Ink that reads on the accent colour.
@@ -374,64 +479,79 @@ fn paint_write(p: &mut Painter, r: RectF, s: &CalPop, theme: &Theme) {
     }
 }
 
-/// The picked day: its weekday, its number, its month, its lunar date and
-/// year, then its events and reminders, or how far it is.
+/// The picked day, as the Calendar tab has it: its number, large, and
+/// beside it its weekday, how far it is with its week, and the time now
+/// (today) or its month; under them its lunar date and year. Then its
+/// events and reminders, or how far the lunar new year is.
 fn paint_card(p: &mut Painter, parts: &Parts, s: &CalPop, theme: &Theme) {
     let card = parts.card;
     let faint = |a: u8| Rgba(theme.text.0, theme.text.1, theme.text.2, a);
     p.round_rect(card, CARD_RADIUS, faint(CARD_ALPHA));
     let (x, w) = (card.x + CARD_PAD, card.w - 2.0 * CARD_PAD);
-    let mut y = card.y + CARD_PAD;
-    let mut row = |h: f32| {
-        let r = RectF { x, y, w, h };
-        y += h;
-        r
-    };
-    let small = TextStyle { size: 11.5, weight: 400, color: theme.subtext, align: Align::Left, ..TextStyle::default() };
+    let top = card.y + CARD_PAD;
+    let line = |size: f32, weight: u16, color: Rgba| TextStyle { size, weight, color, align: Align::Left, ..TextStyle::default() };
+    let small = line(11.5, 400, theme.subtext);
     let d = s.picked;
-    p.text(&d.text("dddd").to_uppercase(), row(16.0), &TextStyle { size: 11.0, weight: 600, ..small });
-    p.text(&d.day.to_string(), row(50.0), &TextStyle { size: 40.0, weight: 300, color: theme.text, ..small });
-    p.text(&d.text("MMMM yyyy"), row(21.0), &TextStyle { size: 13.0, weight: 600, color: theme.text, ..small });
+
+    let number = line(44.0, 600, theme.text);
+    let nw = p.text_width(&d.day.to_string(), &number).ceil() + 2.0;
+    p.text(&d.day.to_string(), RectF { x, y: top - 4.0, w: nw, h: HEAD_H_CARD }, &number);
+    let side = RectF { x: x + nw + 9.0, y: top, w: (w - nw - 9.0).max(0.0), h: 18.0 };
+    p.text(&d.text("dddd"), side, &line(13.5, 600, theme.accent));
+    p.text(&format!("{}  \u{00B7}  {}", distance(d, s.today), trf("W{}", &[&d.week()])), RectF { y: top + 17.0, h: 16.0, ..side }, &small);
+    let third = if d == s.today && !s.clock.is_empty() { s.clock.clone() } else { d.text("MMMM yyyy") };
+    p.text(&third, RectF { y: top + 33.0, h: 17.0, ..side }, &line(12.5, 600, theme.text));
     if s.lunar {
         let l = lunar::of(d.number());
-        p.text(&lunar_words(l), row(17.0), &small);
-        p.text(tr(YEARS[lunar::animal(l.year)]), row(17.0), &small);
+        let words = format!("{}  \u{00B7}  {}", lunar_words(l), tr(YEARS[lunar::animal(l.year)]));
+        p.text(&words, RectF { x, y: top + HEAD_H_CARD, w, h: LUNAR_H }, &small);
     }
-    let sep = row(17.0);
-    p.round_rect(RectF { y: sep.y + 8.0, h: 1.0, ..sep }, 0.0, faint(SEP_ALPHA));
-    // Down to the line above the box for a new reminder.
-    let room = parts.write.y - UNDERSTOOD_H - 4.0 - (sep.y + sep.h);
-    let rest = RectF { x, y: sep.y + sep.h, w, h: room.max(0.0) };
+    let area = list_area(parts, s.lunar);
+    p.round_rect(RectF { x, y: area.y - SEP_H_CARD / 2.0, w, h: 1.0 }, 0.0, faint(SEP_ALPHA));
 
     if s.lines.is_empty() {
         // Nothing on it: how far the lunar new year is from today, as the
-        // design has it, or how far the day is.
-        let words = if s.lunar {
+        // design has it.
+        if s.lunar {
             let today = s.today.number();
-            new_year_words(lunar::next_new_year(today) - today)
-        } else {
-            distance(d, s.today)
-        };
-        // Words that are long go on to a second line, from the top.
-        p.text(&words, RectF { h: rest.h.min(34.0), ..rest }, &TextStyle { ellipsis: false, ..small });
+            let words = new_year_words(lunar::next_new_year(today) - today);
+            // Words that are long go on to a second line, from the top.
+            p.text(&words, RectF { h: area.h.min(34.0), ..area }, &TextStyle { ellipsis: false, ..small });
+        }
         return;
     }
-    let (shown, more) = fitting(s.lines.len(), rest.h);
-    for (n, line) in s.lines.iter().take(shown).enumerate() {
-        let r = RectF { y: rest.y + n as f32 * LINE_H, h: LINE_H, ..rest };
-        // A calendar's dot, or a reminder's bell.
-        let mark = RectF { x: r.x, y: r.y + 1.0, w: 10.0, h: 13.0 };
-        match line.colour {
-            Some(c) => p.circle(mark.x + 3.5, mark.y + mark.h / 2.0, 3.0, c),
-            None => p.icon(GLYPH_BELL, mark, 9.0, theme.accent),
+    let (rows, more) = rows(parts, s);
+    for row in &rows {
+        let (r, l) = (row.rect, &s.lines[row.line]);
+        match l.mark {
+            // An event: its calendar's dot, when over what.
+            Mark::Event(c) => {
+                p.circle(r.x + 3.5, r.y + 8.0, 3.0, c);
+                let tx = r.x + 13.0;
+                p.text(&l.when, RectF { x: tx, y: r.y, w: r.x + r.w - tx, h: 14.0 }, &TextStyle { size: 10.5, ..small });
+                p.text(&l.what, RectF { x: tx, y: r.y + 13.0, w: r.x + r.w - tx, h: 16.0 }, &TextStyle { size: 12.0, color: theme.text, ..small });
+            }
+            // A reminder, on one line: a tick once its time has come, a
+            // bell before; when, what, and the cross that takes it away.
+            Mark::Mine { done, .. } => {
+                let ink = if done { theme.subtext } else { theme.text };
+                let (glyph, color) = if done { (GLYPH_DONE, theme.subtext) } else { (GLYPH_BELL, theme.accent) };
+                p.icon(glyph, RectF { w: 12.0, ..r }, 9.5, color);
+                let when = TextStyle { mono: true, ..line(11.5, 600, ink) };
+                let ww = p.text_width(&l.when, &when).ceil();
+                let tx = r.x + 17.0;
+                p.text(&l.when, RectF { x: tx, w: ww + 1.0, ..r }, &when);
+                let end = row.remove.map_or(r.x + r.w, |x| x.x);
+                p.text(&l.what, RectF { x: tx + ww + 7.0, w: (end - tx - ww - 9.0).max(0.0), ..r }, &line(12.0, 400, ink));
+                if let Some(cross) = row.remove {
+                    p.icon(GLYPH_REMOVE, cross, 8.0, theme.subtext);
+                }
+            }
         }
-        let tx = r.x + 13.0;
-        p.text(&line.when, RectF { x: tx, y: r.y, w: r.x + r.w - tx, h: 14.0 }, &TextStyle { size: 10.5, ..small });
-        p.text(&line.what, RectF { x: tx, y: r.y + 13.0, w: r.x + r.w - tx, h: 16.0 }, &TextStyle { size: 12.0, color: theme.text, ..small });
     }
     if more > 0 {
-        let r = RectF { x: rest.x + 13.0, y: rest.y + shown as f32 * LINE_H, w: rest.w - 13.0, h: MORE_H };
-        p.text(&trf("+{} more", &[&more]), r, &TextStyle { size: 10.5, ..small });
+        let y = rows.last().map_or(area.y, |r| r.rect.y + r.rect.h);
+        p.text(&trf("+{} more", &[&more]), RectF { x: area.x + 13.0, y, w: area.w - 13.0, h: MORE_H }, &TextStyle { size: 10.5, ..small });
     }
 }
 
@@ -618,8 +738,40 @@ mod tests {
     #[test]
     fn the_days_list_ends_with_how_many_more_there_are() {
         // Three lines of 31 fit in 100; with a fourth, two and "+2 more".
-        assert_eq!((fitting(0, 100.0), fitting(3, 100.0)), ((0, 0), (3, 0)));
-        assert_eq!(fitting(4, 100.0), (2, 2));
-        assert_eq!(fitting(4, 10.0), (0, 4));
+        assert_eq!((fitting(&[], 100.0), fitting(&[31.0; 3], 100.0)), ((0, 0), (3, 0)));
+        assert_eq!(fitting(&[31.0; 4], 100.0), (2, 2));
+        assert_eq!(fitting(&[31.0; 4], 10.0), (0, 4));
+        // A reminder's line is lower than an event's: more of them fit.
+        assert_eq!((fitting(&[26.0; 4], 104.0), fitting(&[26.0; 5], 104.0)), ((4, 0), (3, 2)));
+        assert_eq!(fitting(&[31.0, 26.0, 26.0, 26.0], 100.0), (3, 1));
+    }
+
+    #[test]
+    fn a_reminder_has_a_cross_that_takes_it_away_and_an_event_has_none() {
+        let mut s = popup();
+        s.now = at(day(2026, 12, 18), 9, 0);
+        let due = at(day(2026, 12, 18), 15, 30);
+        s.reminders = vec![Reminder { what: "Call mum".into(), at: due, said: false, seen: false }];
+        s.lines = vec![
+            Line { mark: Mark::Event(Rgba(1, 2, 3, 255)), when: "09:00".into(), what: "Stand-up".into() },
+            Line { mark: Mark::Mine { at: due, done: false }, when: "15:30".into(), what: "Call mum".into() },
+        ];
+        let p = parts();
+        let (rows, more) = rows(&p, &s);
+        let area = list_area(&p, true);
+        // Under each other from the list's top: the event higher than the reminder.
+        assert_eq!((rows.len(), more, rows[0].rect.y, rows[0].rect.h, rows[1].rect.y, rows[1].rect.h), (2, 0, area.y, 31.0, area.y + 31.0, 26.0));
+        assert_eq!((rows[0].remove, rows[1].remove.is_some()), (None, true));
+        let cross = rows[1].remove.unwrap();
+        // The cross is the reminder's; the rest of the card takes no press.
+        assert_eq!(hit_in(&p, &s, cross.x + 8.0, cross.y + 8.0), Some(Hit::Remove(1)));
+        assert_eq!(hit_in(&p, &s, area.x + 30.0, cross.y + 8.0), None);
+        assert_eq!(lit_in(&p, &s, Hit::Remove(1)).map(|r| (r.w, r.h)), Some((22.0, 22.0)));
+        // An event can't be taken away; the reminder goes, with what to tell the tab.
+        assert_eq!(s.remove_line(0), None);
+        assert_eq!(s.remove_line(1), Some(("Call mum".to_string(), due)));
+        assert!(s.reminders.is_empty());
+        // Without the lunar line the list starts higher.
+        assert_eq!(list_area(&p, false).y, area.y - 17.0);
     }
 }

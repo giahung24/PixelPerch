@@ -523,6 +523,10 @@ impl Panel for CalendarPanel {
             AppEvent::CalendarsChanged => true,
             // Typed in the dock's calendar popup (this fork).
             AppEvent::AddReminder { what, at } => self.reminders.add(what, *at),
+            AppEvent::RemoveReminder { what, at } => {
+                self.reminders.remove(*at, what);
+                true
+            }
             AppEvent::EventSoon { what, at } => {
                 self.popups.push(PopupKind::Reminder { what: what.clone(), when: when_text(*at, remind::now()) });
                 true
