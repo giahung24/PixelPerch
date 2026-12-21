@@ -7,6 +7,10 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
+**All of the commits below are built**: run 50757953546, commit `bf9b35b`
+(the exe and `cargo test`: 1194 passed, 0 failed, 82 ignored). They wait to
+be tried on the PC; the table stays until then, for tracing a bug back.
+
 ## Commits
 
 | Commit | Row | What | Files | Watch for |
