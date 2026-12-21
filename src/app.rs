@@ -564,6 +564,7 @@ impl App {
         };
         app.resize_content()?;
         taskbar::set_paused(app.paused);
+        taskbar::set_notch(app.cfg.current.island.enabled);
         taskbar::sync(&app.cfg.current, &app.dev, &app.tx);
         app.update_foreground_watch();
         app.presence = app.compute_presence();
@@ -1824,8 +1825,13 @@ impl App {
     }
 
     fn set_paused(&mut self, paused: bool) {
+        // Without a notch (this fork) nothing shows it: not the menus, not
+        // starting the app a second time.
+        let notch = self.cfg.current.island.enabled;
+        let paused = paused || !notch;
         self.paused = paused;
         taskbar::set_paused(paused);
+        taskbar::set_notch(notch);
         if paused {
             self.collapse();
         }
@@ -2066,7 +2072,7 @@ impl App {
 
     /// The tray icon's menu, at the cursor.
     fn show_app_menu(&mut self) {
-        if let Some(cmd) = self.tray.show_menu(self.paused, taskbar::enabled(), matches!(update::status(), Status::Ready(_)), crate::window::tray::wants_dark_menu(self.cfg.current.active_theme())) {
+        if let Some(cmd) = self.tray.show_menu(self.cfg.current.island.enabled.then_some(self.paused), taskbar::enabled(), matches!(update::status(), Status::Ready(_)), crate::window::tray::wants_dark_menu(self.cfg.current.active_theme())) {
             self.run_tray(cmd);
         }
     }

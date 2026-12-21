@@ -241,6 +241,8 @@ thread_local! {
     /// Whether the island is paused, as `App` last said; the dock menu's
     /// "Pause notch" line reads it.
     static PAUSED: Cell<bool> = const { Cell::new(false) };
+    /// Whether there is a notch at all (`[island] enabled`; not in this fork).
+    static NOTCH: Cell<bool> = const { Cell::new(false) };
     /// The shell hook's message id (0 until registered; readable while busy).
     static SHELL_MSG: Cell<u32> = const { Cell::new(0) };
     /// The notifications as last reported, for a dock started later.
@@ -538,6 +540,17 @@ pub fn set_paused(paused: bool) {
 /// Whether the island is paused, as `App` last said.
 pub(super) fn paused() -> bool {
     PAUSED.with(|p| p.get())
+}
+
+/// Whether the app has a notch, for the dock's menu.
+pub fn set_notch(on: bool) {
+    NOTCH.set(on);
+}
+
+/// Whether the notch is paused; none without a notch, which the menu then
+/// doesn't mention.
+fn notch_paused() -> Option<bool> {
+    NOTCH.get().then(paused)
 }
 
 /// Window procedure hook for every taskbar window.

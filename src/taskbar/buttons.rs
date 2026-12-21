@@ -176,14 +176,16 @@ impl DockLine {
 /// The dock menu's lines, top to bottom: a ready update first, Task Manager,
 /// then Settings and Pause, auto-hide, Windows' taskbar back while ours replaces
 /// it, and Restart and Quit last.
-fn dock_lines(paused: bool, hides: bool, windows_taskbar: bool, update: bool) -> Vec<DockLine> {
+fn dock_lines(paused: Option<bool>, hides: bool, windows_taskbar: bool, update: bool) -> Vec<DockLine> {
     let mut v = Vec::new();
     if update {
         v.push(DockLine::Update);
     }
     v.push(DockLine::TaskManager);
     v.push(DockLine::Settings);
-    v.push(DockLine::Pause(paused));
+    // Without a notch (this fork, `[island] enabled = false`) there is
+    // nothing to pause or show.
+    v.extend(paused.map(DockLine::Pause));
     v.push(DockLine::Autohide(!hides));
     if windows_taskbar {
         v.push(DockLine::WindowsTaskbar);
@@ -474,8 +476,11 @@ impl Host {
             return self.tasks.groups().to_vec();
         }
         let id = &self.bars[i].monitor.id;
+        // The pins are the main screen's; another screen's dock shows only
+        // what is open on it.
+        let main = self.main_bar().is_none_or(|m| self.bars[m].monitor.id == *id);
         // A window not placed yet shows everywhere rather than nowhere.
-        tasks::on_screen(self.tasks.groups(), |w| self.screens.get(&w).is_none_or(|s| s == id))
+        tasks::on_screen(self.tasks.groups(), main, |w| self.screens.get(&w).is_none_or(|s| s == id))
     }
 
     /// The ids (lower case) an app's notifications can carry.
@@ -793,7 +798,7 @@ impl Host {
     pub(super) fn dock_menu(&mut self, i: usize, x: i32, y: i32) {
         let hides = self.cfg.hiding() != BarHide::Off;
         let update = matches!(crate::update::status(), crate::update::Status::Ready(_));
-        let items = dock_lines(super::paused(), hides, super::enabled(), update)
+        let items = dock_lines(super::notch_paused(), hides, super::enabled(), update)
             .into_iter()
             .map(|l| MenuItem::item(tr(l.label()).into(), l.glyph(), None, l == DockLine::Update, l.cmd()))
             .collect();
@@ -1410,19 +1415,19 @@ mod tests {
 
     #[test]
     fn the_dock_menu_opens_windows_task_manager_like_windows_taskbar_does() {
-        let lines = dock_lines(false, true, true, false);
+        let lines = dock_lines(Some(false), true, true, false);
         assert_eq!(lines[0], DockLine::TaskManager);
         assert_eq!(DockLine::TaskManager.label(), "Task Manager");
         assert!(matches!(DockLine::TaskManager.cmd(), MenuCmd::Start(ref e) if e == "taskmgr.exe"));
         // A ready update still comes first.
-        assert_eq!(dock_lines(false, true, true, true)[..2], [DockLine::Update, DockLine::TaskManager]);
+        assert_eq!(dock_lines(Some(false), true, true, true)[..2], [DockLine::Update, DockLine::TaskManager]);
     }
 
     #[test]
     fn the_dock_menu_keeps_pixelperchs_commands_for_a_hidden_tray_icon() {
         // No update ready, notch showing, auto-hide on, our bar replacing Windows'.
         assert_eq!(
-            dock_lines(false, true, true, false),
+            dock_lines(Some(false), true, true, false),
             [
                 DockLine::TaskManager,
                 DockLine::Settings,
@@ -1434,7 +1439,9 @@ mod tests {
             ]
         );
         // A ready update goes first; a paused notch offers to show again.
-        let lines = dock_lines(true, false, false, true);
+        // Without a notch, nothing is said of one (this fork).
+        assert_eq!(dock_lines(None, true, true, false), [DockLine::TaskManager, DockLine::Settings, DockLine::Autohide(false), DockLine::WindowsTaskbar, DockLine::Restart, DockLine::Quit]);
+        let lines = dock_lines(Some(true), false, false, true);
         assert_eq!(lines[0], DockLine::Update);
         assert!(lines.contains(&DockLine::Pause(true)));
         assert!(lines.contains(&DockLine::Autohide(true)));

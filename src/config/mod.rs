@@ -147,7 +147,7 @@ impl Default for General {
 pub struct IslandCfg {
     /// The notch itself. Off (as in this fork): it never shows and nothing
     /// opens it, as after "Pause notch"; the dock and the tray icon stay.
-    /// "Show notch" in their menus brings it back until the next start.
+    /// Their menus then say nothing of a notch.
     pub enabled: bool,
     pub shape: Shape,
     pub collapsed_w: f32,

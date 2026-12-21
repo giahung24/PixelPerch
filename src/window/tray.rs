@@ -36,9 +36,11 @@ const SEPARATOR: u32 = 0;
 /// The menu's entries, top to bottom: (command id, label); id 0 is a
 /// separator. "Show Windows taskbar" appears only while our bar replaces it,
 /// "Install update" only when there is one.
-pub fn menu_items(paused: bool, taskbar: bool, update: bool) -> Vec<(u32, &'static str)> {
+pub fn menu_items(paused: Option<bool>, taskbar: bool, update: bool) -> Vec<(u32, &'static str)> {
     let mut items = if update { vec![(ID_UPDATE, tr("Install update")), (SEPARATOR, "")] } else { Vec::new() };
-    items.extend([(ID_SETTINGS, tr("Settings")), (ID_PAUSE, if paused { tr("Show notch") } else { tr("Pause notch") })]);
+    items.push((ID_SETTINGS, tr("Settings")));
+    // `paused` is none without a notch (this fork): nothing to pause or show.
+    items.extend(paused.map(|p| (ID_PAUSE, if p { tr("Show notch") } else { tr("Pause notch") })));
     if taskbar {
         items.push((ID_SHOW_TASKBAR, tr("Show Windows taskbar")));
     }
@@ -110,7 +112,7 @@ impl Tray {
     /// Shows the menu at the cursor and returns the chosen command.
     /// `taskbar`: our bar is replacing Windows' (offers to undo that);
     /// `update`: one can be installed.
-    pub fn show_menu(&self, paused: bool, taskbar: bool, update: bool, dark: bool) -> Option<TrayCommand> {
+    pub fn show_menu(&self, paused: Option<bool>, taskbar: bool, update: bool, dark: bool) -> Option<TrayCommand> {
         theme_menus(dark);
         unsafe {
             let menu = CreatePopupMenu().ok()?;
@@ -195,10 +197,12 @@ mod tests {
 
     #[test]
     fn app_menu_offers_show_windows_taskbar_only_with_the_bar_on() {
-        assert!(menu_items(false, true, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
-        assert!(!menu_items(false, false, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
-        assert!(menu_items(true, false, false).iter().any(|(_, s)| *s == "Show notch"));
-        let has = |update| menu_items(false, false, update).iter().any(|(_, s)| *s == "Install update");
+        assert!(menu_items(Some(false), true, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
+        assert!(!menu_items(Some(false), false, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
+        assert!(menu_items(Some(true), false, false).iter().any(|(_, s)| *s == "Show notch"));
+        // Without a notch the menu says nothing of one.
+        assert!(!menu_items(None, false, false).iter().any(|(_, s)| s.contains("notch")));
+        let has = |update| menu_items(Some(false), false, update).iter().any(|(_, s)| *s == "Install update");
         assert!(has(true) && !has(false));
     }
 }

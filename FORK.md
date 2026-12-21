@@ -52,8 +52,14 @@ this file says what the fork changes and what is decided. Keep it true.
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
 | Building | GitHub Actions | `.github/workflows/build.yml` |
 
-With the notch off, its tabs can't be opened. "Show notch" on the dock's or
-the tray icon's menu brings it back until the next start.
+With the notch off, nothing brings it back but `[island] enabled = true`:
+the dock's and the tray icon's menus have no "Show notch" line then
+(`dock_lines`, `tray::menu_items`), and starting the app a second time only
+opens Settings (`App::set_paused`). Its tabs open in the dock's popup.
+
+**A second screen's dock has no pins waiting to be started** (`[taskbar]
+apps = "screen"`): it shows the apps with a window on that screen, and the
+main screen's dock keeps every pin (`tasks::on_screen`, `Host::bar_groups`).
 
 ## How the pieces work
 
