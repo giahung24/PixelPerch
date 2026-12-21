@@ -1,6 +1,5 @@
-A new icon of its own.
+A tidier second screen.
 
-- PixelPier's icon is a sea-blue glass tile with the dock's three pieces along its bottom, in place of the purple one with the notch. It shows on the exe, the tray, the Start menu, the setup and Settings.
-- "Support PixelPier" in Settings opens the author's own page.
+- On a second screen with no app open, the dock's middle piece goes and only the clock stays. It comes back as soon as an app opens there or is moved there.
 
-With 0.0.1 or 0.0.2 installed, PixelPier offers this version by itself within ten minutes.
+With an earlier version installed, PixelPier offers this one by itself within ten minutes.
