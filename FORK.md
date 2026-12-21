@@ -45,11 +45,11 @@ this file says what the fork changes and what is decided. Keep it true.
 | The battery, the quick settings button | open the dock's own quick-settings popup: `[taskbar] battery = "dock"`, the fork's default beside `"island"` and `"windows"` | `taskbar/quickpop.rs`, `taskbar/quickbar.rs`, `FlyoutKind::Quick`, `BatteryOpens::Dock` |
 | The title on the left piece | opens the dock's own music popup: the picture, the player's name, a line to seek on, the buttons | `taskbar/musicpop.rs`, `taskbar/musicbar.rs`, `FlyoutKind::Music`, `LAST_MEDIA` in `taskbar/mod.rs` |
 | The weather on the left piece | stands in the middle of its cell (`left::weather_spots`), and opens the dock's own weather popup: now, today's low and high, and the next 12 hours (five in the row, the wheel turns them, with how likely rain is) or the days ahead, chosen by two words on it. `[widgets] forecast` says which it opens on. A place in France has its hours from Météo-France and the rain from the usual forecast, which alone says it | `taskbar/weatherpop.rs`, `taskbar/weatherbar.rs`, `FlyoutKind::Weather`, `weather::days_asked`, `weather::HourAhead` |
-| The tabs button | a button in the status piece (`status_order` item `tabs`, before the clock) opens the island's own tabs in a popup over the dock: `[taskbar] tabs`, Clipboard and Tools unless told | `app/docktabs.rs` (the app owns it), `taskbar/tabsbar.rs`, `FlyoutKind::Tabs`, `AppEvent::DockTabs`, `WM_APP_TABS` |
+| The tabs button | a button in the status piece (`status_order` item `tabs`, before the clock) opens the island's own tabs in a popup over the dock: every tab switched on in Settings but Music and Notifications, which work unseen; Search and the Shelf are not made without a notch | `app/docktabs.rs` (the app owns it), `taskbar/tabsbar.rs`, `FlyoutKind::Tabs`, `AppEvent::DockTabs`, `WM_APP_TABS` |
 | Reminders from the dock | typed into the box at the bottom of the calendar popup's card; the Calendar tab keeps them | `taskbar/calpop.rs` (`Write`, `take_reminder`), `calbar.rs`, `AppEvent::AddReminder` |
 | Notes on the dock | what the island's popups said: a reminder that is due and the note before an event stay on a glass card over the status piece until their cross is pressed; a timer that ran out, what the Tools tab has done and errors go after a few seconds. The card never takes the focus, and is away while a fullscreen app has the main screen | `taskbar/notepop.rs`, `taskbar/notebar.rs`, `FlyoutKind::Notes`, `PopupKind::on_dock`, `taskbar::note` |
 | The popup's day card | laid out as the Calendar tab's: the number large, beside it the weekday, how far it is with its week, and the time (today) or the month; one lunar line under it. A reminder is one line with a tick once due, a bell before, and a cross that takes it away; an event of a linked calendar has none | `calpop.rs` (`paint_card`, `Mark`, `rows`, `hit_in`, `remove_line`), `calbar.rs` (`TIMER_CLOCK`), `AppEvent::RemoveReminder` |
-| Settings | the dock's page first ("Dock"); the notch's pages (Behaviour, Popups) and rows left out; new rows: three pieces, the weather's place and unit, the tabs of the dock's popup, the media to pass over; boxes that words are typed into | `settings/model.rs` (`pages` = `for_the_dock(all_pages())`, `Control::Text`, `typed_value`), `settings/window.rs` (`typing`, `WM_CHAR`) |
+| Settings | pages by what a setting is about (General, Appearance, Size & position, Items, Behaviour, Weather, Music, Calendar, Tabs, Clipboard, AI, Data & about); the notch's rows, the Notifications page and the look for updates left out; new rows: three pieces, the weather's place, unit and first view, the media to pass over; boxes that words are typed into | `settings/model.rs` (`pages` = `dock_pages()`, rows taken from `all_pages()` by `Pool`; `Control::Text`, `Control::About`, `typed_value`), `settings/window.rs` (`typing`, `WM_CHAR`, `draw_about`) |
 | Lunar dates | the Vietnamese lunar calendar, worked out in the program; `[calendar] lunar` (on), "Lunar dates" on Settings' Calendar page | `calendar/lunar.rs` |
 | An event's time | with the time it ends ("09:30 – 10:00"), in the popup and in the Calendar tab | `calendar/when.rs` |
 | App icons | up to 250% (the original: 150), see "Icons" below | `ICONS_MAX`, `icon_scale` and `button_len` in `bar.rs`, `icons::dock_icon_px` |
@@ -126,7 +126,7 @@ pill's length, its 16 from the corner and 12 before the dock
 "more", as on any dock that is full. A pill gone into the flat dock still
 counts as long as it last was, so the dock comes back as it left.
 
-Not done yet: the status piece has no switch in Settings (step 7).
+Its switch is "Three pieces" on Settings' Size & position page.
 
 ## The design that is decided
 
@@ -312,8 +312,8 @@ flat; there its contents stay at the start of the edge, the "lead"
 tells by its length alone).
 
 - **The weather**: the sky's picture and the temperature at `[widgets]
-  place`, the town the Widgets tab asks for too. There is no field for it in
-  Settings yet: type it into `data\config.toml`. It is asked for at the
+  place`, the town the Widgets tab asks for too ("Weather place" on
+  Settings' Weather page). It is asked for at the
   start, when the place changes, and every half hour on the clock's own
   tick (`leftbar.rs`); nothing while no place is set. For a place in France
   the answer is Météo-France's own models through Open-Meteo's
@@ -322,8 +322,8 @@ tells by its length alone).
 - **The player**: the title and artist of what the music tab's service
   follows, and previous, play or pause, next (`session::act_live`). With
   nothing playing it isn't there, and the piece is only as long as the
-  weather. It needs the Music tab switched on (`panels`): that tab owns the
-  service. The title's cell takes in the room at both its ends, so the
+  weather. The Music tab owns the service; without a notch it is always
+  made, unseen (`app::panel_ids`). The title's cell takes in the room at both its ends, so the
   highlight goes round the text.
 - **Media that is no music**: Windows names every tab with a video, and
   tells neither site nor address, only the player (the browser), the
@@ -332,7 +332,8 @@ tells by its length alone).
   session with one of them in its title, artist or player's id is passed
   over: the service chooses again among the rest
   (`timeline::passed_over`). It starts as Facebook, Instagram and TikTok;
-  `skip = []` shows everything. No field in Settings yet (step 7).
+  `skip = []` shows everything ("Media to pass over" on Settings' Music
+  page).
 - With neither, the piece hides.
 - A click on the weather or on the title opens its popup (step 5d, under
   "Milestones"), over the start of the piece (`pieces::over_start`).
@@ -376,17 +377,15 @@ is done.
 - **1. The look:** a shadow, motion between the two shapes, larger icons.
   *(built, tests green; not yet tried on the PC)*
 - **2. The left piece:** weather and the small player. It opens nothing
-  until step 5. *(tried: fine. After that, not yet built: media to pass
-  over, the title's highlight round its text, a slim Show desktop strip
-  and a clock cell as long as its text.)*
+  until step 5. *(tried: fine.)*
 - **3. The bar's own height setting**, following the dock's height and icon
   size. *(built; to be tried)*
 - **4. Tidying:** apps make room before the pills (4a) and the fork's
-  defaults are the owner's settings (4c): *written, not yet built*. The
-  switch for the pieces in Settings (4b) goes with step 7.
+  defaults are the owner's settings (4c); the switch for the pieces is in
+  Settings (4b). *(tried: fine.)*
 - **5. Popups of our own**, in the dock's glass instead of Windows' panels:
   first one that can be clicked, dragged and scrolled, with the sound
-  (level, output device): *5a, written, not yet built*. Then the calendar
+  (level, output device; since row 10b inside the quick settings). Then the calendar
   from the clock, with the lunar date; quick settings; the player. The
   bell keeps opening Windows' notifications.
 
@@ -440,7 +439,7 @@ is done.
     Windows' panel: the new default only holds where the key is not
     written.
 
-  **The music popup** (5d: *written, not yet built*) is opened by the
+  **The music popup** (5d) is opened by the
   title on the left piece (`Host::toggle_music`, `Host::on_music`). What
   the music service last said is kept whole for it (`LAST_MEDIA`): the
   piece itself needs only a line of it.
@@ -463,12 +462,12 @@ is done.
     stay Météo-France's. Should one of the two not answer, the other
     alone is shown. The row has as many columns as there are days.
 - **6. Clipboard and Tools** from the dock (6a), and reminders typed in
-  the calendar popup (6b): *written, not yet built*.
+  the calendar popup (6b). *(tried: fine.)*
 
   **The tabs popup** (6a) shows the island's own tabs, the same objects
   the notch shows, with the island's row of tabs at its top. A button in
   the status piece opens it (`BarHit::Tabs`; `StatusItem::Tabs`, which
-  `status_order` can move; it is there while `[taskbar] tabs` names any).
+  `status_order` can move; it is always there). Which tabs: see step 7.
   - **The app owns it**, not the dock's host: it owns the tabs, and a
     second Clipboard tab would keep a history of its own beside the
     island's and write over it. The host only asks (`AppEvent::DockTabs`
@@ -493,20 +492,37 @@ is done.
   - A card clicked with `[clipboard] paste_on_click`: the popup closes, the
     app that had the keyboard gets it back, and 80 ms later Ctrl+V goes to
     it, if it is still in front (`App::paste_copied`).
-- **7. Settings** (*written, not yet built*): the original's pages stay as
-  they are (`all_pages`, with their own tests); `for_the_dock` makes them
-  the dock's. The notch's code stays, and so do its keys in config.toml.
-  - Left out: the pages Behaviour and Popups (popups don't show while the
-    notch is off), every `[island]` row but opacity and the open size (the
-    tabs popup takes that size), and the rows for the notch's screen, its
-    music and notification popups (`notch_only`). Appearance has no
-    island preview any more (`ISLAND_PREVIEW`).
-  - Added: "Three pieces" (`[taskbar] pieces`, step 4b) after the dock's
-    length; a card with the weather's place (`[widgets] place`) and unit;
-    the tabs of the dock's popup (`[taskbar] tabs`); on Music, the media to
-    pass over (`[music] skip`).
-  - Order: Dock, Appearance, General, Calendar, Music, Clipboard, Tabs,
-    Notifications, AI, Data & about.
+- **7. Settings**: the original's pages stay as they are (`all_pages`,
+  with their own tests); `dock_pages` takes its rows from them (`Pool`),
+  so a row here says what the original's says unless reworded. The notch's
+  code stays, and so do its keys in config.toml.
+  - **Pages by what a setting is about** (row 14; there is no "Dock" page
+    any more): General (the dock on or off, startup, the tray icon, the
+    language), Appearance (theme, glass, the Start logo, zoom, speed), Size
+    & position (shape, length, three pieces, side, sizes, the tabs popup's
+    size, the choices for several screens), Items (every switch for what
+    stands on the dock, Show desktop and the badges among them), Behaviour
+    (auto-hide, windows under the dock, the wheel, what the status group
+    opens, previews with Space), Weather (place, unit, and whether the
+    popup opens on hours or days), Music, Calendar, Tabs, Clipboard, AI,
+    Data & about.
+  - **Left out**: every row and page of the notch alone (`notch_only`,
+    Behaviour and Popups of the original); the Notifications page; the look
+    for updates and its button (`Control::About` shows the version and the
+    project's pages); the Search key, synced lyrics, "Only icons on the
+    buttons", the quick settings button, and "Island" among what the
+    status group opens (a config.toml that still says it gets the dock's
+    own popup, `BatteryOpens::without_notch`). Appearance has no island
+    preview (`ISLAND_PREVIEW`).
+  - **The tabs** (row 14d): the Tabs page offers the tabs of the dock's
+    popup, and the popup shows every one switched on (`docktabs::shown`);
+    `[taskbar] tabs` is still read but no longer used. Without a notch
+    (`app::panel_ids`): Search and the Shelf are never made (their key and
+    drop target with them); the Music tab is always made, unseen, for its
+    service, and the Calendar tab always, as it waits for the reminders;
+    the Notifications tab works unseen for the badges while it is in
+    `panels`. The tabs button is always on the dock. The island's key is
+    not registered, and the audio watch runs for the dock's speaker too.
   - **Words are typed** into a box (`Control::Text`), the first in Settings:
     a press on it takes the keyboard there, Enter or a press elsewhere (or
     leaving the window) saves, Esc puts the words back. A list is written
