@@ -10,10 +10,11 @@
 //! as `WM_APP_TABS`, so it is never borrowed twice.
 //!
 //! The popup takes the keyboard when it opens, as the dock's popups do,
-//! so a tab's field is typed into at once. What the island does that is
-//! left out here: dragging tabs into another order, the scrollbar and the
-//! gliding wheel (a turn moves the list at once), touch swipes, and a
-//! keyboard's composition box (what it puts together comes as characters).
+//! so a tab's field is typed into at once. A tab of the row is dragged to
+//! another place as on the island, and the order is kept in `panels`. What
+//! the island does that is left out here: the scrollbar and the gliding
+//! wheel (a turn moves the list at once), touch swipes, and a keyboard's
+//! composition box (what it puts together comes as characters).
 
 use std::cell::Cell;
 
@@ -51,6 +52,8 @@ pub const TIMER_PASTE: usize = 31;
 const PASTE_WAIT_MS: u32 = 80;
 /// A press that moves this far takes out what it is on (a card).
 const DRAG_START_DIP: f32 = 6.0;
+/// And a tab of the row before it is dragged, as on the island.
+const TAB_DRAG_START_DIP: f32 = 6.0;
 
 thread_local! {
     /// The popup's window, and the app's, while it is open (raw handles).
@@ -119,6 +122,9 @@ pub struct Open {
     press: Option<(f32, f32, Action)>,
     /// A press the tab took (`Panel::on_press`, selecting text).
     pressed_in: bool,
+    /// A tab of the row in the hand: which, where it was pressed (DIP), and
+    /// whether it has moved far enough to be a drag.
+    tab_drag: Option<(PanelId, f32, bool)>,
     half_char: Option<u16>,
     /// The window that had the keyboard before.
     before: isize,
@@ -143,6 +149,19 @@ pub struct Tabs {
 /// (`UNSEEN_ON_DOCK`).
 pub fn shown(have: &[PanelId]) -> Vec<PanelId> {
     have.iter().copied().filter(|id| !super::UNSEEN_ON_DOCK.contains(id)).collect()
+}
+
+/// `ids` with `id` moved to where `to` stands, the others closing up, as
+/// the island's row does under a dragged tab; whether anything moved.
+pub fn moved_to(ids: &mut Vec<PanelId>, id: PanelId, to: PanelId) -> bool {
+    let at = |ids: &[PanelId], t: PanelId| ids.iter().position(|i| *i == t);
+    let (Some(from), Some(to)) = (at(ids, id), at(ids, to)) else { return false };
+    if from == to {
+        return false;
+    }
+    let tab = ids.remove(from);
+    ids.insert(to, tab);
+    true
 }
 
 /// The tab to open on: the last one, if it is still among them.
@@ -195,6 +214,7 @@ impl App {
             dragging: None,
             press: None,
             pressed_in: false,
+            tab_drag: None,
             half_char: None,
             before,
         });
@@ -328,6 +348,69 @@ impl App {
         self.draw_dock_tabs();
     }
 
+    /// The tab of the row in the hand is at `x` (DIP): once it has moved
+    /// far enough it goes to the place under the pointer, as on the island.
+    fn drag_dock_tab_row(&mut self, x: f32) {
+        let Some((id, start, moved)) = self.tabs.open.as_ref().and_then(|o| o.tab_drag) else { return };
+        // A shaky click is still a click.
+        if !moved && (x - start).abs() < TAB_DRAG_START_DIP {
+            return;
+        }
+        if let Some(o) = self.tabs.open.as_mut() {
+            o.tab_drag = Some((id, start, true));
+        }
+        // The dragged tab is the one that shows.
+        if !moved {
+            self.select_dock_tab(id);
+        }
+        let Some(open) = self.tabs.open.as_mut() else { return };
+        let under = open.hits.iter().find_map(|h| match h.action {
+            Action::SelectTab(t) if x >= h.rect.x && x < h.rect.x + h.rect.w => Some(t),
+            _ => None,
+        });
+        if under.is_some_and(|to| moved_to(&mut open.ids, id, to)) {
+            self.draw_dock_tabs();
+        }
+    }
+
+    /// The tab in the hand was let go: a click shows it; after a drag the
+    /// new order is the tabs' own from now on, kept in `panels` as the
+    /// island keeps it. The tabs that don't show in the popup stay where
+    /// they are in that list.
+    fn end_dock_tab_drag(&mut self) {
+        let Some((id, _, moved)) = self.tabs.open.as_mut().and_then(|o| o.tab_drag.take()) else { return };
+        if !moved {
+            self.select_dock_tab(id);
+            return;
+        }
+        let Some(ids) = self.tabs.open.as_ref().map(|o| o.ids.clone()) else { return };
+        let list = crate::panels::reordered(&self.cfg.current.panels, &ids);
+        let toml = crate::settings::edit::toml_array(&list);
+        let version = crate::config::PANELS_VERSION.to_string();
+        match crate::settings::edit::save_keys("", &[("panels", &toml), ("panels_version", &version)]) {
+            Ok(_) => {
+                self.cfg.current.panels = list;
+                // The tabs themselves in that order now, so the config
+                // read again finds nothing changed (and leaves the popup).
+                let order = super::panel_ids(&self.cfg.current);
+                let active = self.panels.get(self.active).map(|p| p.id());
+                let old = std::mem::take(&mut self.panels);
+                self.panels = super::arrange_panels(&order, old, &self.tx);
+                self.active = active.and_then(|a| self.panels.iter().position(|p| p.id() == a)).unwrap_or(0);
+                crate::settings::window::reread();
+            }
+            Err(e) => {
+                // Not kept: the row goes back to the order that is.
+                log::debug(&e);
+                let have: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
+                if let Some(o) = self.tabs.open.as_mut() {
+                    o.ids = shown(&have);
+                }
+                self.draw_dock_tabs();
+            }
+        }
+    }
+
     /// A click at (`x`, `y`) (DIP) that was no drag.
     fn click_dock_tab(&mut self, x: f32, y: f32) {
         let Some(open) = self.tabs.open.as_ref() else { return };
@@ -405,6 +488,18 @@ impl App {
         match msg {
             WM_LBUTTONDOWN => {
                 let hit = hit_test(&open.hits, x, y).cloned();
+                // A tab of the row may be dragged to another place.
+                if y < TAB_ROW_HEIGHT
+                    && let Some(Action::SelectTab(id)) = hit.as_ref().map(|h| h.action.clone())
+                {
+                    unsafe {
+                        SetCapture(hwnd);
+                    }
+                    if let Some(o) = self.tabs.open.as_mut() {
+                        (o.tab_drag, o.dragging, o.press) = (Some((id, x, false)), None, None);
+                    }
+                    return LRESULT(0);
+                }
                 let dragging = hit.as_ref().filter(|h| h.drag).map(|h| (h.rect, h.action.clone()));
                 let press = hit.as_ref().and_then(|h| drag_out(&h.action)).map(|a| (x, y, a));
                 unsafe {
@@ -424,7 +519,9 @@ impl App {
                 }
             }
             WM_MOUSEMOVE => {
-                if open.dragging.is_some() {
+                if open.tab_drag.is_some() {
+                    self.drag_dock_tab_row(x);
+                } else if open.dragging.is_some() {
                     if wp.0 & 1 != 0 {
                         self.drag_dock_tab(x, false);
                     }
@@ -443,6 +540,12 @@ impl App {
                     }
                 } else {
                     self.hover_dock_tab(x, y);
+                }
+            }
+            WM_LBUTTONUP if open.tab_drag.is_some() => {
+                self.end_dock_tab_drag();
+                unsafe {
+                    let _ = ReleaseCapture();
                 }
             }
             WM_LBUTTONUP => {
@@ -472,6 +575,13 @@ impl App {
             }
             // Taken away (a window came up): no button-up follows.
             WM_CAPTURECHANGED => {
+                // A tab dragged so far stays where it was brought.
+                if matches!(open.tab_drag, Some((_, _, true))) {
+                    self.end_dock_tab_drag();
+                } else if let Some(o) = self.tabs.open.as_mut() {
+                    o.tab_drag = None;
+                }
+                let Some(open) = self.tabs.open.as_ref() else { return LRESULT(0) };
                 let pressed_in = open.pressed_in;
                 if let Some(o) = self.tabs.open.as_mut() {
                     (o.dragging, o.press, o.pressed_in) = (None, None, false);
@@ -534,6 +644,20 @@ mod tests {
         // The calendar has its own popup, from the clock.
         assert_eq!(shown(&have), [PanelId::Tools, PanelId::Clipboard]);
         assert!(shown(&[PanelId::Music, PanelId::Calendar]).is_empty());
+    }
+
+    #[test]
+    fn a_dragged_tab_takes_the_place_under_the_pointer_and_the_others_close_up() {
+        let mut ids = vec![PanelId::Todo, PanelId::Notes, PanelId::Tools, PanelId::Clipboard];
+        assert!(moved_to(&mut ids, PanelId::Clipboard, PanelId::Notes));
+        assert_eq!(ids, [PanelId::Todo, PanelId::Clipboard, PanelId::Notes, PanelId::Tools]);
+        assert!(moved_to(&mut ids, PanelId::Todo, PanelId::Tools));
+        assert_eq!(ids, [PanelId::Clipboard, PanelId::Notes, PanelId::Tools, PanelId::Todo]);
+        // Over itself, or over a tab that isn't there: nothing moves.
+        assert!(!moved_to(&mut ids, PanelId::Todo, PanelId::Todo) && !moved_to(&mut ids, PanelId::Todo, PanelId::Music));
+        // Kept in `panels`: the tabs that don't show stay where they are.
+        let names: Vec<String> = ["music", "calendar", "todo", "notes", "tools", "clipboard", "notifications"].map(String::from).to_vec();
+        assert_eq!(crate::panels::reordered(&names, &ids), ["music", "calendar", "clipboard", "notes", "tools", "todo", "notifications"]);
     }
 
     #[test]
