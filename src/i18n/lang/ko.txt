@@ -746,25 +746,11 @@ How thick the dock is along the whole edge, under a maximised window. At its low
 Output device	출력 장치
 More sound settings	소리 설정 더 보기
 From {}	{}부터
-Lunar {}/{}	음력 {}/{}
-Lunar {}/{} (leap month)	음력 {}/{} (윤달)
 {} days until Lunar New Year	설날까지 {}일
 Lunar New Year is tomorrow	내일은 설날
 Lunar New Year is today	오늘은 설날
 Lunar dates	음력 날짜
 In the dock's calendar: the lunar date under each day, and the lunar year	독의 달력에서 각 날짜 아래 음력 날짜와 음력 해를 표시
-Year of the Rat	쥐의 해
-Year of the Buffalo	물소의 해
-Year of the Tiger	호랑이의 해
-Year of the Cat	고양이의 해
-Year of the Dragon	용의 해
-Year of the Snake	뱀의 해
-Year of the Horse	말의 해
-Year of the Goat	염소의 해
-Year of the Monkey	원숭이의 해
-Year of the Rooster	닭의 해
-Year of the Dog	개의 해
-Year of the Pig	돼지의 해
 Dock	독
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	독 자체 팝업, 아일랜드의 PixelPerch 컨트롤 또는 Windows 빠른 설정
 Clipboard and tools	클립보드 및 도구
@@ -806,3 +792,16 @@ Which player the dock follows, and what it passes over	독이 따르는 플레�
 Which tabs the dock's popup has, and their keys	독 팝업의 탭과 단축키
 Wi-Fi or cable; point at it to see how fast it is	Wi-Fi 또는 유선, 가리키면 속도가 표시됩니다
 Without it, right-click the dock for Settings and Quit	없으면 독을 마우스 오른쪽 단추로 클릭해 설정과 종료
+{}/{} (leap month)	{}/{} (윤달)
+Rat	쥐
+Buffalo	물소
+Tiger	호랑이
+Cat	고양이
+Dragon	용
+Snake	뱀
+Horse	말
+Goat	염소
+Monkey	원숭이
+Rooster	닭
+Dog	개
+Pig	돼지

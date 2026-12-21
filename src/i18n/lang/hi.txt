@@ -746,25 +746,11 @@ How thick the dock is along the whole edge, under a maximised window. At its low
 Output device	आउटपुट डिवाइस
 More sound settings	और ध्वनि सेटिंग्स
 From {}	{} से
-Lunar {}/{}	चंद्र {}/{}
-Lunar {}/{} (leap month)	चंद्र {}/{} (अधिक मास)
 {} days until Lunar New Year	चंद्र नववर्ष में {} दिन शेष
 Lunar New Year is tomorrow	चंद्र नववर्ष कल है
 Lunar New Year is today	चंद्र नववर्ष आज है
 Lunar dates	चंद्र तिथियाँ
 In the dock's calendar: the lunar date under each day, and the lunar year	डॉक के कैलेंडर में: हर दिन के नीचे चंद्र तिथि और चंद्र वर्ष
-Year of the Rat	चूहे का वर्ष
-Year of the Buffalo	भैंसे का वर्ष
-Year of the Tiger	बाघ का वर्ष
-Year of the Cat	बिल्ली का वर्ष
-Year of the Dragon	ड्रैगन का वर्ष
-Year of the Snake	साँप का वर्ष
-Year of the Horse	घोड़े का वर्ष
-Year of the Goat	बकरी का वर्ष
-Year of the Monkey	बंदर का वर्ष
-Year of the Rooster	मुर्गे का वर्ष
-Year of the Dog	कुत्ते का वर्ष
-Year of the Pig	सूअर का वर्ष
 Dock	डॉक
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	डॉक का अपना पॉपअप, आइलैंड पर PixelPerch के नियंत्रण, या Windows की त्वरित सेटिंग्स
 Clipboard and tools	क्लिपबोर्ड और टूल
@@ -806,3 +792,16 @@ Which player the dock follows, and what it passes over	डॉक किस प�
 Which tabs the dock's popup has, and their keys	डॉक के पॉपअप में कौन-से टैब हों, और उनकी कुंजियाँ
 Wi-Fi or cable; point at it to see how fast it is	Wi-Fi या केबल; गति देखने के लिए पॉइंटर उस पर ले जाएँ
 Without it, right-click the dock for Settings and Quit	इसके बिना, सेटिंग्स और बंद करने के लिए डॉक पर राइट-क्लिक करें
+{}/{} (leap month)	{}/{} (अधिक मास)
+Rat	चूहा
+Buffalo	भैंसा
+Tiger	बाघ
+Cat	बिल्ली
+Dragon	ड्रैगन
+Snake	साँप
+Horse	घोड़ा
+Goat	बकरी
+Monkey	बंदर
+Rooster	मुर्गा
+Dog	कुत्ता
+Pig	सूअर

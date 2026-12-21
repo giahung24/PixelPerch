@@ -746,25 +746,11 @@ How thick the dock is along the whole edge, under a maximised window. At its low
 Output device	Thiết bị phát
 More sound settings	Cài đặt âm thanh khác
 From {}	Từ {}
-Lunar {}/{}	Âm lịch {}/{}
-Lunar {}/{} (leap month)	Âm lịch {}/{} (tháng nhuận)
 {} days until Lunar New Year	Còn {} ngày nữa đến Tết
 Lunar New Year is tomorrow	Ngày mai là Tết
 Lunar New Year is today	Hôm nay là Tết
 Lunar dates	Ngày âm lịch
 In the dock's calendar: the lunar date under each day, and the lunar year	Trong lịch của dock: ngày âm dưới mỗi ngày, và năm âm lịch
-Year of the Rat	Năm Tý
-Year of the Buffalo	Năm Sửu
-Year of the Tiger	Năm Dần
-Year of the Cat	Năm Mão
-Year of the Dragon	Năm Thìn
-Year of the Snake	Năm Tỵ
-Year of the Horse	Năm Ngọ
-Year of the Goat	Năm Mùi
-Year of the Monkey	Năm Thân
-Year of the Rooster	Năm Dậu
-Year of the Dog	Năm Tuất
-Year of the Pig	Năm Hợi
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Popup riêng của dock, các điều khiển của PixelPerch trên island, hoặc cài đặt nhanh của Windows
 Clipboard and tools	Bảng nhớ tạm và công cụ
@@ -806,3 +792,16 @@ Which player the dock follows, and what it passes over	Dock theo trình phát n�
 Which tabs the dock's popup has, and their keys	Các tab trong popup của dock và phím tắt của chúng
 Wi-Fi or cable; point at it to see how fast it is	Wi-Fi hoặc cáp; rê chuột vào để xem tốc độ
 Without it, right-click the dock for Settings and Quit	Khi tắt, nhấp chuột phải vào dock để mở Cài đặt và Thoát
+{}/{} (leap month)	{}/{} (tháng nhuận)
+Rat	Chuột
+Buffalo	Trâu
+Tiger	Hổ
+Cat	Mèo
+Dragon	Rồng
+Snake	Rắn
+Horse	Ngựa
+Goat	Dê
+Monkey	Khỉ
+Rooster	Gà
+Dog	Chó
+Pig	Lợn

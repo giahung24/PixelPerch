@@ -746,25 +746,11 @@ How thick the dock is along the whole edge, under a maximised window. At its low
 Output device	Çıkış cihazı
 More sound settings	Diğer ses ayarları
 From {}	{} itibarıyla
-Lunar {}/{}	Ay takvimi {}/{}
-Lunar {}/{} (leap month)	Ay takvimi {}/{} (artık ay)
 {} days until Lunar New Year	Ay Yeni Yılı'na {} gün kaldı
 Lunar New Year is tomorrow	Ay Yeni Yılı yarın
 Lunar New Year is today	Ay Yeni Yılı bugün
 Lunar dates	Ay takvimi tarihleri
 In the dock's calendar: the lunar date under each day, and the lunar year	Dock'un takviminde: her günün altında ay takvimi tarihi ve ay yılı
-Year of the Rat	Fare Yılı
-Year of the Buffalo	Manda Yılı
-Year of the Tiger	Kaplan Yılı
-Year of the Cat	Kedi Yılı
-Year of the Dragon	Ejderha Yılı
-Year of the Snake	Yılan Yılı
-Year of the Horse	At Yılı
-Year of the Goat	Keçi Yılı
-Year of the Monkey	Maymun Yılı
-Year of the Rooster	Horoz Yılı
-Year of the Dog	Köpek Yılı
-Year of the Pig	Domuz Yılı
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Dock'un kendi açılır penceresi, adadaki PixelPerch denetimleri veya Windows hızlı ayarları
 Clipboard and tools	Pano ve araçlar
@@ -806,3 +792,16 @@ Which player the dock follows, and what it passes over	Dock'un izlediği oynatı
 Which tabs the dock's popup has, and their keys	Dock'un açılır penceresindeki sekmeler ve tuşları
 Wi-Fi or cable; point at it to see how fast it is	Wi-Fi veya kablo; hızını görmek için üzerine gelin
 Without it, right-click the dock for Settings and Quit	Kapalıyken Ayarlar ve Çıkış için dock'a sağ tıklayın
+{}/{} (leap month)	{}/{} (artık ay)
+Rat	Fare
+Buffalo	Manda
+Tiger	Kaplan
+Cat	Kedi
+Dragon	Ejderha
+Snake	Yılan
+Horse	At
+Goat	Keçi
+Monkey	Maymun
+Rooster	Horoz
+Dog	Köpek
+Pig	Domuz

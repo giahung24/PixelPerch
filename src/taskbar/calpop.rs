@@ -73,21 +73,14 @@ const GLYPH_BACK: char = '\u{E76B}';
 const GLYPH_ON: char = '\u{E76C}';
 const WHEEL_NOTCH: i32 = 120;
 
+/// The moon before the card's lunar line, and the room it takes with the
+/// gap after it.
+const GLYPH_MOON: char = '\u{E708}';
+const MOON_W: f32 = 16.0;
+
 /// The animals of the lunar years, from the rat, as Vietnam counts them.
-const YEARS: [&str; 12] = [
-    k!("Year of the Rat"),
-    k!("Year of the Buffalo"),
-    k!("Year of the Tiger"),
-    k!("Year of the Cat"),
-    k!("Year of the Dragon"),
-    k!("Year of the Snake"),
-    k!("Year of the Horse"),
-    k!("Year of the Goat"),
-    k!("Year of the Monkey"),
-    k!("Year of the Rooster"),
-    k!("Year of the Dog"),
-    k!("Year of the Pig"),
-];
+const ANIMALS: [&str; 12] =
+    [k!("Rat"), k!("Buffalo"), k!("Tiger"), k!("Cat"), k!("Dragon"), k!("Snake"), k!("Horse"), k!("Goat"), k!("Monkey"), k!("Rooster"), k!("Dog"), k!("Pig")];
 
 /// A line of the picked day's list.
 #[derive(Clone, Debug, PartialEq)]
@@ -224,6 +217,9 @@ pub struct CalPop {
     pub hover: Option<Hit>,
     /// The time now as the card says it (the host's to set); empty: none.
     pub clock: String,
+    /// The words are Vietnamese (the host's to set): the lunar year's name
+    /// needs no animal after it.
+    pub vietnamese: bool,
     /// A new reminder being typed.
     pub write: Write,
     /// The time now (minutes, as reminders count it), for what is typed.
@@ -234,7 +230,7 @@ pub struct CalPop {
 
 impl CalPop {
     pub fn new(today: Day, week_starts: u8, lunar: bool, reminders: Vec<Reminder>) -> CalPop {
-        CalPop { today, picked: today, month: Month::of(today), week_starts, lunar, reminders, lines: Vec::new(), marks: Vec::new(), hover: None, clock: String::new(), write: Write::default(), now: 0, wheel: 0 }
+        CalPop { today, picked: today, month: Month::of(today), week_starts, lunar, reminders, lines: Vec::new(), marks: Vec::new(), hover: None, clock: String::new(), vietnamese: false, write: Write::default(), now: 0, wheel: 0 }
     }
 
     /// The cross of list line `line`: its reminder goes from those kept
@@ -415,10 +411,16 @@ pub fn lunar_label(l: Lunar) -> String {
     if l.day == 1 { format!("{}/{}", l.day, l.month) } else { l.day.to_string() }
 }
 
-/// A day's lunar date as the card says it.
-fn lunar_words(l: Lunar) -> String {
-    let key = if l.leap { k!("Lunar {}/{} (leap month)") } else { k!("Lunar {}/{}") };
-    trf(key, &[&l.day, &l.month])
+/// A day's lunar date and year as the card says them after its moon:
+/// "13/11 · Bính Ngọ (Horse)". The year's name is Vietnam's own in every
+/// language, with its animal in the user's after it, but for `vietnamese`,
+/// where the name has said it. Then the same without the animal, for a
+/// card too narrow for all of it.
+fn lunar_line(l: Lunar, vietnamese: bool) -> [String; 2] {
+    let date = if l.leap { trf("{}/{} (leap month)", &[&l.day, &l.month]) } else { format!("{}/{}", l.day, l.month) };
+    let short = format!("{date} \u{00B7} {}", lunar::year_name(l.year));
+    let full = if vietnamese { short.clone() } else { format!("{short} ({})", tr(ANIMALS[lunar::animal(l.year)])) };
+    [full, short]
 }
 
 /// How far the lunar new year is, `days` from today.
@@ -503,8 +505,12 @@ fn paint_card(p: &mut Painter, parts: &Parts, s: &CalPop, theme: &Theme) {
     p.text(&third, RectF { y: top + 33.0, h: 17.0, ..side }, &line(12.5, 600, theme.text));
     if s.lunar {
         let l = lunar::of(d.number());
-        let words = format!("{}  \u{00B7}  {}", lunar_words(l), tr(YEARS[lunar::animal(l.year)]));
-        p.text(&words, RectF { x, y: top + HEAD_H_CARD, w, h: LUNAR_H }, &small);
+        let line = RectF { x, y: top + HEAD_H_CARD, w, h: LUNAR_H };
+        p.icon(GLYPH_MOON, RectF { w: MOON_W - 4.0, ..line }, 10.5, theme.subtext);
+        let room = w - MOON_W;
+        let [full, short] = lunar_line(l, s.vietnamese);
+        let words = if p.text_width(&full, &small) <= room { full } else { short };
+        p.text(&words, RectF { x: x + MOON_W, w: room, ..line }, &small);
     }
     let area = list_area(parts, s.lunar);
     p.round_rect(RectF { x, y: area.y - SEP_H_CARD / 2.0, w, h: 1.0 }, 0.0, faint(SEP_ALPHA));
@@ -729,9 +735,14 @@ mod tests {
     fn lunar_dates_are_said_short_under_a_day() {
         let l = |d, m| Lunar { day: d, month: m, year: 2026, leap: false };
         assert_eq!((lunar_label(l(10, 11)), lunar_label(l(1, 11))), ("10".to_string(), "1/11".to_string()));
-        assert_eq!(lunar_words(l(10, 11)), "Lunar 10/11");
-        assert_eq!(lunar_words(Lunar { leap: true, ..l(10, 6) }), "Lunar 10/6 (leap month)");
-        assert_eq!(tr(YEARS[lunar::animal(2026)]), "Year of the Horse");
+        // The year's name is Vietnam's own, with its animal in the user's
+        // language; then the same without the animal, for a narrow card.
+        assert_eq!(lunar_line(l(13, 11), false), ["13/11 \u{00B7} Bính Ngọ (Horse)".to_string(), "13/11 \u{00B7} Bính Ngọ".to_string()]);
+        // In Vietnamese the name has said the animal.
+        assert_eq!(lunar_line(l(13, 11), true), ["13/11 \u{00B7} Bính Ngọ".to_string(), "13/11 \u{00B7} Bính Ngọ".to_string()]);
+        assert_eq!(lunar_line(Lunar { leap: true, ..l(10, 6) }, false)[0], "10/6 (leap month) \u{00B7} Bính Ngọ (Horse)");
+        assert_eq!((lunar::year_name(2024), lunar::year_name(2025), lunar::year_name(2027), lunar::year_name(1984)), ("Giáp Thìn".into(), "Ất Tỵ".into(), "Đinh Mùi".into(), "Giáp Tý".to_string()));
+        assert_eq!(tr(ANIMALS[lunar::animal(2023)]), "Cat");
         assert_eq!((new_year_words(50), new_year_words(1), new_year_words(0)), ("50 days until Lunar New Year".into(), "Lunar New Year is tomorrow".into(), "Lunar New Year is today".to_string()));
     }
 

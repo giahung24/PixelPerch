@@ -746,25 +746,11 @@ How thick the dock is along the whole edge, under a maximised window. At its low
 Output device	输出设备
 More sound settings	更多声音设置
 From {}	从 {} 开始
-Lunar {}/{}	农历 {}/{}
-Lunar {}/{} (leap month)	农历 {}/{}（闰月）
 {} days until Lunar New Year	距离春节还有 {} 天
 Lunar New Year is tomorrow	明天是春节
 Lunar New Year is today	今天是春节
 Lunar dates	农历日期
 In the dock's calendar: the lunar date under each day, and the lunar year	在 Dock 的日历中：每天下方的农历日期，以及农历年
-Year of the Rat	鼠年
-Year of the Buffalo	牛年
-Year of the Tiger	虎年
-Year of the Cat	猫年
-Year of the Dragon	龙年
-Year of the Snake	蛇年
-Year of the Horse	马年
-Year of the Goat	羊年
-Year of the Monkey	猴年
-Year of the Rooster	鸡年
-Year of the Dog	狗年
-Year of the Pig	猪年
 Dock	程序坞
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	程序坞自带的弹出面板、灵动岛上的 PixelPerch 控件，或 Windows 快速设置
 Clipboard and tools	剪贴板和工具
@@ -806,3 +792,16 @@ Which player the dock follows, and what it passes over	程序坞跟随哪个播�
 Which tabs the dock's popup has, and their keys	程序坞弹出面板中的标签页及其快捷键
 Wi-Fi or cable; point at it to see how fast it is	Wi-Fi 或有线；指向它可查看网速
 Without it, right-click the dock for Settings and Quit	关闭后，右键单击程序坞以打开设置和退出
+{}/{} (leap month)	{}/{}（闰月）
+Rat	鼠
+Buffalo	牛
+Tiger	虎
+Cat	猫
+Dragon	龙
+Snake	蛇
+Horse	马
+Goat	羊
+Monkey	猴
+Rooster	鸡
+Dog	狗
+Pig	猪

@@ -52,6 +52,7 @@ pub fn set_lunar(on: bool) {
 fn fill(s: &mut CalPop, accent: Rgba) {
     let day = s.picked;
     (s.now, s.clock) = (remind::now(), clock_text().0);
+    s.vietnamese = crate::i18n::current() == crate::i18n::Lang::Vi;
     let now = s.now;
     let mut lines: Vec<Line> = feeds::on(day).into_iter().map(|(colour, e)| Line { mark: Mark::Event(colour), when: when::of(&e, day), what: e.title.to_string() }).collect();
     // A reminder whose time has come is ticked, also before the tab said so.

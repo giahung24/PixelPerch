@@ -746,25 +746,11 @@ How thick the dock is along the whole edge, under a maximised window. At its low
 Output device	Устройство вывода
 More sound settings	Другие параметры звука
 From {}	С {}
-Lunar {}/{}	Лунный {}/{}
-Lunar {}/{} (leap month)	Лунный {}/{} (високосный месяц)
 {} days until Lunar New Year	До лунного Нового года {} дн.
 Lunar New Year is tomorrow	Лунный Новый год завтра
 Lunar New Year is today	Лунный Новый год сегодня
 Lunar dates	Лунные даты
 In the dock's calendar: the lunar date under each day, and the lunar year	В календаре дока: лунная дата под каждым днём и лунный год
-Year of the Rat	Год Крысы
-Year of the Buffalo	Год Буйвола
-Year of the Tiger	Год Тигра
-Year of the Cat	Год Кота
-Year of the Dragon	Год Дракона
-Year of the Snake	Год Змеи
-Year of the Horse	Год Лошади
-Year of the Goat	Год Козы
-Year of the Monkey	Год Обезьяны
-Year of the Rooster	Год Петуха
-Year of the Dog	Год Собаки
-Year of the Pig	Год Свиньи
 Dock	Док
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	Собственное окно дока, элементы управления PixelPerch на острове или быстрые настройки Windows
 Clipboard and tools	Буфер обмена и инструменты
@@ -806,3 +792,16 @@ Which player the dock follows, and what it passes over	За каким плее�
 Which tabs the dock's popup has, and their keys	Какие вкладки есть в окне дока и их клавиши
 Wi-Fi or cable; point at it to see how fast it is	Wi-Fi или кабель; наведите указатель, чтобы увидеть скорость
 Without it, right-click the dock for Settings and Quit	Без него щёлкните док правой кнопкой для настроек и выхода
+{}/{} (leap month)	{}/{} (високосный месяц)
+Rat	Крыса
+Buffalo	Буйвол
+Tiger	Тигр
+Cat	Кот
+Dragon	Дракон
+Snake	Змея
+Horse	Лошадь
+Goat	Коза
+Monkey	Обезьяна
+Rooster	Петух
+Dog	Собака
+Pig	Свинья

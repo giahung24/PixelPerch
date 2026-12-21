@@ -172,6 +172,17 @@ pub fn animal(lunar_year: i32) -> usize {
     (lunar_year + 8).rem_euclid(12) as usize
 }
 
+/// The ten stems and the twelve branches a lunar year is named by. The
+/// names are Vietnam's own, so they are said in Vietnamese in every
+/// language.
+const STEMS: [&str; 10] = ["Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý"];
+const BRANCHES: [&str; 12] = ["Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"];
+
+/// A lunar year's name: "Bính Ngọ" for 2026.
+pub fn year_name(lunar_year: i32) -> String {
+    format!("{} {}", STEMS[(lunar_year + 6).rem_euclid(10) as usize], BRANCHES[animal(lunar_year)])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

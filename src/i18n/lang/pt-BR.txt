@@ -746,25 +746,11 @@ How thick the dock is along the whole edge, under a maximised window. At its low
 Output device	Dispositivo de saída
 More sound settings	Mais configurações de som
 From {}	A partir de {}
-Lunar {}/{}	Lunar {}/{}
-Lunar {}/{} (leap month)	Lunar {}/{} (mês bissexto)
 {} days until Lunar New Year	Faltam {} dias para o Ano-Novo Lunar
 Lunar New Year is tomorrow	O Ano-Novo Lunar é amanhã
 Lunar New Year is today	O Ano-Novo Lunar é hoje
 Lunar dates	Datas lunares
 In the dock's calendar: the lunar date under each day, and the lunar year	No calendário do dock: a data lunar sob cada dia e o ano lunar
-Year of the Rat	Ano do Rato
-Year of the Buffalo	Ano do Búfalo
-Year of the Tiger	Ano do Tigre
-Year of the Cat	Ano do Gato
-Year of the Dragon	Ano do Dragão
-Year of the Snake	Ano da Serpente
-Year of the Horse	Ano do Cavalo
-Year of the Goat	Ano da Cabra
-Year of the Monkey	Ano do Macaco
-Year of the Rooster	Ano do Galo
-Year of the Dog	Ano do Cão
-Year of the Pig	Ano do Porco
 Dock	Dock
 The dock's own popup, PixelPerch's controls on the island, or Windows' quick settings	O pop-up do próprio dock, os controles do PixelPerch na ilha ou as configurações rápidas do Windows
 Clipboard and tools	Área de transferência e ferramentas
@@ -806,3 +792,16 @@ Which player the dock follows, and what it passes over	Qual player o dock segue 
 Which tabs the dock's popup has, and their keys	Quais guias o pop-up do dock tem e suas teclas
 Wi-Fi or cable; point at it to see how fast it is	Wi-Fi ou cabo; aponte para ele para ver a velocidade
 Without it, right-click the dock for Settings and Quit	Sem ele, clique com o botão direito no dock para Configurações e Sair
+{}/{} (leap month)	{}/{} (mês bissexto)
+Rat	Rato
+Buffalo	Búfalo
+Tiger	Tigre
+Cat	Gato
+Dragon	Dragão
+Snake	Serpente
+Horse	Cavalo
+Goat	Cabra
+Monkey	Macaco
+Rooster	Galo
+Dog	Cão
+Pig	Porco

@@ -54,6 +54,7 @@ Bluetooth is off
 Bottom
 Brightness
 Brightness can't be changed on this screen
+Buffalo
 Built-in screen
 Busy
 CPU
@@ -64,6 +65,7 @@ Can't be read
 Cancel
 Caps Lock
 Cast
+Cat
 Centred
 Change
 Changing…
@@ -140,9 +142,11 @@ Disconnect
 Disconnected
 Display
 Dock
+Dog
 Down and up beside the icon, every second
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
+Dragon
 Drive {}
 Drives
 Drizzle
@@ -200,6 +204,7 @@ Glass
 Glass edge
 Glass shadow
 Glass sheen
+Goat
 Google Calendar, Outlook or Todoist, by their secret link
 Graphite
 Hang from the edge like the notch, or float above it
@@ -215,6 +220,7 @@ Hide the dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
 Hiding, the wheel, and what a click opens
 Hold it down and drag
+Horse
 Hours
 Hover
 How fast the dock moves
@@ -290,8 +296,6 @@ Lower shows more of what is behind the island and the dock
 Lunar New Year is today
 Lunar New Year is tomorrow
 Lunar dates
-Lunar {}/{}
-Lunar {}/{} (leap month)
 Lyrics and colours while something plays
 Lyrics on closed island
 Magnifier
@@ -311,6 +315,7 @@ Minimal
 Mirror Windows notifications in the island
 Mobile hotspot
 Mobile hotspot isn't available on this connection
+Monkey
 Mono
 Mono audio
 More Bluetooth settings
@@ -441,6 +446,7 @@ Paused
 Permission wasn't given
 Photos
 Pick an area or a window, from any app
+Pig
 Pin to taskbar
 Pinned
 Pinned items are always kept
@@ -474,6 +480,7 @@ Quick settings button
 Quit
 RAM
 Rain
+Rat
 Ready to paste; each one is saved in your Screenshots folder too
 Recent
 Recovery
@@ -486,6 +493,7 @@ Removing. Windows may ask for your permission…
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
 Right
+Rooster
 Rose
 Same as Windows
 Saved as {}
@@ -530,6 +538,7 @@ Side
 Sign-in options
 Size
 Size & position
+Snake
 Snow
 Solid when closed
 Some files are still in use: {}
@@ -630,6 +639,7 @@ This is the newest
 This needs Microsoft Office or LibreOffice
 Three pieces
 Thunderstorm
+Tiger
 Time's up
 Timer
 To drag out again anywhere
@@ -745,18 +755,6 @@ Words in its title, artist or player, with commas between: a video on Facebook s
 Working on it…
 Write something down…
 W{}
-Year of the Buffalo
-Year of the Cat
-Year of the Dog
-Year of the Dragon
-Year of the Goat
-Year of the Horse
-Year of the Monkey
-Year of the Pig
-Year of the Rat
-Year of the Rooster
-Year of the Snake
-Year of the Tiger
 Yesterday
 You're all caught up
 Your calendars
@@ -795,6 +793,7 @@ under 1 min
 {} videos
 {} — {} windows
 {}, feels like {}
+{}/{} (leap month)
 {}: open the island and click Update
 {}d
 {}h
