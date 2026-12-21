@@ -650,6 +650,7 @@ Today's
 Todo
 Tomorrow
 Toolbox
+Toolbox button on
 Tools
 Top
 Touchpad
@@ -750,6 +751,7 @@ With Auto-hide off: maximised windows fill the screen
 With Auto-hide on
 With more than one screen
 With more than one screen; Windows opens it on the main screen either way
+With more than one screen; it opens over the button you clicked
 Without it, right-click the dock for Settings and Quit
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer

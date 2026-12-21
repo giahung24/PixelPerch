@@ -266,6 +266,17 @@ fn dock_pages() -> Vec<Page> {
         screens(k!("Start button on"), "start_screens", |c| on(c.taskbar.start_screens)),
         o.key("taskbar", "search"),
         screens(k!("Search button on"), "search_screens", |c| on(c.taskbar.search_screens)),
+        // The toolbox opens over the button clicked, whichever screen it is on.
+        Some(row(
+            k!("Toolbox button on"),
+            k!("With more than one screen; it opens over the button you clicked"),
+            Control::Choice {
+                table: "taskbar",
+                key: "toolbox_screens",
+                options: &[("primary", k!("Main screen")), ("all", k!("Every screen"))],
+                get: |c| on(c.taskbar.toolbox_screens),
+            },
+        )),
         apart(o.key("taskbar", "mic")),
         said(o.key("taskbar", "network"), k!("Wi-Fi or cable; point at it to see how fast it is")),
         o.key("taskbar", "net_speed"),
@@ -976,7 +987,7 @@ mod tests {
         size.extend([("island", "expanded_w"), ("island", "expanded_h")]);
         size.extend(taskbar(&["monitors", "apps", "tray"]));
         assert_eq!(keys_of("Size & position"), size);
-        assert_eq!(keys_of("Items"), taskbar(&["start", "start_screens", "search", "search_screens", "mic", "network", "net_speed", "sound", "language", "clock", "desktop", "desktop_line", "badges"]));
+        assert_eq!(keys_of("Items"), taskbar(&["start", "start_screens", "search", "search_screens", "toolbox_screens", "mic", "network", "net_speed", "sound", "language", "clock", "desktop", "desktop_line", "badges"]));
         let mut behaviour = taskbar(&["autohide", "hide", "under", "wheel_volume", "battery"]);
         behaviour.push(("preview", "enabled"));
         assert_eq!(keys_of("Behaviour"), behaviour);

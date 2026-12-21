@@ -949,8 +949,8 @@ impl Host {
             sound: self.sound.filter(|_| self.cfg.sound),
             quick: quick_button(self.cfg.quick, self.battery.is_some(), self.cfg.network, self.sound.is_some() && self.cfg.sound),
             // While a tab that shows in the popup is switched on; on the
-            // main screen's dock, as the popup is one.
-            tabs: tabsbar::any() && self.bars[i].monitor.primary,
+            // main screen's dock unless told.
+            tabs: button_here(tabsbar::any(), self.cfg.toolbox_screens, self.bars[i].monitor.primary),
             tasks,
             tray,
             chevron,
@@ -1767,7 +1767,7 @@ mod tests {
         // Switched off, it is nowhere.
         assert!(!button_here(false, All, true) && !button_here(false, All, false) && !button_here(false, Primary, true));
         let cfg = crate::config::TaskbarCfg::default();
-        assert_eq!((cfg.start_screens, cfg.search_screens), (Primary, Primary));
+        assert_eq!((cfg.start_screens, cfg.search_screens, cfg.toolbox_screens), (Primary, Primary, Primary));
     }
 
     #[test]

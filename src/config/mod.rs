@@ -735,6 +735,9 @@ pub struct TaskbarCfg {
     /// main screen whichever screen asks.
     pub start_screens: BarMonitors,
     pub search_screens: BarMonitors,
+    /// Which screens' docks have the toolbox, the button for the tabs'
+    /// popup; it opens over the button that was clicked, on that screen.
+    pub toolbox_screens: BarMonitors,
     /// The microphone's button; a click opens its settings.
     pub mic: bool,
     /// The network's button; a click shows its speed.
@@ -839,6 +842,7 @@ impl Default for TaskbarCfg {
             search: false,
             start_screens: BarMonitors::Primary,
             search_screens: BarMonitors::Primary,
+            toolbox_screens: BarMonitors::Primary,
             mic: true,
             network: true,
             net_speed: false,

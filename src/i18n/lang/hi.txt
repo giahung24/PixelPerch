@@ -808,3 +808,5 @@ Right-click the dock for its Settings. It starts with Windows.	सेटिं�
 Unread counts on the dock's apps	डॉक के ऐप्स पर बिना पढ़ी गिनती
 A glass dock for Windows	Windows के लिए एक काँच का डॉक
 Asks an administrator once (optional)	एक बार व्यवस्थापक माँगता है (वैकल्पिक)
+Toolbox button on	टूलबॉक्स बटन यहाँ
+With more than one screen; it opens over the button you clicked	एक से अधिक स्क्रीन पर; यह उसी बटन के ऊपर खुलता है जिसे आपने क्लिक किया

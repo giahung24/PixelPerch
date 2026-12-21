@@ -809,3 +809,5 @@ Right-click the dock for its Settings. It starts with Windows.	לחצו לחיצ
 Unread counts on the dock's apps	מוני הודעות שלא נקראו על האפליקציות ברציף
 A glass dock for Windows	רציף זכוכית ל-Windows
 Asks an administrator once (optional)	מבקש מנהל פעם אחת (לא חובה)
+Toolbox button on	כפתור ארגז הכלים ב
+With more than one screen; it opens over the button you clicked	עם יותר ממסך אחד; הוא נפתח מעל הכפתור שלחצתם

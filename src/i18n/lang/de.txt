@@ -808,3 +808,5 @@ Right-click the dock for its Settings. It starts with Windows.	Rechtsklick auf d
 Unread counts on the dock's apps	Ungelesene Zahlen an den Apps im Dock
 A glass dock for Windows	Ein Glas-Dock für Windows
 Asks an administrator once (optional)	Fragt einmal nach einem Administrator (optional)
+Toolbox button on	Werkzeugkasten-Schaltfläche auf
+With more than one screen; it opens over the button you clicked	Bei mehreren Bildschirmen; er öffnet sich über der angeklickten Schaltfläche

@@ -808,3 +808,5 @@ Right-click the dock for its Settings. It starts with Windows.	설정은 독을 
 Unread counts on the dock's apps	독 앱에 읽지 않은 개수 표시
 A glass dock for Windows	Windows용 유리 독
 Asks an administrator once (optional)	관리자 권한을 한 번 요청합니다(선택)
+Toolbox button on	도구 상자 버튼 위치
+With more than one screen; it opens over the button you clicked	화면이 여러 개일 때. 클릭한 버튼 위에 열립니다

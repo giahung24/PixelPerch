@@ -808,3 +808,5 @@ Right-click the dock for its Settings. It starts with Windows.	Clic droit sur le
 Unread counts on the dock's apps	Nombre de non-lus sur les apps du dock
 A glass dock for Windows	Un dock en verre pour Windows
 Asks an administrator once (optional)	Demande un administrateur une fois (facultatif)
+Toolbox button on	Bouton Boîte à outils sur
+With more than one screen; it opens over the button you clicked	Avec plusieurs écrans ; elle s'ouvre au-dessus du bouton cliqué

@@ -808,3 +808,5 @@ Right-click the dock for its Settings. It starts with Windows.	右键单击程�
 Unread counts on the dock's apps	程序坞应用上的未读数
 A glass dock for Windows	适用于 Windows 的玻璃程序坞
 Asks an administrator once (optional)	请求一次管理员权限（可选）
+Toolbox button on	工具箱按钮位置
+With more than one screen; it opens over the button you clicked	多个屏幕时；在你点击的按钮上方打开

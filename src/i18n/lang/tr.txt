@@ -808,3 +808,5 @@ Right-click the dock for its Settings. It starts with Windows.	Ayarlar için doc
 Unread counts on the dock's apps	Dock'taki uygulamalarda okunmamış sayıları
 A glass dock for Windows	Windows için cam bir dock
 Asks an administrator once (optional)	Bir kez yönetici ister (isteğe bağlı)
+Toolbox button on	Araç kutusu düğmesi
+With more than one screen; it opens over the button you clicked	Birden fazla ekranda; tıkladığınız düğmenin üzerinde açılır

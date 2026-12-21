@@ -808,3 +808,5 @@ Right-click the dock for its Settings. It starts with Windows.	設定はドッ�
 Unread counts on the dock's apps	ドックのアプリに未読数を表示
 A glass dock for Windows	Windows 用のガラスのドック
 Asks an administrator once (optional)	管理者の許可を一度だけ求めます（任意）
+Toolbox button on	ツールボックス ボタンの表示先
+With more than one screen; it opens over the button you clicked	画面が複数あるとき。クリックしたボタンの上に開きます

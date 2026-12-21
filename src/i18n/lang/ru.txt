@@ -808,3 +808,5 @@ Right-click the dock for its Settings. It starts with Windows.	Щёлкните 
 Unread counts on the dock's apps	Счётчики непрочитанного на приложениях дока
 A glass dock for Windows	Стеклянный док для Windows
 Asks an administrator once (optional)	Один раз просит администратора (не обязательно)
+Toolbox button on	Кнопка «Набор инструментов» на
+With more than one screen; it opens over the button you clicked	Для нескольких экранов; открывается над нажатой кнопкой
