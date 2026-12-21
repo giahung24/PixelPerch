@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below are built**: run 50823313831, commit `58f424e` (release v0.0.1 was `083b6d2`)
+**All of the commits below but the last row are built**: run 50823313831, commit `58f424e` (release v0.0.1 was `083b6d2`)
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -32,6 +32,7 @@ stays until then, for tracing a bug back.
 | `63b1fbe` | Updates | the updater looks at this fork's releases (`PixelPier-Setup.exe`, `update.json`) and is on by default; Settings has "Look for updates" on General and the version with "Check for updates" on Data & about again; `release.yml` makes a signed release from a tag. The public key is in `res/update-key.txt`; the secret half is the repository secret `UPDATE_KEY` | `update/`, `config/mod.rs`, `settings/`, `.github/workflows/release.yml`, i18n (one key less) | "Check for updates" says GitHub couldn't be asked or that this is the newest until a first release exists; after one, a newer tag is offered and installed on a click, the settings stay. |
 | `df33641` | Updates | without the notch, the note of a ready update says to install it from the dock's right-click menu | `app.rs`, i18n | the card over the right piece says "right-click the dock and choose Install update". |
 | `e339178` | Name | PixelPier in Settings, the setup (title, heading, folder, texts about the dock instead of the island), the tray tip, Windows' list of apps, the Start menu shortcut, the exe's details; the program's file and internal names stay | `setup/`, `build.rs` (`app_resources`), `settings/`, i18n (19 texts renamed, 4 swapped) | the setup says PixelPier and installs into `Programs\PixelPier`; Task Manager shows PixelPier; an update over a copy installed as PixelPerch renames its shortcut and its line in Windows' apps. |
+| `d97e224` | Name | the setup offers `Programs\PixelPier` also when a copy is in `Programs\PixelPerch`, and moves it there: the `data` folder is renamed across, the old exe and folder go (`default_dir_from`, `move_over`); a folder the user chose stays; the badges switch says "Asks an administrator once (optional)" | `setup/install.rs`, `setup/window.rs`, i18n | over v0.0.1 installed in `Programs\PixelPerch`: the setup shows `Programs\PixelPier`, after Install the settings and history are there and the old folder is gone; the note under the switch fits. **Not built yet** |
 
 ## How these are checked
 
