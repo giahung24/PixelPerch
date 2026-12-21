@@ -485,10 +485,11 @@ is done.
     place at a time. It opens on the tab it showed last.
   - Clicks, drags of sliders, a press that moves taking a card out
     (`drag_out`), selecting text (`on_press`), the wheel, typing and keys,
-    and `tick_ms` work as on the island. Left out: dragging tabs into
-    another order, the scrollbar and the gliding wheel (a turn moves the
-    list at once), touch swipes, files dropped on it, and Esc inside a tab
-    (it closes the popup).
+    and `tick_ms` work as on the island, and so does dragging a tab of
+    the row to another place: the order is written to `panels`
+    (`docktabs::moved_to`, `end_dock_tab_drag`). Left out: the scrollbar
+    and the gliding wheel (a turn moves the list at once), touch swipes,
+    files dropped on it, and Esc inside a tab (it closes the popup).
   - A card clicked with `[clipboard] paste_on_click`: the popup closes, the
     app that had the keyboard gets it back, and 80 ms later Ctrl+V goes to
     it, if it is still in front (`App::paste_copied`).
