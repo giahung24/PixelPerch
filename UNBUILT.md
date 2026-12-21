@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below but the last row are built**: release v0.0.2 (run 50828482637, commit `10b5bc1`; v0.0.1 was `083b6d2`)
+**All of the commits below are built**: release v0.0.3 (run 50832983781, commit `cd09c7f`)
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -33,7 +33,8 @@ stays until then, for tracing a bug back.
 | `df33641` | Updates | without the notch, the note of a ready update says to install it from the dock's right-click menu | `app.rs`, i18n | the card over the right piece says "right-click the dock and choose Install update". |
 | `e339178` | Name | PixelPier in Settings, the setup (title, heading, folder, texts about the dock instead of the island), the tray tip, Windows' list of apps, the Start menu shortcut, the exe's details; the program's file and internal names stay | `setup/`, `build.rs` (`app_resources`), `settings/`, i18n (19 texts renamed, 4 swapped) | the setup says PixelPier and installs into `Programs\PixelPier`; Task Manager shows PixelPier; an update over a copy installed as PixelPerch renames its shortcut and its line in Windows' apps. |
 | `d97e224` | Name | the setup offers `Programs\PixelPier` also when a copy is in `Programs\PixelPerch`, and moves it there: the `data` folder is renamed across, the old exe and folder go (`default_dir_from`, `move_over`); a folder the user chose stays; the badges switch says "Asks an administrator once (optional)" | `setup/install.rs`, `setup/window.rs`, i18n | over v0.0.1 installed in `Programs\PixelPerch`: the setup shows `Programs\PixelPier`, after Install the settings and history are there and the old folder is gone; the note under the switch fits. |
-| `e56b573` | Support | "Support PixelPier" (Settings' side and Data & about) opens https://revolut.me/giahung | `update/mod.rs` (`SPONSOR`) | both buttons open that page in the browser. **Not built yet** |
+| `e56b573` | Support | "Support PixelPier" (Settings' side and Data & about) opens https://revolut.me/giahung | `update/mod.rs` (`SPONSOR`) | both buttons open that page in the browser. |
+| `cd09c7f` | Icon | PixelPier's own icon: the dock's three pieces on a sea-blue glass tile (`make-icon.py`, `res/pixelperch.ico`), drawn small in the setup and Settings (`ui/pier.rs`); 0.0.3 | `scripts/make-icon.py`, `res/pixelperch.ico`, `ui/pier.rs`, `setup/window.rs`, `settings/window.rs` | the exe, the tray, the Start menu and the windows' title bars show it; a Windows that kept the old icon in its cache may show that one until it is cleared |
 
 ## How these are checked
 
