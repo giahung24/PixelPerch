@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below are built**: release v0.0.10 (run 51082981395, commit `a69b5e0`)
+**All of the commits below but the last row are built**: release v0.0.10 (run 51082981395, commit `a69b5e0`)
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -53,6 +53,7 @@ stays until then, for tracing a bug back.
 | `c3b2805` | 33 | Outlook's tray icon doesn't show on the dock: the new Outlook (`olk.exe`) registers it by GUID alone (seen in the PC's `NotifyIconSettings`), which was passed over. Two ways an icon could be missed are closed: one changed but never seen added, and one known only by GUID | `tray/store.rs` (`take_changed`), `tray/held.rs` (`find_missing`, `still_holds`), `tray/host.rs` (`on_icon`), `tray/parse.rs` (`icon_query`) | Outlook minimised to the tray: its icon is on the dock or under "^", and a click opens it; no icons of apps that are closed, or that hide theirs, turn up. Built: release v0.0.9 |
 | `c3b2805` | 34 | tray icons are dragged from the dock to "^" (or off the dock) and from the "^" flyout to the dock | `taskbar/drag.rs` (`leaves_dock`, `dock_under_flyout`), `taskbar/traybar.rs` (`keep_tray_icon`), `config/mod.rs` | both ways, with the tip saying what letting go does; with nothing hidden yet, dragging one off the dock brings "^"; moving the last one out closes the flyout; Esc or Alt+Tab while dragging moves nothing; it holds after a restart. Built: release v0.0.9 |
 | `a05e40e` | 33 | in 0.0.9 Outlook's icon stayed after it had quit and every click started another Outlook: it was taken from Windows' list by GUID, with a guessed window. Now its app is asked to add it itself; dead icons go within 5 s; a click brings the window forward or starts the app once in 15 s | `tray/held.rs` (`unheard`), `tray/host.rs` (`ask_unheard`, `follow_explorer`), `taskbar/traybar.rs` (`click_silent`, `may_start`) | Outlook quit: no icon; Outlook started after the dock: its icon, and a click does what Outlook wants; the dock restarted while Outlook runs: the icon comes within a minute, unless Outlook ignores the question (then it comes when Outlook next changes it). Built: release v0.0.10 |
+| `e72be33` | 33 | the new Outlook's icon never shows in 0.0.10. Normally it is there only while Outlook is minimised; closed with X it is gone. The cause isn't known. Our tray is now put in front every 5 s (icons added behind Windows' never reach us), and `[taskbar] tray_log` tells what happens | `tray/host.rs` (`is_first`, `trace_guids`, `on_icon`), `tray/trace.rs`, `config/mod.rs` | with `tray_log = true`: minimise Outlook, open it, close it, and read the lines of olk.exe in `data\tray-log.txt`. **Not built yet** |
 
 ## How these are checked
 
