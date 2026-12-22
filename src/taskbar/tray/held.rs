@@ -27,9 +27,11 @@ use super::click::VERSION_3;
 use super::host::{DATA_ICON_RECT, FIRST_REGISTERED, Icon, OwnedIcon, QUERY_SIZE};
 use super::parse::{TrayId, icon_query};
 use super::settings::{IconSetting, read_look};
-use super::wide_handle;
+use super::{trace, wide_handle};
 use crate::events::WM_APP_TRAY;
 use crate::log;
+use crate::taskbar::tasks::went_away;
+use crate::taskbar::winwatch;
 use crate::taskmgr::sys;
 use windows::core::{Result, w};
 
@@ -86,6 +88,18 @@ fn find_missing(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> V
     let windows = all_windows();
     let mut out: Vec<Icon> = Vec::new();
     for s in settings {
+        if let Some(id) = s.guid.map(TrayId::Guid) {
+            if !file_of(s).eq_ignore_ascii_case("explorer.exe")
+                && !known.contains(&id)
+                && !out.iter().any(|i| i.id == id)
+                && let Some(w) = candidates(s, &windows).into_iter().find(|w| is_away(w.hwnd))
+                && still_holds(explorer, id) == Some(true)
+            {
+                trace::line(&format!("took {} from Windows' taskbar: its window {:#x} is away", w.image, w.hwnd));
+                out.push(held_icon(s, w, id, s.uid.unwrap_or(0)));
+            }
+            continue;
+        }
         let Some(uid) = s.uid else { continue };
         for w in candidates(s, &windows) {
             let id = TrayId::Window(w.hwnd, uid);
@@ -98,11 +112,45 @@ fn find_missing(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> V
     out
 }
 
+/// Whether this is an app's main window that left the taskbar (the new
+/// Outlook's while it is minimised to the tray). An icon Explorer knows by
+/// its GUID alone is taken from there only then: Explorer says neither whose
+/// it is nor whether it is left over, and one taken on its word alone stayed
+/// on the dock after Outlook had quit.
+fn is_away(hwnd: u32) -> bool {
+    let h = HWND(wide_handle(hwnd) as *mut _);
+    winwatch::is_main(h) && went_away(&winwatch::facts(h))
+}
+
+/// Whether an icon taken for its window that was away has no more reason to
+/// be here: the window is back on the taskbar.
+pub fn came_back(id: TrayId, hwnd: u32) -> bool {
+    let h = HWND(wide_handle(hwnd) as *mut _);
+    matches!(id, TrayId::Guid(_)) && winwatch::is_main(h) && !went_away(&winwatch::facts(h))
+}
+
+/// For the log: the main windows of the programs with an icon known by GUID,
+/// and what decides whether they are away. No titles.
+pub fn main_windows(settings: &[IconSetting]) -> Vec<String> {
+    let windows = all_windows();
+    let theirs = |s: &&IconSetting| s.guid.is_some() && !file_of(s).eq_ignore_ascii_case("explorer.exe");
+    let mut out: Vec<String> = Vec::new();
+    for w in settings.iter().filter(theirs).flat_map(|s| candidates(s, &windows)) {
+        let h = HWND(wide_handle(w.hwnd) as *mut _);
+        if winwatch::is_main(h) {
+            let f = winwatch::facts(h);
+            let line = format!("{} main window {:#x} {} visible {} cloaked {} left off {}", w.image, w.hwnd, f.class, f.visible, f.cloaked, f.deleted);
+            if !out.contains(&line) {
+                out.push(line);
+            }
+        }
+    }
+    out
+}
+
 /// The windows of running apps with an icon Explorer knows by its GUID alone
-/// (the new Outlook) that isn't among `known`. Such an icon is never taken
-/// from there: neither its window, nor whether it is hidden or left over, is
-/// said anywhere, and a guess stayed on the dock after Outlook had quit. Its
-/// app is asked to add it again instead, and then says all of it.
+/// (the new Outlook) that isn't among `known`: they are asked to add it
+/// again, and then say all of it.
 pub fn unheard(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> Vec<u32> {
     let windows = all_windows();
     // Explorer's own come and go by themselves.
@@ -173,7 +221,7 @@ fn held_icon(s: &IconSetting, w: &Owner, id: TrayId, uid: u32) -> Icon {
     // Any message reaches an ordinary app, so only an admin app's can be told.
     let callback = if ours {
         Some(WM_APP_TRAY)
-    } else if sys::needs_admin(w.pid) {
+    } else if matches!(id, TrayId::Window(..)) && sys::needs_admin(w.pid) {
         // A pointer passing over the icon: what Windows itself sends.
         click_message(&mut |m| unsafe { PostMessageW(Some(hwnd), m, WPARAM(uid as usize), LPARAM(WM_MOUSEMOVE as isize)) }.is_ok())
     } else {

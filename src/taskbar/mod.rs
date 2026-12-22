@@ -307,6 +307,8 @@ struct Host {
     explorer_looks: u32,
     /// Looks left for tray icons of an app End task ended.
     dead_looks: u32,
+    /// The windows on the dock at the last look, sorted.
+    last_tasks: Vec<isize>,
     work_guard: workarea::Guard,
     /// The strips our docks last kept from maximised windows.
     held: Vec<RectI>,
@@ -663,6 +665,7 @@ impl Host {
             explorer: None,
             explorer_looks: 0,
             dead_looks: 0,
+            last_tasks: Vec::new(),
             work_guard: workarea::Guard::default(),
             held: Vec::new(),
             kept: Vec::new(),
@@ -1318,7 +1321,10 @@ impl Host {
                 self.look_again();
             }
             Some(ShellEvent::Redraw(w)) => self.on_window(w),
-            Some(ShellEvent::Destroyed(w)) => self.update_tasks(|t| t.remove(w)),
+            Some(ShellEvent::Destroyed(w)) => {
+                self.update_tasks(|t| t.remove(w));
+                self.look_again();
+            }
             // Our own dock, menus and flyouts coming forward change nothing.
             Some(ShellEvent::Activated(Some(h))) if self.is_ours(h) => {}
             Some(ShellEvent::Activated(w)) => {
@@ -1370,7 +1376,14 @@ impl Host {
         unsafe {
             let _ = KillTimer(Some(hwnd), TIMER_LOOK);
         }
-        let (come, gone) = self.tasks.differences(&winwatch::task_handles());
+        let mut now = winwatch::task_handles();
+        let (come, gone) = self.tasks.differences(&now);
+        // One that left the dock may have gone to the tray (the new Outlook).
+        now.sort_unstable();
+        if now != self.last_tasks {
+            self.last_tasks = now;
+            self.tray.iter().for_each(|t| t.look_soon());
+        }
         for w in come.into_iter().chain(gone) {
             self.on_window(w);
         }

@@ -17,7 +17,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GW_OWNER, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetForegroundWindow, GetPropW, GetWindow, GetWindowLongPtrW,
     GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, MSGFLT_ALLOW, OBJID_WINDOW, PostMessageW,
     IsIconic, IsZoomed, RegisterShellHookWindow, RegisterWindowMessageW, SC_TASKLIST, SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SetForegroundWindow, ShowWindow,
-    GetWindowRect, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos, SwitchToThisWindow, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_CLOSE, WM_SYSCOMMAND, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
+    GetWindowPlacement, GetWindowRect, WINDOWPLACEMENT, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos, SwitchToThisWindow, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_CLOSE, WM_SYSCOMMAND, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW,
 };
 use windows::core::{BOOL, PWSTR, w};
@@ -129,6 +129,20 @@ pub fn describe(hwnd: HWND) -> Option<TaskWindow> {
     let aumid = aumid_of(hwnd).or_else(|| process_aumid(pid));
     Some(TaskWindow { hwnd: hwnd.0 as isize, title: title_of(hwnd), aumid, exe })
 }
+
+/// An app's own window (not a helper of it): titled, unowned, and of some
+/// size when it is open.
+pub fn is_main(hwnd: HWND) -> bool {
+    let f = facts(hwnd);
+    let mut p = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+    let placed = unsafe { GetWindowPlacement(hwnd, &mut p) }.is_ok();
+    let r = p.rcNormalPosition;
+    let big = placed && r.right - r.left >= MAIN_LEAST.0 && r.bottom - r.top >= MAIN_LEAST.1;
+    big && !f.owned && !f.tool && !f.no_activate && unsafe { GetWindowTextLengthW(hwnd) } > 0
+}
+
+/// The least a main window measures (px); helpers are often 0 by 0.
+const MAIN_LEAST: (i32, i32) = (300, 200);
 
 /// The window as a task, or `None` when it shouldn't have a button.
 pub fn task(hwnd: HWND) -> Option<TaskWindow> {

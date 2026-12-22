@@ -8,9 +8,9 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, mpsc};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, mpsc};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{ERROR_CLASS_ALREADY_EXISTS, GetLastError, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
@@ -64,6 +64,10 @@ struct Shared {
     store: Mutex<TrayStore<Arc<OwnedIcon>>>,
     /// Where each shown icon is on screen, for apps that ask.
     rects: Mutex<Vec<(TrayId, RectI)>>,
+    /// Counts the times a look at Windows' taskbar was asked for, and wakes
+    /// the thread that takes it.
+    looks: Mutex<u32>,
+    bell: Condvar,
     /// Set by `stop`; any other `WM_CLOSE` is not ours to act on.
     stopping: AtomicBool,
     tx: EventSender,
@@ -107,6 +111,8 @@ impl TrayHost {
         let shared = Arc::new(Shared {
             store: Mutex::new(TrayStore::default()),
             rects: Mutex::new(Vec::new()),
+            looks: Mutex::new(0),
+            bell: Condvar::new(),
             stopping: AtomicBool::new(false),
             tx,
         });
@@ -144,8 +150,19 @@ impl TrayHost {
     pub fn adopt_missing_later(&self) {
         let (shared, hwnd) = (self.shared.clone(), self.hwnd);
         let spawned = std::thread::Builder::new().name("tray-held".into()).spawn(move || {
-            for wait in ADOPT_AFTER {
-                std::thread::sleep(wait);
+            let mut seen = *lock(&shared.looks);
+            for (i, wait) in ADOPT_AFTER.into_iter().enumerate() {
+                let end = Instant::now() + wait;
+                while let Some(left) = end.checked_duration_since(Instant::now()).filter(|l| !l.is_zero()) {
+                    // Windows that come and go meanwhile are followed too,
+                    // once the running apps had time to answer.
+                    if wait_for_look(&shared, &mut seen, left) && i > 0 && !shared.stopping.load(Ordering::SeqCst) {
+                        follow_explorer(&shared, HWND(hwnd as *mut _));
+                    }
+                    if shared.stopping.load(Ordering::SeqCst) {
+                        return;
+                    }
+                }
                 if shared.stopping.load(Ordering::SeqCst) {
                     return;
                 }
@@ -157,8 +174,10 @@ impl TrayHost {
             }
             let (mut said, mut looks) = (Vec::new(), HashMap::new());
             while !shared.stopping.load(Ordering::SeqCst) {
-                std::thread::sleep(FOLLOW_EVERY);
-                if !shared.stopping.load(Ordering::SeqCst) {
+                let woken = wait_for_look(&shared, &mut seen, FOLLOW_EVERY);
+                if woken && !shared.stopping.load(Ordering::SeqCst) {
+                    follow_explorer(&shared, HWND(hwnd as *mut _));
+                } else if !shared.stopping.load(Ordering::SeqCst) {
                     // Icons added while Windows' taskbar is in front of ours
                     // never reach us (this fork looks all along: the new
                     // Outlook adds its own each time it is minimised).
@@ -176,6 +195,13 @@ impl TrayHost {
         if let Err(e) = spawned {
             log::debug(&format!("tray: held icons skipped: {e}"));
         }
+    }
+
+    /// A window left the dock or came: its app's icon may be the only sign of
+    /// it now, so Windows' taskbar is looked at without waiting.
+    pub fn look_soon(&self) {
+        *lock(&self.shared.looks) += 1;
+        self.shared.bell.notify_all();
     }
 
     /// Asks the apps of icons that can't be clicked yet once more.
@@ -228,6 +254,7 @@ impl TrayHost {
 impl Drop for TrayHost {
     fn drop(&mut self) {
         self.shared.stopping.store(true, Ordering::SeqCst);
+        self.look_soon();
         unsafe {
             let _ = PostMessageW(Some(self.hwnd()), WM_CLOSE, WPARAM(0), LPARAM(0));
         }
@@ -240,6 +267,15 @@ impl Drop for TrayHost {
 /// A lock that survives a panic elsewhere (the data stays usable).
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Waits until the next look is due (false) or asked for (true).
+fn wait_for_look(shared: &Shared, seen: &mut u32, most: Duration) -> bool {
+    let none_yet = |n: &mut u32| *n == *seen;
+    let (now, _) = shared.bell.wait_timeout_while(lock(&shared.looks), most, none_yet).unwrap_or_else(|e| e.into_inner());
+    let woken = *now != *seen;
+    *seen = *now;
+    woken
 }
 
 fn is_first(hwnd: HWND) -> bool {
@@ -263,6 +299,7 @@ fn trace_guids(said: &mut Vec<String>) {
         .iter()
         .filter_map(|s| Some((TrayId::Guid(s.guid?), s.exe.rsplit('\\').next().unwrap_or_default())))
         .map(|(id, program)| format!("{program} {} held: {:?}", trace::id_text(id), held::still_holds(explorer, id)))
+        .chain(held::main_windows(&settings::read_settings()))
         .collect();
     now.iter().filter(|l| !said.contains(l)).for_each(|l| trace::line(l));
     *said = now;
@@ -346,8 +383,13 @@ fn follow_explorer(shared: &Shared, hwnd: HWND) {
     }
     let Some(explorer) = explorer::explorer_main_tray() else { return };
     // Asked outside the lock: Explorer may be slow.
-    let adopted = lock(&shared.store).adopted();
-    let gone: Vec<TrayId> = adopted.into_iter().filter(|&id| held::still_holds(explorer, id) == Some(false)).collect();
+    let adopted: Vec<(TrayId, u32)> = {
+        let store = lock(&shared.store);
+        let ids = store.adopted();
+        store.icons().iter().filter(|i| ids.contains(&i.id)).map(|i| (i.id, i.hwnd)).collect()
+    };
+    let over = |id: TrayId, h: u32| held::came_back(id, h) || held::still_holds(explorer, id) == Some(false);
+    let gone: Vec<TrayId> = adopted.into_iter().filter(|&(id, h)| over(id, h)).map(|(id, _)| id).collect();
     if !gone.is_empty() && lock(&shared.store).drop_adopted(&gone) {
         log::debug(&format!("tray: {} icon(s) Windows' taskbar let go of", gone.len()));
         shared.tx.send(AppEvent::TrayChanged);

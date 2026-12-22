@@ -50,6 +50,12 @@ pub fn counts_as_task(f: &WinFacts) -> bool {
         && (f.app_window || (!f.owned && !f.tool && !f.no_activate))
 }
 
+/// Whether a main window left the taskbar while its app goes on: hidden, or
+/// asked to be left off. One on another virtual desktop is only cloaked.
+pub fn went_away(f: &WinFacts) -> bool {
+    !f.visible || f.deleted
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct TaskWindow {
     pub hwnd: isize,
@@ -463,6 +469,13 @@ mod tests {
 
     fn pin_exe(exe: &str) -> PinKeys {
         PinKeys { aumid: None, exe: Some(exe.into()) }
+    }
+
+    #[test]
+    fn a_window_goes_away_hidden_or_left_off_but_not_to_another_desktop() {
+        let open = WinFacts { visible: true, ..WinFacts::default() };
+        assert!(!went_away(&open) && !went_away(&WinFacts { cloaked: true, ..open.clone() }));
+        assert!(went_away(&WinFacts { deleted: true, ..open.clone() }) && went_away(&WinFacts { visible: false, ..open }));
     }
 
     #[test]
