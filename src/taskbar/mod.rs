@@ -458,6 +458,7 @@ pub fn note(glyph: char, title: String, detail: String, waits: bool) -> bool {
 
 /// Starts, changes or stops the taskbar to match `cfg.taskbar`.
 pub fn sync(cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
+    tray::trace::set(cfg.taskbar.tray_log);
     run(Deferred::Sync(Box::new(cfg.clone()), dev.clone(), tx.clone()));
 }
 

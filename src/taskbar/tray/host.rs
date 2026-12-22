@@ -25,7 +25,7 @@ use windows::core::{PCWSTR, w};
 
 use super::parse::{NIF_ICON, NIM_ADD, TrayId, TrayMsg, parse_icon_query, parse_tray};
 use super::store::{TrayIcon, TrayStore};
-use super::{held, settings};
+use super::{held, settings, trace};
 use super::wide_handle;
 use crate::events::{AppEvent, EventSender};
 use crate::layout::RectI;
@@ -154,10 +154,20 @@ impl TrayHost {
                 // asked for ever.
                 ask_unheard(&shared, HWND(hwnd as *mut _));
             }
+            let mut said = Vec::new();
             while !shared.stopping.load(Ordering::SeqCst) {
                 std::thread::sleep(FOLLOW_EVERY);
                 if !shared.stopping.load(Ordering::SeqCst) {
-                    follow_explorer(&shared, HWND(hwnd as *mut _));
+                    // Icons added while Windows' taskbar is in front of ours
+                    // never reach us (this fork looks all along: the new
+                    // Outlook adds its own each time it is minimised).
+                    let hwnd = HWND(hwnd as *mut _);
+                    if !is_first(hwnd) {
+                        trace::line("Windows' taskbar was in front of ours");
+                        come_first(hwnd);
+                    }
+                    follow_explorer(&shared, hwnd);
+                    trace_guids(&mut said);
                 }
             }
         });
@@ -230,11 +240,30 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+fn is_first(hwnd: HWND) -> bool {
+    unsafe { FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()) }.ok() == Some(hwnd)
+}
+
 fn come_first(hwnd: HWND) {
-    let first = unsafe { FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()) }.ok();
-    if first != Some(hwnd) {
+    if !is_first(hwnd) {
         bring_to_front(hwnd);
     }
+}
+
+/// While the log is on: which icons known by GUID Windows' taskbar says it
+/// has, whenever that changes from `said`.
+fn trace_guids(said: &mut Vec<String>) {
+    if !trace::on() {
+        return;
+    }
+    let Some(explorer) = explorer::explorer_main_tray() else { return };
+    let now: Vec<String> = settings::read_settings()
+        .iter()
+        .filter_map(|s| Some((TrayId::Guid(s.guid?), s.exe.rsplit('\\').next().unwrap_or_default())))
+        .map(|(id, program)| format!("{program} {} held: {:?}", trace::id_text(id), held::still_holds(explorer, id)))
+        .collect();
+    now.iter().filter(|l| !said.contains(l)).for_each(|l| trace::line(l));
+    *said = now;
 }
 
 fn bring_to_front(hwnd: HWND) {
@@ -464,6 +493,9 @@ fn on_icon(m: &TrayMsg, wp: WPARAM, lp: LPARAM) -> LRESULT {
     let theirs = forward(WM_COPYDATA, wp, lp);
     // Windows' taskbar has an icon we never heard of.
     let taken = !accepted && theirs.0 != 0 && SHARED.with_borrow(|s| s.as_ref().is_some_and(|s| lock(&s.store).take_changed(m, icon, &exe_of(m.hwnd))));
+    if trace::on() {
+        trace::line(&trace::message(m, &exe_of(m.hwnd), accepted, taken, theirs.0));
+    }
     if changed || taken {
         SHARED.with_borrow(|s| s.iter().for_each(|s| s.tx.send(AppEvent::TrayChanged)));
     }

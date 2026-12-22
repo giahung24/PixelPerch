@@ -8,6 +8,7 @@ pub mod host;
 pub mod parse;
 pub mod settings;
 pub mod store;
+pub mod trace;
 
 /// A 32-bit handle from a tray message as a real one (handles are
 /// sign-extended).

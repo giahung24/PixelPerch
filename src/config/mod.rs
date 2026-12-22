@@ -805,6 +805,9 @@ pub struct TaskbarCfg {
     /// (this fork): they go before Windows' own choice.
     pub tray_shown: Vec<String>,
     pub tray_hidden: Vec<String>,
+    /// Writes what the tray is told to `data\tray-log.txt` (this fork), to find
+    /// out why an icon doesn't show.
+    pub tray_log: bool,
     /// Items after the divider, before the Show desktop strip (#70).
     pub status_order: Vec<StatusItem>,
 }
@@ -890,6 +893,7 @@ impl Default for TaskbarCfg {
             tray_order: Vec::new(),
             tray_shown: Vec::new(),
             tray_hidden: Vec::new(),
+            tray_log: false,
             status_order: Vec::new(),
         }
     }
