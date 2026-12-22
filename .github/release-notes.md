@@ -1,6 +1,8 @@
-Every weather picture moves, and the right icon in the tray.
+Notifications that wait for you, and a tidier right side.
 
-- All the pictures in the weather popup move now, the row of hours and days too, not only the big one. Turning the wheel through the hours keeps them moving; only the dock's own picture stands still.
-- After an update, PixelPier's icon on the dock's tray is the new one at once, instead of the old purple one until a restart.
+- Settings, Behaviour: choose how long notifications stay on the dock, from 5 to 30 seconds, or always. Reminders stay until you close them, as before.
+- Notifications don't go while the pointer is on them; the time goes on when it leaves.
+- The network, the speaker and the battery stand closer together, and the speaker shows its unlit waves faintly, as Windows' own icon does.
+- The date comes before the time, both a little larger.
 
 With an earlier version installed, PixelPier offers this one by itself within ten minutes.
