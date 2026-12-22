@@ -6,6 +6,7 @@
 //! busy Explorer never holds up the bar.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, mpsc};
 use std::thread::JoinHandle;
@@ -154,7 +155,7 @@ impl TrayHost {
                 // asked for ever.
                 ask_unheard(&shared, HWND(hwnd as *mut _));
             }
-            let mut said = Vec::new();
+            let (mut said, mut looks) = (Vec::new(), HashMap::new());
             while !shared.stopping.load(Ordering::SeqCst) {
                 std::thread::sleep(FOLLOW_EVERY);
                 if !shared.stopping.load(Ordering::SeqCst) {
@@ -167,6 +168,7 @@ impl TrayHost {
                         come_first(hwnd);
                     }
                     follow_explorer(&shared, hwnd);
+                    ask_quiet(&shared, hwnd, &mut looks);
                     trace_guids(&mut said);
                 }
             }
@@ -314,6 +316,21 @@ fn ask_unheard(shared: &Shared, hwnd: HWND) {
         come_first(hwnd);
         held::ask_again(&owners);
     }
+}
+
+/// Asks programs that started since for the icon Windows knows them to have
+/// (see `held::due`).
+fn ask_quiet(shared: &Shared, hwnd: HWND, looks: &mut HashMap<u32, u32>) {
+    let known: Vec<TrayId> = lock(&shared.store).icons().iter().map(|i| i.id).collect();
+    let quiet = held::quiet(&settings::read_settings(), &known);
+    let due = held::due(looks, &quiet.iter().map(|o| o.pid).collect::<Vec<_>>());
+    let owners: Vec<&held::Owner> = quiet.iter().filter(|o| due.contains(&o.pid)).collect();
+    if owners.is_empty() {
+        return;
+    }
+    owners.iter().for_each(|o| trace::line(&format!("asked {} for its icon", o.image)));
+    come_first(hwnd);
+    held::ask_again(&owners.iter().map(|o| o.hwnd).collect::<Vec<_>>());
 }
 
 fn is_window(h: u32) -> bool {
@@ -470,7 +487,10 @@ fn on_copydata(wp: WPARAM, lp: LPARAM) -> LRESULT {
     match cds.dwData {
         DATA_ICON => match parse_tray(bytes) {
             Some(m) => on_icon(&m, wp, lp),
-            None => forward(WM_COPYDATA, wp, lp),
+            None => {
+                trace::line(&format!("an icon message that can't be read: {} bytes", bytes.len()));
+                forward(WM_COPYDATA, wp, lp)
+            }
         },
         DATA_ICON_RECT => {
             let Some((what, id)) = parse_icon_query(bytes) else { return LRESULT(0) };
@@ -494,7 +514,7 @@ fn on_icon(m: &TrayMsg, wp: WPARAM, lp: LPARAM) -> LRESULT {
     // Windows' taskbar has an icon we never heard of.
     let taken = !accepted && theirs.0 != 0 && SHARED.with_borrow(|s| s.as_ref().is_some_and(|s| lock(&s.store).take_changed(m, icon, &exe_of(m.hwnd))));
     if trace::on() {
-        trace::line(&trace::message(m, &exe_of(m.hwnd), accepted, taken, theirs.0));
+        trace::icon(m.id(), &trace::message(m, &exe_of(m.hwnd), accepted, taken, theirs.0));
     }
     if changed || taken {
         SHARED.with_borrow(|s| s.iter().for_each(|s| s.tx.send(AppEvent::TrayChanged)));

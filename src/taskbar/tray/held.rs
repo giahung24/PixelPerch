@@ -7,6 +7,7 @@
 //! one's picture and tip, so we take them from there. Where their clicks go
 //! isn't kept anywhere: `ask_again` has their apps say it.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use windows::Win32::Foundation::{E_INVALIDARG, HWND, LPARAM, WPARAM};
@@ -108,6 +109,35 @@ pub fn unheard(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> Ve
     let theirs = |s: &&IconSetting| !file_of(s).eq_ignore_ascii_case("explorer.exe");
     let missing = |s: &&IconSetting| s.guid.map(TrayId::Guid).is_some_and(|id| !known.contains(&id) && still_holds(explorer, id) == Some(true));
     settings.iter().filter(theirs).filter(missing).flat_map(|s| candidates(s, &windows)).map(|w| w.hwnd).collect()
+}
+
+/// The running programs that Windows knows an icon of by GUID, which isn't
+/// among `known`: a window of each process, and its program. Whether they
+/// want an icon now is theirs to say when asked.
+pub fn quiet(settings: &[IconSetting], known: &[TrayId]) -> Vec<Owner> {
+    let windows = all_windows();
+    let quiet = |s: &&IconSetting| !file_of(s).eq_ignore_ascii_case("explorer.exe") && s.guid.map(TrayId::Guid).is_some_and(|id| !known.contains(&id));
+    let mut out: Vec<Owner> = Vec::new();
+    for w in settings.iter().filter(quiet).flat_map(|s| candidates(s, &windows)) {
+        if !out.iter().any(|o| o.pid == w.pid) {
+            out.push(w.clone());
+        }
+    }
+    out
+}
+
+/// When a running program without its icon is asked for it, in looks (one
+/// every 5 s) since it was first seen: once it has had time to start, and
+/// once more. The new Outlook adds its icon when asked, but not by itself
+/// after it was closed and opened again.
+const ASK_AT: [u32; 2] = [2, 12];
+
+/// Counts one look at the processes `now`, and gives those due to be asked.
+/// One that ended is forgotten; one that got its icon isn't in `now`, and
+/// starts afresh should it lose it.
+pub fn due(looks: &mut HashMap<u32, u32>, now: &[u32]) -> Vec<u32> {
+    looks.retain(|pid, _| now.contains(pid));
+    now.iter().copied().filter(|pid| ASK_AT.contains(looks.entry(*pid).and_modify(|n| *n += 1).or_insert(1))).collect()
 }
 
 /// Asks the apps of these windows to add their icons again, as Windows does
@@ -287,6 +317,18 @@ mod tests {
 
     fn setting(uid: Option<u32>, exe: &str) -> IconSetting {
         IconSetting { key: String::new(), guid: None, uid, exe: exe.into(), promoted: false }
+    }
+
+    #[test]
+    fn a_program_without_its_icon_is_asked_twice_and_again_when_it_starts_anew() {
+        let mut looks = HashMap::new();
+        let asked: Vec<u32> = (1..=100).filter(|_| !due(&mut looks, &[7]).is_empty()).collect();
+        assert_eq!(asked, ASK_AT);
+        // Closed, and opened as another process beside a new one.
+        assert!(due(&mut looks, &[]).is_empty() && looks.is_empty());
+        assert!(due(&mut looks, &[8]).is_empty());
+        assert_eq!(due(&mut looks, &[8, 9]), [8]);
+        assert_eq!(due(&mut looks, &[8, 9]), [9]);
     }
 
     #[test]

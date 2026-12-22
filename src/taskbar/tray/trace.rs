@@ -4,6 +4,7 @@
 //! hold a message or a person's name.
 
 use std::io::Write;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::parse::{NIF_ICON, NIF_MESSAGE, NIF_STATE, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETFOCUS, NIM_SETVERSION, TrayId, TrayMsg};
@@ -33,6 +34,21 @@ pub fn line(text: &str) {
     {
         let _ = writeln!(f, "{} {text}", chrono::Local::now().format("%H:%M:%S%.3f"));
     }
+}
+
+/// What was last said of each icon.
+static LAST: Mutex<Vec<(TrayId, String)>> = Mutex::new(Vec::new());
+
+/// A line about icon `id`, unless it says the same as the one before: some
+/// apps change theirs every second.
+pub fn icon(id: TrayId, text: &str) {
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    match last.iter_mut().find(|(i, _)| *i == id) {
+        Some((_, was)) if was == text => return,
+        Some((_, was)) => *was = text.into(),
+        None => last.push((id, text.into())),
+    }
+    line(text);
 }
 
 /// An icon's identity, as Windows' settings write a GUID.
