@@ -130,6 +130,7 @@ const GLYPH_WIFI_1: char = '\u{E871}';
 const GLYPH_WIFI_2: char = '\u{E872}';
 const GLYPH_WIFI_3: char = '\u{E873}';
 const GLYPH_WIRED: char = '\u{E839}';
+const GLYPH_OFFLINE: char = '\u{F384}';
 /// The speaker with no, one, two and three waves.
 const GLYPH_SOUND: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
 const GLYPH_SOUND_MUTED: char = '\u{E74F}';
@@ -1539,7 +1540,7 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
     if let Some(cell) = parts.net {
         match (scene.net, scene.net_rates) {
             (net, Some(rates)) => net_speed(p, cell, net, rates, theme, side.is_vertical()),
-            (Some(n), None) => net_sign(p, cell, n, theme),
+            (Some(n), None) => p.icon(net_glyph(n), cell, MIC_ICON, theme.text),
             (None, None) => {}
         }
     }
@@ -1837,52 +1838,16 @@ fn toolbox_cards(cell: RectF, size: f32) -> (RectF, RectF) {
     (at(d, -d), at(-d, d))
 }
 
-/// The network's icon, centred in `cell`.
-fn net_sign(p: &mut Painter, cell: RectF, n: Net, theme: &Theme) {
-    match net_glyph(n) {
-        Some(glyph) => p.icon(glyph, cell, MIC_ICON, theme.text),
-        None => no_wifi(p, cell, theme),
-    }
-}
-
-/// Offline (this fork): the Wi-Fi icon with a small x for its dot, its waves
-/// as faint as the speaker's unlit ones. Drawn by us, as the font has none
-/// like it: the sizes are measured from its Wi-Fi icon at 15 DIP.
-fn no_wifi(p: &mut Painter, cell: RectF, theme: &Theme) {
-    const LINE: f32 = 1.125;
-    // Each wave: how far from the dot, and how far to each side (degrees).
-    const WAVES: [(f32, f32); 3] = [(8.9, 52.0), (6.05, 52.0), (3.3, 62.0)];
-    // The dot under the cell's middle; the x a little lower, and its half size.
-    const DOT: f32 = 3.87;
-    const X_AT: f32 = DOT + 0.6;
-    const X: f32 = 1.4;
-    let (cx, cy) = (cell.x + cell.w / 2.0, cell.y + cell.h / 2.0);
-    for (r, side) in WAVES {
-        p.stroke(&wave(cx, cy + DOT, r, side), LINE, faded(theme.text, WAVES_OFF));
-    }
-    let y = cy + X_AT;
-    p.stroke(&[Vector2 { x: cx - X, y: y - X }, Vector2 { x: cx + X, y: y + X }], LINE, theme.text);
-    p.stroke(&[Vector2 { x: cx + X, y: y - X }, Vector2 { x: cx - X, y: y + X }], LINE, theme.text);
-}
-
-/// Points of an arc `r` above (`x`, `y`), `side` degrees to each side.
-fn wave(x: f32, y: f32, r: f32, side: f32) -> Vec<Vector2> {
-    const STEPS: i32 = 12;
-    (-STEPS..=STEPS)
-        .map(|i| (side * i as f32 / STEPS as f32).to_radians())
-        .map(|a| Vector2 { x: x + r * a.sin(), y: y - r * a.cos() })
-        .collect()
-}
-
-/// Wi-Fi by its bars, a cable when wired; the font has none for offline.
-fn net_glyph(n: Net) -> Option<char> {
+/// Wi-Fi by its bars, a cable when wired, Windows' own barred globe when
+/// offline (this fork): a faint Wi-Fi looked like a weak connection.
+fn net_glyph(n: Net) -> char {
     match n {
-        Net::Wifi(Some(0 | 1)) => Some(GLYPH_WIFI_1),
-        Net::Wifi(Some(2)) => Some(GLYPH_WIFI_2),
-        Net::Wifi(Some(3)) => Some(GLYPH_WIFI_3),
-        Net::Wifi(_) => Some(GLYPH_WIFI),
-        Net::Wired => Some(GLYPH_WIRED),
-        Net::Offline => None,
+        Net::Wifi(Some(0 | 1)) => GLYPH_WIFI_1,
+        Net::Wifi(Some(2)) => GLYPH_WIFI_2,
+        Net::Wifi(Some(3)) => GLYPH_WIFI_3,
+        Net::Wifi(_) => GLYPH_WIFI,
+        Net::Wired => GLYPH_WIRED,
+        Net::Offline => GLYPH_OFFLINE,
     }
 }
 
@@ -1930,7 +1895,7 @@ fn net_speed(p: &mut Painter, cell: RectF, net: Option<Net>, rates: (f64, f64), 
         (spot, RectF { x, w: text_w + 1.0, ..cell }, Align::Left)
     };
     if let Some(n) = net {
-        net_sign(p, spot, n, theme);
+        p.icon(net_glyph(n), spot, MIC_ICON, theme.text);
     }
     let st = TextStyle { size: SPEED_TEXT, color: theme.text, align, ..TextStyle::default() };
     let (mid, line) = (rest.y + rest.h / 2.0, SPEED_TEXT + 3.0);
@@ -1988,16 +1953,8 @@ mod tests {
 
     #[test]
     fn the_network_button_shows_its_signal() {
-        assert_eq!(net_glyph(Net::Wifi(Some(4))), Some(GLYPH_WIFI));
-        assert_eq!(net_glyph(Net::Wifi(None)), Some(GLYPH_WIFI));
-        assert_eq!(net_glyph(Net::Wifi(Some(1))), Some(GLYPH_WIFI_1));
-        assert_eq!(net_glyph(Net::Wifi(Some(3))), Some(GLYPH_WIFI_3));
-        assert_eq!(net_glyph(Net::Wired), Some(GLYPH_WIRED));
-        // Offline is drawn: waves above their dot, the same to both sides.
-        assert_eq!(net_glyph(Net::Offline), None);
-        let w = wave(10.0, 20.0, 6.0, 52.0);
-        assert_eq!(w[w.len() / 2], Vector2 { x: 10.0, y: 14.0 });
-        assert!((w[0].x + w[w.len() - 1].x - 20.0).abs() < 0.001 && w[0].y < 20.0);
+        assert_eq!([Some(4), None, Some(1), Some(3)].map(|b| net_glyph(Net::Wifi(b))), [GLYPH_WIFI, GLYPH_WIFI, GLYPH_WIFI_1, GLYPH_WIFI_3]);
+        assert_eq!((net_glyph(Net::Wired), net_glyph(Net::Offline)), (GLYPH_WIRED, GLYPH_OFFLINE));
     }
 
     #[test]
