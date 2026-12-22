@@ -271,7 +271,7 @@ impl Host {
             let anchor = self.bars[i].part_on_screen(on_dock.map_or(BarHit::Chevron, BarHit::Tray));
             self.silent_menu(i, icon, anchor);
         } else if click == TrayClick::Left {
-            crate::controls::system::open(&icon.exe);
+            crate::controls::system::open(&opens_with(icon));
         }
     }
 
@@ -472,6 +472,15 @@ impl Host {
         let mon = self.bars[i].monitor.clone();
         self.tip.show(&self.dev, &self.text, &self.theme, &text, anchor, &mon, self.side);
     }
+}
+
+/// What opens the app of an icon that doesn't say where its clicks go: a
+/// packaged app (the new Outlook) by its id, as its program can't be started
+/// from its folder; else its program.
+pub(super) fn opens_with(icon: &Icon) -> String {
+    let hwnd = windows::Win32::Foundation::HWND(super::tray::wide_handle(icon.hwnd) as *mut _);
+    let packaged = super::winwatch::describe(hwnd).filter(|w| w.aumid.as_deref().is_some_and(|id| id.contains('!')));
+    packaged.map_or_else(|| icon.exe.clone(), |w| super::pins::entry_for_window(&w))
 }
 
 /// The battery tip's words: how full, and whether it charges.
