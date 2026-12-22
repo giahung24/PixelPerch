@@ -1,5 +1,6 @@
-The toolbox on every screen, if you like.
+A weather popup that moves, and websites' own icons.
 
-- Settings, Items: "Toolbox button on" puts the toolbox on the main screen's dock only, as before, or on every screen's. On another screen its popup opens over the button you clicked, on that screen.
+- The big picture in the weather popup moves, after Meteocons' animated icons: the sun's rays turn, the moon rocks, clouds rise and fall, rain and snow fall, lightning flashes, fog drifts. Windows moves it, so it costs nothing while it runs; it stands still when Windows' animation effects are off.
+- A website you added to the AI tab shows its own icon instead of the globe. It is asked of the site once, the first time its tile shows, and kept.
 
 With an earlier version installed, PixelPier offers this one by itself within ten minutes.
