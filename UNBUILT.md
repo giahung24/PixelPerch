@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below are built**: the last four rows in run 51071050454 (commit `a805a08`), the rest in release v0.0.8
+**All of the commits below but the last row are built**: the four rows before it in run 51071050454 (commit `a805a08`), the rest in release v0.0.8
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -47,6 +47,7 @@ stays until then, for tracing a bug back.
 | `32a84a6` | 27 | an Edge web app installed as a package (YouTube Music) had Edge's icon: found by reading the code, not seen on the PC. Its window no longer joins a pin of Edge by program, and a relaunch icon from an `.exe` is not used for a web app | `taskbar/tasks.rs` (`is_packaged_web_app`, `is_web_window`), `taskbar/buttons.rs` (`icon_sources`), `search/panel.rs` | YouTube Music open beside an Edge window: two buttons, each with its icon; still Edge's: the window names another id, or none (`winwatch::describe`). Built: run 51071050454, not released |
 | `32a84a6` | 28 | the player on the left piece: the title, semi-bold, over the artist, smaller; one line when there is no artist | `taskbar/left.rs` (`Track`, `track_lines`) | both lines are whole at your dock's size and on the flat bar; the tip still says both. Built: run 51071050454, not released |
 | `d6ba09d` | 29 | Settings, Weather: a list of towns ("Bordeaux, France") under the box from the third letter on; only one of them can be chosen | `settings/places.rs`, `settings/window.rs` (`draw_towns`, `save_town`), `widgets/weather.rs` (`find`), `config/mod.rs` (`WidgetsCfg::asked`), `widgets/panel.rs`, `taskbar/mod.rs` | never asked the real service from here: the list comes for "Bor", the weather changes once a town is taken; clicks on the list don't reach the rows under it; the old place still works until another is chosen; a click elsewhere keeps the old one. Built: run 51071050454, not released |
+| `4379ed4` | 30 | the player's buttons stand before the title | `taskbar/left.rs` (`parts`) | each button does its own thing and lights up where it is; the title still opens the music popup. **Not built yet** |
 
 ## How these are checked
 
