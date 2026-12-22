@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below are built**: release v0.0.7 (run 51028450124, commit `d28a77f`)
+**All of the commits below but the last row are built**: release v0.0.7 (run 51028450124, commit `d28a77f`)
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -41,6 +41,7 @@ stays until then, for tracing a bug back.
 | `7ded66a` | 11b | the weather popup's big picture moves: the sun's rays turn, the moon rocks, clouds bob, rain and snow fall, lightning flashes, fog drifts (Meteocons' timings), each part a composition layer moved by Windows; still with Windows' animation effects off | `widgets/sky.rs` (`parts`, `draw_part`), `render/sky_live.rs`, `render/island.rs` (`add_layer`), `taskbar/flyout.rs` (`set_live_sky`), `taskbar/weatherpop.rs`, `taskbar/weatherbar.rs` | open the weather popup for each kind of sky you can get: the picture moves smoothly and sits exactly where the still one did; the wheel and Hours/Days don't restart it; with Settings > Accessibility > Visual effects > Animation effects off it stands; Task Manager shows no CPU while it moves. Built: release v0.0.6 |
 | `63301ed` | 23 | after an update the dock's tray showed PixelPier's old icon until a restart: our icon first reaches Windows' hidden taskbar (it is added before the dock starts), and the dock then took it from there with the picture Windows had saved, which its hidden bar never refreshes. Our own icon is now taken from our program | `taskbar/tray/held.rs` (`held_icon`, `own_icon`) | after the next update (or with an old `IconSnapshot`), the tray shows the blue icon at once; its menu still opens on a click. Built: release v0.0.7 |
 | `4db2d6e` | 11b+ | every picture in the weather popup moves, the hours' and days' too, not only the big one (the dock's stays still). Each picture's parts are in one holder; the wheel moves a picture that stays the same and makes again only those that changed | `render/sky_live.rs` (`show`, `place`, `fill`), `taskbar/weatherpop.rs` (`skies`), `taskbar/weatherbar.rs`, `taskbar/flyout.rs` | the row's pictures move and sit where the still ones did, in both Hours and Days; turning the wheel doesn't make the others jump or restart; rain drops don't fall onto the temperatures. Built: release v0.0.7 |
+| `dd78986` | 24 | the network, the speaker and the battery stand 24 apart (30 before); the speaker shows its unlit waves faint; the clock's line is the date, then the time, in 13 DIP (12 before) | `taskbar/layout.rs` (`GROUP_W`, `GROUP_END`, `Contents::tight`, `clock_line_len`), `taskbar/bar.rs` (`with_group_ends`, `WAVES_OFF`, `clock_line`) | the group's highlight keeps the same room at both ends, and hovering or clicking at its very ends still works; the faint waves lie exactly under the lit ones; the date and time aren't cut, also with AM/PM or a long date format. **Not built yet** |
 
 ## How these are checked
 
