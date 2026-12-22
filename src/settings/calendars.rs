@@ -1,7 +1,9 @@
 //! Settings' "Your calendars": following a calendar by its secret link, with
 //! the steps to find that link at Google Calendar, Outlook and Todoist.
 
+use crate::calendar::dates::Day;
 use crate::calendar::feeds::{self, Check, Feed};
+use crate::calendar::words::DAY_MIN;
 use crate::config::Rgba;
 use crate::i18n::{tr, trf};
 use crate::layout::RectF;
@@ -84,13 +86,25 @@ pub fn words(c: &Check) -> (String, Option<Rgba>) {
     }
 }
 
-/// How a followed calendar is doing.
+/// How a followed calendar is doing, and as of when: where its server is
+/// blocked, what was read elsewhere stays.
 fn state_of(f: &Feed) -> String {
-    match f.count {
+    let events = match f.count {
         Some(1) => tr("1 event").into(),
         Some(n) => trf("{} events", &[&n]),
-        None => tr("Not read yet").into(),
+        None => return tr("Not read yet").into(),
+    };
+    match f.read_at {
+        Some(at) => format!("{events} \u{00B7} {}", trf("updated {}", &[&when(at, Day::today())])),
+        None => events,
     }
+}
+
+/// "14:32", with its day unless that is `today`.
+fn when(at: i64, today: Day) -> String {
+    let (day, minute) = (Day::from_number(at.div_euclid(DAY_MIN)), at.rem_euclid(DAY_MIN) as u16);
+    let time = crate::taskbar::clock::time_of(minute);
+    if day == today { time } else { format!("{} {time}", day.text("d MMM")) }
 }
 
 /// Draws the part below the row's label; `chosen` is the provider shown.

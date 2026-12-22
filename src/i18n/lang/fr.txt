@@ -816,3 +816,4 @@ Type three letters or more and choose from the list	Tapez au moins trois lettres
 Type at least 3 letters	Tapez au moins 3 lettres
 Press Enter to show no weather	Entrée pour ne pas afficher la météo
 The server refused the link ({}): is the calendar still public, and allowed on this network?	Le serveur refuse le lien ({}) : le calendrier est-il encore public et autorisé sur ce réseau ?
+updated {}	mis à jour : {}

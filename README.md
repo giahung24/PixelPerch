@@ -178,7 +178,7 @@ folder, `%LOCALAPPDATA%\Programs\PixelPier\data`.
 | Clipboard history (at most 200 items; pictures at most 200 MB) | `clipboard\` |
 | Screenshots, until you delete them | `screenshots\` |
 | Notes, tasks and reminders | `notes.json`, `todos.json`, `reminders.json` |
-| The links of the calendars you follow, always encrypted | `calendars.json` |
+| The links of the calendars you follow and their events as last read, always encrypted | `calendars.json`, `calendar-events.json` |
 | How long each app was in use, for at most 14 days | `screentime.json` |
 | The icons of the websites in the AI tab | `site-icons\` |
 | What Windows' taskbar looked like, to give it back | `taskbar-hidden.txt` |

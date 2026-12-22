@@ -393,7 +393,8 @@ often than daily, are not worked out: such an event is shown once.
 A title is kept to 200 characters (`TITLE_MOST`) and drawn on up to about four
 lines (`Row::fit` in `calendar/panel.rs`). `calendar/feeds.rs`
 keeps the links sealed with DPAPI in `data\calendars.json`, fetches every 30
-minutes on its own thread and holds the events in memory only. The secret link
+minutes on its own thread and keeps the last events read, sealed, in
+`data\calendar-events.json` (this fork). The secret link
 is never logged or shown. Settings' page is `settings/calendars.rs`.
 
 ## Where it stands

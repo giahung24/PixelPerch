@@ -817,3 +817,4 @@ Type three letters or more and choose from the list	הקלידו שלוש אות
 Type at least 3 letters	הקלידו לפחות 3 אותיות
 Press Enter to show no weather	הקישו Enter כדי לא להציג מזג אוויר
 The server refused the link ({}): is the calendar still public, and allowed on this network?	השרת דחה את הקישור ({}): האם היומן עדיין ציבורי ומותר ברשת הזו?
+updated {}	עודכן: {}

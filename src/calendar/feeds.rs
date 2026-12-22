@@ -1,7 +1,9 @@
 //! Calendars followed by their secret link (Google Calendar, Outlook,
 //! Todoist): read only, never written to. The links are kept sealed for this
 //! Windows user in `data\calendars.json` (see `clipboard::secret`), and the
-//! events fetched every half hour and kept in memory only.
+//! events fetched every half hour. The last ones read are kept too, sealed
+//! in `data\calendar-events.json`: a network may block the calendar's
+//! server (this fork), and the app may start there.
 
 use std::collections::HashSet;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -64,6 +66,18 @@ pub struct Feed {
     colour_index: usize,
     /// Events found the last time it was read; `None` before.
     pub count: Option<usize>,
+    /// When that was (local minutes, `remind::now`).
+    pub read_at: Option<i64>,
+}
+
+/// A calendar's events as last read, as kept on disk.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct KeptEvents {
+    /// Whose they are.
+    link: String,
+    read_at: i64,
+    /// Title, start, end, all day (`Event`).
+    events: Vec<(String, i64, i64, bool)>,
 }
 
 /// Without the link: it is secret.
@@ -125,6 +139,9 @@ fn state() -> std::sync::MutexGuard<'static, State> {
     let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
     if !s.loaded {
         s.feeds = load();
+        if !s.feeds.is_empty() {
+            take_kept(&mut s, kept::load(&events_file()));
+        }
         s.loaded = true;
     }
     s
@@ -132,6 +149,43 @@ fn state() -> std::sync::MutexGuard<'static, State> {
 
 fn file() -> std::path::PathBuf {
     data_dir().join("calendars.json")
+}
+
+fn events_file() -> std::path::PathBuf {
+    data_dir().join("calendar-events.json")
+}
+
+/// Gives each calendar followed the events kept for it.
+fn take_kept(s: &mut State, all: Vec<KeptEvents>) {
+    for k in all {
+        let Some(f) = s.feeds.iter_mut().find(|f| f.link == k.link) else { continue };
+        (f.count, f.read_at) = (Some(k.events.len()), Some(k.read_at));
+        let id = f.id;
+        s.events.extend(k.events.into_iter().map(|(title, start, end, all_day)| (id, Event { title: title.into(), start, end, all_day })));
+    }
+}
+
+/// What is kept of the calendars followed that were ever read.
+fn to_keep(s: &State) -> Vec<KeptEvents> {
+    let events = |id: u64| s.events.iter().filter(|(of, _)| *of == id).map(|(_, e)| (e.title.to_string(), e.start, e.end, e.all_day)).collect();
+    s.feeds.iter().filter_map(|f| Some(KeptEvents { link: f.link.clone(), read_at: f.read_at?, events: events(f.id) })).collect()
+}
+
+/// Keeps the events as they are now. Only the fetching thread does, so a
+/// calendar removed meanwhile is never written back.
+fn keep_events() {
+    let all = to_keep(&state());
+    let done = if all.is_empty() {
+        match std::fs::remove_file(events_file()) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
+    } else {
+        serde_json::to_vec(&all).map_err(Into::into).and_then(|b| kept::write_sealed(&events_file(), &b))
+    };
+    if let Err(e) = done {
+        log::debug(&format!("keeping the calendars' events failed: {e}"));
+    }
 }
 
 /// Loads the calendars and fetches their events now and every half hour,
@@ -152,7 +206,7 @@ fn load() -> Vec<Feed> {
     kept.into_iter()
         .filter_map(|k| {
             let link = secret::unseal(&k.link)?;
-            Some(Feed { id: new_id(), name: k.name, link, colour: COLOURS[k.colour % COLOURS.len()], colour_index: k.colour, count: None })
+            Some(Feed { id: new_id(), name: k.name, link, colour: COLOURS[k.colour % COLOURS.len()], colour_index: k.colour, count: None, read_at: None })
         })
         .collect()
 }
@@ -183,6 +237,11 @@ fn wake() {
 fn run(tx: &EventSender, woken: &Receiver<()>) {
     let mut fetched: Option<Instant> = None;
     let mut noted: HashSet<(i64, std::sync::Arc<str>)> = HashSet::new();
+    // Those kept from before show at once: fetching can take a minute, or
+    // fail.
+    if !state().events.is_empty() {
+        tx.send(AppEvent::CalendarsChanged);
+    }
     loop {
         if fetched.is_none_or(|t| t.elapsed() >= EVERY) {
             fetch_all();
@@ -197,7 +256,11 @@ fn run(tx: &EventSender, woken: &Receiver<()>) {
             }
         }
         match woken.recv_timeout(LOOK) {
-            Ok(()) => fetched = None,
+            // One was added or removed.
+            Ok(()) => {
+                keep_events();
+                fetched = None;
+            }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => return,
         }
@@ -247,20 +310,24 @@ fn fetch_all() {
             (id, found)
         })
         .collect();
-    apply(&mut state(), fetched);
+    if apply(&mut state(), fetched, remind::now()) {
+        keep_events();
+    }
 }
 
 /// Takes in what was fetched: for calendars still followed only (one may
 /// have been removed meanwhile), and one that couldn't be read keeps the
-/// events it had.
-fn apply(s: &mut State, fetched: Vec<(u64, Result<Vec<Event>, Check>)>) {
+/// events it had. Whether any was read.
+fn apply(s: &mut State, fetched: Vec<(u64, Result<Vec<Event>, Check>)>, now: i64) -> bool {
+    let mut any = false;
     for (id, found) in fetched {
         let Ok(list) = found else { continue };
         let Some(feed) = s.feeds.iter_mut().find(|f| f.id == id) else { continue };
-        feed.count = Some(list.len());
+        (feed.count, feed.read_at, any) = (Some(list.len()), Some(now), true);
         s.events.retain(|(of, _)| *of != id);
         s.events.extend(list.into_iter().map(|e| (id, e)));
     }
+    any
 }
 
 /// Stops following calendar `i` and forgets its events, not the others'.
@@ -361,7 +428,7 @@ pub fn add(text: &str) {
                 let colour_index = free_colour(&s.feeds);
                 let count = events.len();
                 let id = new_id();
-                s.feeds.push(Feed { id, name: name.clone(), link, colour: COLOURS[colour_index], colour_index, count: Some(count) });
+                s.feeds.push(Feed { id, name: name.clone(), link, colour: COLOURS[colour_index], colour_index, count: Some(count), read_at: Some(remind::now()) });
                 s.events.extend(events.into_iter().map(|e| (id, e)));
                 save(&s.feeds);
                 Check::Found { name, events: count }
@@ -421,7 +488,7 @@ pub fn colours_on(d: Day) -> Vec<Rgba> {
 pub fn pretend(names: &[&str], events: Vec<(usize, Event)>) {
     let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
     s.loaded = true;
-    s.feeds = names.iter().enumerate().map(|(i, n)| Feed { id: i as u64, name: (*n).into(), link: String::new(), colour: COLOURS[i], colour_index: i, count: Some(events.iter().filter(|(f, _)| *f == i).count()) }).collect();
+    s.feeds = names.iter().enumerate().map(|(i, n)| Feed { id: i as u64, name: (*n).into(), link: String::new(), colour: COLOURS[i], colour_index: i, count: Some(events.iter().filter(|(f, _)| *f == i).count()), read_at: Some(0) }).collect();
     s.events = events.into_iter().map(|(i, e)| (i as u64, e)).collect();
 }
 
@@ -495,7 +562,7 @@ mod tests {
     }
 
     fn followed(id: u64, link: &str) -> Feed {
-        Feed { id, name: format!("f{id}"), link: link.into(), colour: COLOURS[id as usize % COLOURS.len()], colour_index: id as usize, count: None }
+        Feed { id, name: format!("f{id}"), link: link.into(), colour: COLOURS[id as usize % COLOURS.len()], colour_index: id as usize, count: None, read_at: None }
     }
 
     fn three() -> State {
@@ -511,7 +578,7 @@ mod tests {
         let mut s = three();
         let fetched = vec![(1, Ok(vec![ev(10, false)])), (2, Ok(vec![ev(20, false)])), (3, Ok(vec![ev(30, false)]))];
         drop_feed(&mut s, 1);
-        apply(&mut s, fetched);
+        apply(&mut s, fetched, 0);
         assert_eq!(ids_of(&s), [(1, 10), (3, 30)]);
         assert_eq!(s.feeds.iter().map(|f| f.count).collect::<Vec<_>>(), [Some(1), Some(1)]);
     }
@@ -519,16 +586,33 @@ mod tests {
     #[test]
     fn a_calendar_that_cant_be_read_keeps_its_last_events() {
         let mut s = three();
-        apply(&mut s, vec![(1, Ok(vec![ev(10, false)])), (2, Ok(vec![ev(20, false), ev(21, false)]))]);
-        apply(&mut s, vec![(1, Err(Check::NoAnswer(0))), (2, Ok(vec![ev(22, false)]))]);
+        apply(&mut s, vec![(1, Ok(vec![ev(10, false)])), (2, Ok(vec![ev(20, false), ev(21, false)]))], 0);
+        apply(&mut s, vec![(1, Err(Check::NoAnswer(0))), (2, Ok(vec![ev(22, false)]))], 0);
         assert_eq!(ids_of(&s), [(1, 10), (2, 22)]);
         assert_eq!(s.feeds[0].count, Some(1), "still the last count");
     }
 
     #[test]
+    fn the_events_kept_are_there_at_the_next_start_for_calendars_still_followed() {
+        let mut s = three();
+        assert!(to_keep(&s).is_empty(), "never read");
+        assert!(apply(&mut s, vec![(1, Ok(vec![ev(11, false)])), (2, Ok(Vec::new())), (3, Err(Check::NoAnswer(0)))], 500));
+        let kept: Vec<KeptEvents> = serde_json::from_slice(&serde_json::to_vec(&to_keep(&s)).unwrap()).unwrap();
+        assert_eq!(kept.iter().map(|k| (k.link.as_str(), k.read_at, k.events.len())).collect::<Vec<_>>(), [("https://a.com/1", 500, 1), ("https://a.com/2", 500, 0)]);
+        // Started again, with the ids of that start.
+        let mut next = State { loaded: true, feeds: vec![followed(7, "https://a.com/1"), followed(8, "https://a.com/3")], events: Vec::new(), check: Check::Idle };
+        take_kept(&mut next, kept);
+        assert_eq!(next.events, [(7, ev(11, false))]);
+        assert_eq!(next.feeds.iter().map(|f| (f.count, f.read_at)).collect::<Vec<_>>(), [(Some(1), Some(500)), (None, None)]);
+        // Blocked: they stay, and so does when they were read.
+        assert!(!apply(&mut next, vec![(7, Err(Check::Refused(403)))], 900));
+        assert_eq!((next.events.len(), next.feeds[0].read_at), (1, Some(500)));
+    }
+
+    #[test]
     fn removing_a_calendar_leaves_the_others_events() {
         let mut s = three();
-        apply(&mut s, vec![(1, Ok(vec![ev(10, false)])), (2, Ok(vec![ev(20, false)])), (3, Ok(vec![ev(30, false)]))]);
+        apply(&mut s, vec![(1, Ok(vec![ev(10, false)])), (2, Ok(vec![ev(20, false)])), (3, Ok(vec![ev(30, false)]))], 0);
         drop_feed(&mut s, 0);
         assert_eq!(ids_of(&s), [(2, 20), (3, 30)]);
         drop_feed(&mut s, 9);
@@ -553,7 +637,7 @@ mod tests {
 
     #[test]
     fn each_calendar_gets_a_colour_of_its_own() {
-        let feed = |c: usize| Feed { id: c as u64, name: String::new(), link: String::new(), colour: COLOURS[c], colour_index: c, count: None };
+        let feed = |c: usize| Feed { id: c as u64, name: String::new(), link: String::new(), colour: COLOURS[c], colour_index: c, count: None, read_at: None };
         assert_eq!(free_colour(&[]), 0);
         assert_eq!(free_colour(&[feed(0), feed(2)]), 1);
         let all: Vec<Feed> = (0..COLOURS.len()).map(feed).collect();

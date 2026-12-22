@@ -16,7 +16,15 @@ const SEALED: &[u8] = b"sealed:";
 /// Writes `file` whole or not at all. The Store asks for encryption, so its
 /// copy seals everything for this Windows account.
 pub fn write(file: &Path, bytes: Vec<u8>) -> io::Result<()> {
-    let bytes = if STORE { sealed(&bytes).ok_or_else(|| io::Error::other("not encrypted"))? } else { bytes };
+    if STORE { write_sealed(file, &bytes) } else { put(file, &bytes) }
+}
+
+/// The same, for this Windows account's eyes only in every copy.
+pub fn write_sealed(file: &Path, bytes: &[u8]) -> io::Result<()> {
+    put(file, &sealed(bytes).ok_or_else(|| io::Error::other("not encrypted"))?)
+}
+
+fn put(file: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut new = file.as_os_str().to_owned();
     new.push(".tmp");
     std::fs::write(&new, bytes)?;
