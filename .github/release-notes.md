@@ -1,6 +1,6 @@
-A weather popup that moves, and websites' own icons.
+Every weather picture moves, and the right icon in the tray.
 
-- The big picture in the weather popup moves, after Meteocons' animated icons: the sun's rays turn, the moon rocks, clouds rise and fall, rain and snow fall, lightning flashes, fog drifts. Windows moves it, so it costs nothing while it runs; it stands still when Windows' animation effects are off.
-- A website you added to the AI tab shows its own icon instead of the globe. It is asked of the site once, the first time its tile shows, and kept.
+- All the pictures in the weather popup move now, the row of hours and days too, not only the big one. Turning the wheel through the hours keeps them moving; only the dock's own picture stands still.
+- After an update, PixelPier's icon on the dock's tray is the new one at once, instead of the old purple one until a restart.
 
 With an earlier version installed, PixelPier offers this one by itself within ten minutes.
