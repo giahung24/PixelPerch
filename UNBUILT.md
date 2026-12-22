@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below but the last three rows are built**: the four rows before them in run 51071050454 (commit `a805a08`), the rest in release v0.0.8
+**All of the commits below but the last five rows are built**: the four rows before them in run 51071050454 (commit `a805a08`), the rest in release v0.0.8
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -50,6 +50,8 @@ stays until then, for tracing a bug back.
 | `4379ed4` | 30 | the player's buttons stand before the title | `taskbar/left.rs` (`parts`) | each button does its own thing and lights up where it is; the title still opens the music popup. **Not built yet** |
 | `a4b0c3f` | 31 | an iCloud `webcal://` link "didn't answer" on the PC; the company network blocks iCloud. A link copied as `[words](address)` is unwrapped now, and Settings tells no answer (with Windows' code) from a refusal (with the server's status) | `calendar/feeds.rs` (`unwrapped`, `normal_link`, `fetch`), `net.rs` (`Net::answer`), `settings/calendars.rs` | paste the iCloud link again: it is followed, or the message has a number to go on. **Not built yet** |
 | `7bdaf43` | 32 | a followed calendar's last events are kept on disk, sealed, and shown at the start; Settings says when they were read | `calendar/feeds.rs` (`take_kept`, `to_keep`, `keep_events`), `kept.rs` (`write_sealed`), `settings/calendars.rs` (`state_of`, `when`) | read the calendar on a free network, quit, start on the company's: the events are there, with the old time in Settings; a calendar removed takes its events out of `calendar-events.json`. **Not built yet** |
+| `c3b2805` | 33 | Outlook's tray icon doesn't show on the dock; the cause isn't known. Two ways an icon could be missed are closed: one changed but never seen added, and one known only by GUID | `tray/store.rs` (`take_changed`), `tray/held.rs` (`find_missing`, `still_holds`), `tray/host.rs` (`on_icon`), `tray/parse.rs` (`icon_query`) | Outlook minimised to the tray: its icon is on the dock or under "^", and a click opens it; no icons of apps that are closed, or that hide theirs, turn up. **Not built yet** |
+| `c3b2805` | 34 | tray icons are dragged from the dock to "^" (or off the dock) and from the "^" flyout to the dock | `taskbar/drag.rs` (`leaves_dock`, `dock_under_flyout`), `taskbar/traybar.rs` (`keep_tray_icon`), `config/mod.rs` | both ways, with the tip saying what letting go does; with nothing hidden yet, dragging one off the dock brings "^"; moving the last one out closes the flyout; Esc or Alt+Tab while dragging moves nothing; it holds after a restart. **Not built yet** |
 
 ## How these are checked
 
