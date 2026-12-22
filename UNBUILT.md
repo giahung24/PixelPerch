@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below but the last row are built**: release v0.0.7 (run 51028450124, commit `d28a77f`)
+**All of the commits below but the last two rows are built**: release v0.0.7 (run 51028450124, commit `d28a77f`)
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -42,6 +42,7 @@ stays until then, for tracing a bug back.
 | `63301ed` | 23 | after an update the dock's tray showed PixelPier's old icon until a restart: our icon first reaches Windows' hidden taskbar (it is added before the dock starts), and the dock then took it from there with the picture Windows had saved, which its hidden bar never refreshes. Our own icon is now taken from our program | `taskbar/tray/held.rs` (`held_icon`, `own_icon`) | after the next update (or with an old `IconSnapshot`), the tray shows the blue icon at once; its menu still opens on a click. Built: release v0.0.7 |
 | `4db2d6e` | 11b+ | every picture in the weather popup moves, the hours' and days' too, not only the big one (the dock's stays still). Each picture's parts are in one holder; the wheel moves a picture that stays the same and makes again only those that changed | `render/sky_live.rs` (`show`, `place`, `fill`), `taskbar/weatherpop.rs` (`skies`), `taskbar/weatherbar.rs`, `taskbar/flyout.rs` | the row's pictures move and sit where the still ones did, in both Hours and Days; turning the wheel doesn't make the others jump or restart; rain drops don't fall onto the temperatures. Built: release v0.0.7 |
 | `dd78986` | 24 | the network, the speaker and the battery stand 24 apart (30 before); the speaker shows its unlit waves faint; the clock's line is the date, then the time, in 13 DIP (12 before) | `taskbar/layout.rs` (`GROUP_W`, `GROUP_END`, `Contents::tight`, `clock_line_len`), `taskbar/bar.rs` (`with_group_ends`, `WAVES_OFF`, `clock_line`) | the group's highlight keeps the same room at both ends, and hovering or clicking at its very ends still works; the faint waves lie exactly under the lit ones; the date and time aren't cut, also with AM/PM or a long date format. **Not built yet** |
+| `15dd8ea` | 25 | Settings, Behaviour: "Notifications stay for" 5 to 30 s, or Always at the slider's end (`[taskbar] note_seconds`, 8 by default; it was 5 or 8 by kind); no time passes while the pointer is on the card, and a note has a second at least once it leaves; reminders stay as before | `taskbar/notepop.rs` (`Notes::clock`, `hold`, `release`, `next_wait`), `taskbar/notebar.rs` (`NotePop::track`), `config/mod.rs`, `settings/model.rs` (`slider_words`), `popups/mod.rs`, i18n | a 5 s timer's note stays while pointed at, goes on counting after; closing one of two by its cross keeps the other waiting while the pointer is still on the card; when the pointer isn't on the smaller card any more, the rest still go (no note stuck). **Not built yet** |
 
 ## How these are checked
 
