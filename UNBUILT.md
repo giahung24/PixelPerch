@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below but the last two rows are built**: the four rows before them in run 51071050454 (commit `a805a08`), the rest in release v0.0.8
+**All of the commits below but the last three rows are built**: the four rows before them in run 51071050454 (commit `a805a08`), the rest in release v0.0.8
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -49,6 +49,7 @@ stays until then, for tracing a bug back.
 | `d6ba09d` | 29 | Settings, Weather: a list of towns ("Bordeaux, France") under the box from the third letter on; only one of them can be chosen | `settings/places.rs`, `settings/window.rs` (`draw_towns`, `save_town`), `widgets/weather.rs` (`find`), `config/mod.rs` (`WidgetsCfg::asked`), `widgets/panel.rs`, `taskbar/mod.rs` | never asked the real service from here: the list comes for "Bor", the weather changes once a town is taken; clicks on the list don't reach the rows under it; the old place still works until another is chosen; a click elsewhere keeps the old one. Built: run 51071050454, not released |
 | `4379ed4` | 30 | the player's buttons stand before the title | `taskbar/left.rs` (`parts`) | each button does its own thing and lights up where it is; the title still opens the music popup. **Not built yet** |
 | `a4b0c3f` | 31 | an iCloud `webcal://` link "didn't answer" on the PC; the company network blocks iCloud. A link copied as `[words](address)` is unwrapped now, and Settings tells no answer (with Windows' code) from a refusal (with the server's status) | `calendar/feeds.rs` (`unwrapped`, `normal_link`, `fetch`), `net.rs` (`Net::answer`), `settings/calendars.rs` | paste the iCloud link again: it is followed, or the message has a number to go on. **Not built yet** |
+| `7bdaf43` | 32 | a followed calendar's last events are kept on disk, sealed, and shown at the start; Settings says when they were read | `calendar/feeds.rs` (`take_kept`, `to_keep`, `keep_events`), `kept.rs` (`write_sealed`), `settings/calendars.rs` (`state_of`, `when`) | read the calendar on a free network, quit, start on the company's: the events are there, with the old time in Settings; a calendar removed takes its events out of `calendar-events.json`. **Not built yet** |
 
 ## How these are checked
 
