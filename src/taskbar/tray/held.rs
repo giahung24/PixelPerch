@@ -17,7 +17,8 @@ use windows::Win32::Graphics::Imaging::{
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateIconFromResourceEx, FindWindowExW, GetShellWindow, GetWindowThreadProcessId, HWND_MESSAGE, LR_DEFAULTCOLOR, PostMessageW, RegisterWindowMessageW,
+    CreateIconFromResourceEx, FindWindowExW, GetShellWindow, GetWindowThreadProcessId, HICON, HWND_MESSAGE, IMAGE_ICON, LR_DEFAULTCOLOR, LR_DEFAULTSIZE, LoadImageW,
+    PostMessageW, RegisterWindowMessageW,
     SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_COPYDATA, WM_MOUSEMOVE, WM_USER,
 };
 
@@ -122,8 +123,9 @@ pub fn ask_again(hwnds: &[u32]) {
 fn held_icon(s: &IconSetting, w: &Owner, uid: u32) -> Icon {
     let (tip, png) = read_look(&s.key);
     let hwnd = HWND(wide_handle(w.hwnd) as *mut _);
+    let ours = w.pid == std::process::id();
     // Any message reaches an ordinary app, so only an admin app's can be told.
-    let callback = if w.pid == std::process::id() {
+    let callback = if ours {
         Some(WM_APP_TRAY)
     } else if sys::needs_admin(w.pid) {
         // A pointer passing over the icon: what Windows itself sends.
@@ -136,7 +138,10 @@ fn held_icon(s: &IconSetting, w: &Owner, uid: u32) -> Icon {
         hwnd: w.hwnd,
         uid,
         callback: callback.unwrap_or(0),
-        icon: png.and_then(|b| icon_from_png(&b)),
+        // Windows keeps the picture it last showed, and its own bar is hidden:
+        // after an update ours would still be the old one, so it comes from
+        // our program instead.
+        icon: if ours { own_icon() } else { png.and_then(|b| icon_from_png(&b)) },
         tip,
         hidden: false,
         // Not kept either: with this one the app gets every message it may be
@@ -144,6 +149,15 @@ fn held_icon(s: &IconSetting, w: &Owner, uid: u32) -> Icon {
         version: VERSION_3,
         exe: s.exe.clone(),
     }
+}
+
+/// Our own program's icon (resource 1, as the tray icon is added with), at
+/// the size `LoadIconW` gives it.
+fn own_icon() -> Option<Arc<OwnedIcon>> {
+    let inst = unsafe { windows::Win32::System::LibraryLoader::GetModuleHandleW(None) }.ok()?;
+    // Without LR_SHARED the icon is ours to destroy.
+    let h = unsafe { LoadImageW(Some(inst.into()), windows::core::PCWSTR(1 as _), IMAGE_ICON, 0, 0, LR_DEFAULTCOLOR | LR_DEFAULTSIZE) }.ok()?;
+    Some(Arc::new(OwnedIcon::new(HICON(h.0))))
 }
 
 fn icon_from_png(png: &[u8]) -> Option<Arc<OwnedIcon>> {
