@@ -159,6 +159,15 @@ impl Host {
             return b.clone();
         }
         let b = icon_bitmap(&self.dev, h, px.max(1) as u32).map_err(|e| log::debug(&format!("tray icon picture failed: {e}"))).ok();
+        // One taken from Windows' taskbar has only the picture Windows kept,
+        // 16 px for the new Outlook: too small on a dense screen. Its app's
+        // own icon is sharp at any size; else the small one is made larger.
+        let small = b.as_ref().is_none_or(|b| (unsafe { b.GetPixelSize() }.width as i32) < px);
+        let b = if small && icon.callback == 0 && away_window(icon).is_some() {
+            icons::shell_icon(&self.dev, &opens_with(icon), px).or_else(|_| icons::hicon_bitmap(&self.dev, h, px)).ok().or(b)
+        } else {
+            b
+        };
         self.tray_view.bitmaps.insert(key, b.clone());
         b
     }

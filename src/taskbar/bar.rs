@@ -135,6 +135,8 @@ const GLYPH_SOUND: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
 const GLYPH_SOUND_MUTED: char = '\u{E74F}';
 /// How strong the waves that aren't on are drawn (this fork).
 const WAVES_OFF: f32 = 0.35;
+/// The line through the network's icon while offline (DIP).
+const STRIKE_LINE: f32 = 1.4;
 /// Quick settings: sliders.
 const GLYPH_QUICK: char = '\u{E9E9}';
 /// The toolbox's two cards keep this line however much the icon grows: a
@@ -1537,10 +1539,9 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         language(p, cell, theme, l, side.is_vertical());
     }
     if let Some(cell) = parts.net {
-        let icon = scene.net.map(|n| net_look(n, theme));
-        match (icon, scene.net_rates) {
-            (_, Some(rates)) => net_speed(p, cell, icon, rates, theme, side.is_vertical()),
-            (Some((glyph, color)), None) => p.icon(glyph, cell, MIC_ICON, color),
+        match (scene.net, scene.net_rates) {
+            (net, Some(rates)) => net_speed(p, cell, net, rates, theme, side.is_vertical()),
+            (Some(n), None) => net_sign(p, cell, n, theme),
             (None, None) => {}
         }
     }
@@ -1838,6 +1839,22 @@ fn toolbox_cards(cell: RectF, size: f32) -> (RectF, RectF) {
     (at(d, -d), at(-d, d))
 }
 
+/// The network's icon, centred in `cell`; offline it is struck through (this
+/// fork), as faint alone looked like a weak connection.
+fn net_sign(p: &mut Painter, cell: RectF, n: Net, theme: &Theme) {
+    let (glyph, color) = net_look(n, theme);
+    p.icon(glyph, cell, MIC_ICON, color);
+    if n == Net::Offline {
+        p.stroke(&strike(cell, MIC_ICON), STRIKE_LINE, theme.text);
+    }
+}
+
+/// The line through an icon `size` across, from its top left corner down.
+fn strike(cell: RectF, size: f32) -> [Vector2; 2] {
+    let (cx, cy, d) = (cell.x + cell.w / 2.0, cell.y + cell.h / 2.0, size * 0.42);
+    [Vector2 { x: cx - d, y: cy - d }, Vector2 { x: cx + d, y: cy + d }]
+}
+
 /// Wi-Fi by its bars, a cable when wired, a faint Wi-Fi when offline.
 fn net_look(n: Net, theme: &Theme) -> (char, Rgba) {
     match n {
@@ -1881,20 +1898,20 @@ fn language(p: &mut Painter, cell: RectF, theme: &Theme, l: &super::lang::LangLa
 
 /// The network's speed down and up, beside its icon (under it down a side),
 /// or alone when the icon is off.
-fn net_speed(p: &mut Painter, cell: RectF, icon: Option<(char, Rgba)>, rates: (f64, f64), theme: &Theme, vertical: bool) {
+fn net_speed(p: &mut Painter, cell: RectF, net: Option<Net>, rates: (f64, f64), theme: &Theme, vertical: bool) {
     let (down, up) = super::net::speed_lines(rates);
     let (spot, rest, align) = if vertical {
-        let top = if icon.is_some() { TRAY_W } else { 0.0 };
+        let top = if net.is_some() { TRAY_W } else { 0.0 };
         (RectF { h: TRAY_W, ..cell }, RectF { y: cell.y + top, h: cell.h - top, ..cell }, Align::Center)
     } else {
         // Icon and lines centred together, the arrows lined up.
         let st = TextStyle { size: SPEED_TEXT, ..TextStyle::default() };
         let text_w = p.text_width(&down, &st).max(p.text_width(&up, &st)).ceil();
-        let (spot, x) = speed_spots(cell, icon.is_some(), text_w);
+        let (spot, x) = speed_spots(cell, net.is_some(), text_w);
         (spot, RectF { x, w: text_w + 1.0, ..cell }, Align::Left)
     };
-    if let Some((glyph, color)) = icon {
-        p.icon(glyph, spot, MIC_ICON, color);
+    if let Some(n) = net {
+        net_sign(p, spot, n, theme);
     }
     let st = TextStyle { size: SPEED_TEXT, color: theme.text, align, ..TextStyle::default() };
     let (mid, line) = (rest.y + rest.h / 2.0, SPEED_TEXT + 3.0);
@@ -1959,6 +1976,8 @@ mod tests {
         assert_eq!(net_look(Net::Wifi(Some(3)), &t).0, GLYPH_WIFI_3);
         assert_eq!(net_look(Net::Wired, &t), (GLYPH_WIRED, t.text));
         assert_eq!(net_look(Net::Offline, &t), (GLYPH_WIFI, t.subtext));
+        let [a, b] = strike(RectF { x: 10.0, y: 0.0, w: 24.0, h: 40.0 }, 15.0);
+        assert!(a.x + b.x == 44.0 && a.y + b.y == 40.0 && a.x < b.x && a.y < b.y);
     }
 
     #[test]
