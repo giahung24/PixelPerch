@@ -817,3 +817,5 @@ Type at least 3 letters	Введите не меньше 3 букв
 Press Enter to show no weather	Нажмите Enter, чтобы не показывать погоду
 The server refused the link ({}): is the calendar still public, and allowed on this network?	Сервер отклонил ссылку ({}): календарь всё ещё открыт и разрешён в этой сети?
 updated {}	обновлено: {}
+Release to keep it on the dock	Отпустите, чтобы оставить в доке
+Release to put it with the hidden icons	Отпустите, чтобы убрать к скрытым значкам

@@ -1,15 +1,19 @@
 //! Dragging app buttons, and tray icons, along the dock to put them in
-//! another order. The others make way as the pointer passes them. Pinned
+//! another order. The others make way as the pointer passes them. A tray
+//! icon let go on "^", or well off the dock, goes under "^"; one of those
+//! let go on the dock stays there (this fork). Pinned
 //! apps and tray icons keep their new order for good; the rest, until they
 //! close.
 
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
-use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXDRAG};
+use windows::Win32::Foundation::POINT;
+use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM_CXDRAG};
 
 use super::Host;
 use super::bar::BarHit;
-use super::tray::order_key;
-use crate::layout::RectF;
+use super::tray::{order_key, windows_sign};
+use crate::i18n::tr;
+use crate::layout::{RectF, RectI};
 
 /// A button held down, and dragged once the pointer has moved enough.
 pub(super) struct Press {
@@ -20,6 +24,24 @@ pub(super) struct Press {
     dragging: bool,
     /// A tray icon, `key` its order key.
     tray: bool,
+    /// Let go here, it goes under "^".
+    leaving: bool,
+}
+
+/// How far off the dock a tray icon is dragged to leave it (DIP).
+const OFF_DOCK: f32 = 24.0;
+
+/// Whether `at` is more than `by` outside `r` (px).
+fn is_off(r: RectI, at: (i32, i32), by: i32) -> bool {
+    at.0 < r.left - by || at.0 >= r.right + by || at.1 < r.top - by || at.1 >= r.bottom + by
+}
+
+fn cursor() -> (i32, i32) {
+    let mut p = POINT::default();
+    unsafe {
+        let _ = GetCursorPos(&mut p);
+    }
+    (p.x, p.y)
 }
 
 /// The button a pointer at `pos` (along the dock) is on, the ends reaching
@@ -48,6 +70,8 @@ pub(super) struct FlyoutPress {
     icon: usize,
     at: (i32, i32),
     dragging: bool,
+    /// Over the dock: let go here, it stays on it.
+    leaving: bool,
 }
 
 /// `list` with the item at `from` moved to `to`.
@@ -63,7 +87,7 @@ pub fn moved<T: Clone>(list: &[T], from: usize, to: usize) -> Vec<T> {
 impl Host {
     /// The button went down on the "^" flyout's icon `icon`, at `at` (px).
     pub(super) fn flyout_press(&mut self, icon: Option<usize>, at: (i32, i32)) {
-        self.flyout_press = icon.map(|icon| FlyoutPress { icon, at, dragging: false });
+        self.flyout_press = icon.map(|icon| FlyoutPress { icon, at, dragging: false, leaving: false });
     }
 
     /// The pointer moved in the "^" flyout with the button down, over icon
@@ -81,6 +105,14 @@ impl Host {
             }
             self.tip.hide();
         }
+        let leaving = self.dock_under_flyout().filter(|(_, r)| !is_off(*r, cursor(), 0));
+        if leaving.is_some() != p.leaving {
+            p.leaving = leaving.is_some();
+            match leaving {
+                Some((i, r)) => self.drop_tip(i, tr("Release to keep it on the dock"), r),
+                None => self.tip.hide(),
+            }
+        }
         if let Some(to) = over.filter(|to| *to != p.icon) {
             self.move_tray_icon(true, p.icon, to);
             p.icon = to;
@@ -90,14 +122,37 @@ impl Host {
     }
 
     /// The button came up in the "^" flyout; whether it ends a drag (and so
-    /// isn't a click).
-    pub(super) fn flyout_release(&mut self) -> bool {
-        let Some(_) = self.flyout_press.take().filter(|p| p.dragging) else { return false };
+    /// isn't a click). A drag broken off (not `dropped`) moves nothing to the
+    /// dock.
+    pub(super) fn flyout_release(&mut self, dropped: bool) -> bool {
+        let Some(p) = self.flyout_press.take().filter(|p| p.dragging) else { return false };
         unsafe {
             let _ = ReleaseCapture();
         }
         self.save_tray_order();
+        if p.leaving {
+            self.tip.hide();
+            if let Some(key) = self.tray_view.more.get(p.icon).map(order_key).filter(|_| dropped) {
+                self.keep_tray_icon(&key, true);
+            }
+        }
         true
+    }
+
+    /// The part of the dock with the tray that the open "^" flyout belongs
+    /// to, and where it is on screen.
+    fn dock_under_flyout(&self) -> Option<(usize, RectI)> {
+        let bar = self.flyout.as_ref()?.bar;
+        let i = (bar < self.bars.len()).then(|| self.status_holder(bar))?;
+        Some((i, self.bars[i].frame()))
+    }
+
+    /// Whether the dragged tray icon known as `key` would leave dock `i` if
+    /// let go now. Windows' own signs always stay in sight.
+    fn leaves_dock(&self, i: usize, key: &str, x: i32, y: i32) -> bool {
+        let sign = self.tray_view.shown.iter().any(|ic| order_key(ic) == key && windows_sign(ic.id).is_some());
+        let far = (OFF_DOCK * self.bars[i].monitor.scale) as i32;
+        !sign && (self.bars[i].hit(x, y) == Some(BarHit::Chevron) || is_off(self.bars[i].frame(), cursor(), far))
     }
 
     pub(super) fn save_tray_order(&self) {
@@ -106,8 +161,8 @@ impl Host {
 
     pub(super) fn on_press(&mut self, i: usize, x: i32, y: i32) {
         self.press = match self.bars[i].hit(x, y) {
-            Some(BarHit::Task(g)) => self.bar_groups(i).get(g).map(|g| Press { bar: i, key: g.key.clone(), at: (x, y), dragging: false, tray: false }),
-            Some(BarHit::Tray(k)) => self.tray_view.shown.get(k).map(|ic| Press { bar: i, key: order_key(ic), at: (x, y), dragging: false, tray: true }),
+            Some(BarHit::Task(g)) => self.bar_groups(i).get(g).map(|g| Press { bar: i, key: g.key.clone(), at: (x, y), dragging: false, tray: false, leaving: false }),
+            Some(BarHit::Tray(k)) => self.tray_view.shown.get(k).map(|ic| Press { bar: i, key: order_key(ic), at: (x, y), dragging: false, tray: true, leaving: false }),
             _ => None,
         };
     }
@@ -137,6 +192,19 @@ impl Host {
         let vertical = self.side.is_vertical();
         let pos = if vertical { y } else { x } as f32 / self.bars[i].monitor.scale;
         if tray {
+            let leaving = self.leaves_dock(i, &key, x, y);
+            let was = self.press.as_mut().is_some_and(|p| std::mem::replace(&mut p.leaving, leaving));
+            if leaving {
+                let at = self.tray_view.shown.iter().position(|ic| order_key(ic) == key).map(BarHit::Tray);
+                let anchor = self.bars[i].part_on_screen(BarHit::Chevron).or_else(|| self.bars[i].part_on_screen(at?));
+                if let Some(anchor) = anchor.filter(|_| !was) {
+                    self.drop_tip(i, tr("Release to put it with the hidden icons"), anchor);
+                }
+                return;
+            }
+            if was {
+                self.tip.hide();
+            }
             return self.drag_tray_to(i, &key, pos, vertical);
         }
         let groups = self.bar_groups(i);
@@ -173,14 +241,21 @@ impl Host {
     }
 
     /// The button came up, or the drag was broken off. Whether it ends a
-    /// drag (and so isn't a click).
-    pub(super) fn end_press(&mut self) -> bool {
+    /// drag (and so isn't a click). Broken off (not `dropped`), a tray icon
+    /// doesn't leave the dock.
+    pub(super) fn end_press(&mut self, dropped: bool) -> bool {
         let Some(p) = self.press.take().filter(|p| p.dragging) else { return false };
         unsafe {
             let _ = ReleaseCapture();
         }
         if p.tray {
             self.save_tray_order();
+            if p.leaving {
+                self.tip.hide();
+                if dropped {
+                    self.keep_tray_icon(&p.key, false);
+                }
+            }
             return true;
         }
         if self.tasks.groups().iter().any(|g| g.key == p.key && g.pin.is_some())
@@ -213,6 +288,15 @@ mod tests {
         assert_eq!(tray_order_after(&dock, &more, &before, true, 2, 0), v(&["a", "b", "e", "c", "d", "gone"]));
         // On the dock.
         assert_eq!(tray_order_after(&dock, &more, &before, false, 0, 1), v(&["b", "a", "c", "d", "e", "gone"]));
+    }
+
+    #[test]
+    fn a_tray_icon_leaves_only_well_off_the_dock() {
+        let dock = RectI { left: 1500, top: 1030, right: 1900, bottom: 1070 };
+        for (at, off) in [((1600, 1050), false), ((1600, 1010), false), ((1600, 1000), true), ((1470, 1050), true), ((1930, 1050), true)] {
+            assert_eq!(is_off(dock, at, 24), off, "{at:?}");
+        }
+        assert!(is_off(dock, (1600, 1029), 0) && !is_off(dock, (1600, 1030), 0));
     }
 
     #[test]

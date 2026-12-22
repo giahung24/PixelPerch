@@ -485,6 +485,8 @@ Rat
 Ready to paste; each one is saved in your Screenshots folder too
 Recent
 Recovery
+Release to keep it on the dock
+Release to put it with the hidden icons
 Reminder
 Remote Desktop
 Remove

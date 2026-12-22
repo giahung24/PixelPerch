@@ -817,3 +817,5 @@ Type at least 3 letters	Gõ ít nhất 3 chữ cái
 Press Enter to show no weather	Nhấn Enter để không hiện thời tiết
 The server refused the link ({}): is the calendar still public, and allowed on this network?	Máy chủ từ chối link ({}): lịch còn công khai không, và mạng này có cho phép không?
 updated {}	cập nhật lúc {}
+Release to keep it on the dock	Thả ra để giữ trên dock
+Release to put it with the hidden icons	Thả ra để đưa vào nhóm icon ẩn

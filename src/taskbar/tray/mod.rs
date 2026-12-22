@@ -66,6 +66,22 @@ pub fn order_key<I>(icon: &store::TrayIcon<I>) -> String {
     }
 }
 
+/// Where the person dragged the icon known as `key`: onto the dock, or under
+/// "^"; `None` when they left it to Windows' own choice.
+pub fn dragged_to(key: &str, shown: &[String], hidden: &[String]) -> Option<bool> {
+    let has = |v: &[String]| v.iter().any(|k| k == key);
+    has(shown).then_some(true).or_else(|| has(hidden).then_some(false))
+}
+
+/// The two lists after the icon known as `key` is dragged onto the dock, or
+/// off it.
+pub fn dragged(key: &str, onto: bool, shown: &[String], hidden: &[String]) -> (Vec<String>, Vec<String>) {
+    let without = |v: &[String]| v.iter().filter(|k| *k != key).cloned().collect::<Vec<_>>();
+    let (mut shown, mut hidden) = (without(shown), without(hidden));
+    if onto { &mut shown } else { &mut hidden }.push(key.to_string());
+    (shown, hidden)
+}
+
 /// `icons` in the dragged `order`; icons not in it follow, as they came.
 pub fn in_order<I>(icons: Vec<store::TrayIcon<I>>, order: &[String]) -> Vec<store::TrayIcon<I>> {
     let mut keyed: Vec<(usize, store::TrayIcon<I>)> = icons.into_iter().map(|i| (order.iter().position(|k| *k == order_key(&i)).unwrap_or(usize::MAX), i)).collect();
@@ -99,6 +115,16 @@ mod tests {
         assert_eq!(order_key(&TrayIcon { id: TrayId::Window(99, 7), ..by_app.clone() }), order_key(&by_app));
         let by_guid = TrayIcon { id: TrayId::Guid(0xAB), ..by_app };
         assert_eq!(order_key(&by_guid), "{000000000000000000000000000000ab}");
+    }
+
+    #[test]
+    fn an_icon_stays_where_it_was_dragged_last() {
+        let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let (shown, hidden) = dragged("a", true, &[], &v(&["b", "a"]));
+        assert_eq!((&shown, &hidden), (&v(&["a"]), &v(&["b"])));
+        assert_eq!([("a"), ("b"), ("c")].map(|k| dragged_to(k, &shown, &hidden)), [Some(true), Some(false), None]);
+        let (shown, hidden) = dragged("a", false, &shown, &hidden);
+        assert_eq!((shown, hidden), (v(&[]), v(&["b", "a"])));
     }
 
     #[test]

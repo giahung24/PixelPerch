@@ -49,14 +49,17 @@ pub struct Owner {
     pub image: String,
 }
 
-/// The windows that may own the icon of `s`: those of its program. Icons
-/// known by GUID only can't be asked about this way.
+/// The windows that may own the icon of `s`: those of its program.
 pub fn candidates<'a>(s: &IconSetting, windows: &'a [Owner]) -> Vec<&'a Owner> {
-    let file = s.exe.rsplit(['\\', '/']).next().unwrap_or_default();
-    if s.uid.is_none() || file.is_empty() {
+    let file = file_of(s);
+    if file.is_empty() {
         return Vec::new();
     }
     windows.iter().filter(|w| w.image.eq_ignore_ascii_case(file)).collect()
+}
+
+fn file_of(s: &IconSetting) -> &str {
+    s.exe.rsplit(['\\', '/']).next().unwrap_or_default()
 }
 
 /// The message an icon's app takes its clicks as, given which messages
@@ -82,13 +85,27 @@ fn find_missing(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> V
     let windows = all_windows();
     let mut out: Vec<Icon> = Vec::new();
     for s in settings {
+        // One known by its GUID (this fork): Explorer is asked for it by
+        // that. Which window is its own isn't said, but any of the app's
+        // leads to the app, which is then asked to add it again. Explorer's
+        // own come and go by themselves.
+        if let Some(id) = s.guid.map(TrayId::Guid).filter(|_| !file_of(s).eq_ignore_ascii_case("explorer.exe")) {
+            if !known.contains(&id)
+                && !out.iter().any(|i| i.id == id)
+                && let Some(w) = candidates(s, &windows).first()
+                && still_holds(explorer, id) == Some(true)
+            {
+                out.push(held_icon(s, w, id, s.uid.unwrap_or(0)));
+            }
+            continue;
+        }
         let Some(uid) = s.uid else { continue };
         for w in candidates(s, &windows) {
             let id = TrayId::Window(w.hwnd, uid);
-            if known.contains(&id) || out.iter().any(|i| i.id == id) || !holds(explorer, w.hwnd, uid) {
+            if known.contains(&id) || out.iter().any(|i| i.id == id) || still_holds(explorer, id) != Some(true) {
                 continue;
             }
-            out.push(held_icon(s, w, uid));
+            out.push(held_icon(s, w, id, uid));
         }
     }
     out
@@ -120,21 +137,21 @@ pub fn ask_again(hwnds: &[u32]) {
     }
 }
 
-fn held_icon(s: &IconSetting, w: &Owner, uid: u32) -> Icon {
+fn held_icon(s: &IconSetting, w: &Owner, id: TrayId, uid: u32) -> Icon {
     let (tip, png) = read_look(&s.key);
     let hwnd = HWND(wide_handle(w.hwnd) as *mut _);
     let ours = w.pid == std::process::id();
     // Any message reaches an ordinary app, so only an admin app's can be told.
     let callback = if ours {
         Some(WM_APP_TRAY)
-    } else if sys::needs_admin(w.pid) {
+    } else if matches!(id, TrayId::Window(..)) && sys::needs_admin(w.pid) {
         // A pointer passing over the icon: what Windows itself sends.
         click_message(&mut |m| unsafe { PostMessageW(Some(hwnd), m, WPARAM(uid as usize), LPARAM(WM_MOUSEMOVE as isize)) }.is_ok())
     } else {
         None
     };
     Icon {
-        id: TrayId::Window(w.hwnd, uid),
+        id,
         hwnd: w.hwnd,
         uid,
         callback: callback.unwrap_or(0),
@@ -230,14 +247,10 @@ fn lifted(p: &[u8], back: [f32; 3]) -> [u8; 4] {
     [c(0), c(1), c(2), (alpha * 255.0).round() as u8]
 }
 
-/// Whether Explorer has an icon `uid` of window `hwnd`.
-fn holds(explorer: HWND, hwnd: u32, uid: u32) -> bool {
-    still_holds(explorer, hwnd, uid) == Some(true)
-}
-
-/// The same; None when Explorer didn't answer.
-pub fn still_holds(explorer: HWND, hwnd: u32, uid: u32) -> Option<bool> {
-    let q = icon_query(QUERY_SIZE, hwnd, uid);
+/// Whether Explorer has the icon `id`; None when it didn't answer.
+pub fn still_holds(explorer: HWND, id: TrayId) -> Option<bool> {
+    let q = icon_query(QUERY_SIZE, id);
+    let hwnd = if let TrayId::Window(h, _) = id { h } else { 0 };
     let cds = COPYDATASTRUCT { dwData: DATA_ICON_RECT, cbData: q.len() as u32, lpData: q.as_ptr() as *mut _ };
     let mut answer = 0usize;
     let (wp, lp) = (WPARAM(wide_handle(hwnd) as usize), LPARAM(&cds as *const COPYDATASTRUCT as isize));
@@ -282,7 +295,8 @@ mod tests {
         let wins = [owner(1, "Fan.EXE"), owner(2, "otherfan.exe"), owner(3, "fan.exe"), owner(4, "")];
         let hwnds = |s: &IconSetting| candidates(s, &wins).iter().map(|w| w.hwnd).collect::<Vec<_>>();
         assert_eq!(hwnds(&setting(Some(1), r"C:\Tools\fan.exe")), vec![1, 3]);
-        assert!(hwnds(&setting(None, r"C:\Tools\fan.exe")).is_empty());
+        // One known by GUID only: any window of its program leads to it.
+        assert_eq!(hwnds(&setting(None, r"C:\Tools\fan.exe")), vec![1, 3]);
         assert!(hwnds(&setting(Some(1), "")).is_empty());
     }
 
@@ -342,7 +356,7 @@ mod tests {
         let settings = super::super::settings::read_settings();
         let own: Vec<_> = settings.iter().filter(|s| s.exe.to_ascii_lowercase().ends_with("\\explorer.exe") && s.uid.is_some()).collect();
         let windows = all_windows();
-        let held: usize = own.iter().map(|s| candidates(s, &windows).iter().filter(|w| s.uid.is_some_and(|u| holds(explorer, w.hwnd, u))).count()).sum();
+        let held: usize = own.iter().map(|s| candidates(s, &windows).iter().filter(|w| s.uid.is_some_and(|u| still_holds(explorer, TrayId::Window(w.hwnd, u)) == Some(true))).count()).sum();
         println!("Explorer's own icons: known {}, held now {}", own.len(), held);
     }
 }

@@ -1,6 +1,7 @@
 //! The icons apps have added, kept by Windows' own rules.
 
 use super::parse::{NIF_ICON, NIF_MESSAGE, NIF_STATE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETFOCUS, NIM_SETVERSION, NIS_HIDDEN, TrayMsg};
+use super::click::VERSION_3;
 pub use super::parse::TrayId;
 
 /// One icon in the notification area. `I` is its picture.
@@ -94,15 +95,27 @@ impl<I: Clone> TrayStore<I> {
         true
     }
 
+    /// An app changes an icon it never added here, and Windows' taskbar knows
+    /// it: it was added there before ours was in front (this fork). Taken
+    /// with what the change says, and adopted, as where its clicks go may
+    /// not be in it. Only with a picture; whether it was taken.
+    pub fn take_changed(&mut self, m: &TrayMsg, icon: Option<I>, exe: &str) -> bool {
+        if m.op != NIM_MODIFY || icon.is_none() {
+            return false;
+        }
+        let blank = TrayIcon { id: m.id(), hwnd: m.hwnd, uid: m.uid, callback: 0, icon: None, tip: String::new(), hidden: false, version: VERSION_3, exe: exe.to_string() };
+        self.adopt(updated(blank, m, icon))
+    }
+
     /// Adopted icons whose app hasn't said where their clicks go.
     pub fn silent(&self) -> Vec<TrayId> {
         self.icons.iter().filter(|t| t.callback == 0 && self.adopted.contains(&t.id)).map(|t| t.id).collect()
     }
 
     /// The icons taken from Windows' taskbar that their apps haven't added
-    /// since: (id, window, uid).
-    pub fn adopted(&self) -> Vec<(TrayId, u32, u32)> {
-        self.icons.iter().filter(|t| self.adopted.contains(&t.id)).map(|t| (t.id, t.hwnd, t.uid)).collect()
+    /// since.
+    pub fn adopted(&self) -> Vec<TrayId> {
+        self.icons.iter().map(|t| t.id).filter(|id| self.adopted.contains(id)).collect()
     }
 
     /// Drops those of `ids` that are still only taken from Windows' taskbar,
@@ -232,6 +245,20 @@ mod tests {
     }
 
     #[test]
+    fn an_icon_changed_that_was_never_added_here_is_taken_with_its_picture() {
+        let mut s: TrayStore<u8> = TrayStore::default();
+        let change = |flags, callback| parse_tray(&nid(1, 956, flags, 1, 1, callback, 0x999, "Mail", 0, 0, 0, None)).unwrap();
+        assert_eq!(s.apply(&change(2 | 4, 0), Some(8), "mail.exe"), (false, false));
+        assert!(!s.take_changed(&change(4, 0), None, "mail.exe"), "nothing to show");
+        assert!(s.take_changed(&change(2 | 4, 0), Some(8), "mail.exe"));
+        assert_eq!((s.icons()[0].tip.as_str(), s.icons()[0].icon, s.silent().len()), ("Mail", Some(8), 1));
+        // From then on as any other; its app says where clicks go.
+        assert_eq!(s.apply(&change(1 | 2, 0x401), Some(9), "mail.exe"), (true, true));
+        assert_eq!((s.icons()[0].icon, s.icons()[0].callback, s.silent().len()), (Some(9), 0x401, 0));
+        assert!(!s.take_changed(&change(2, 0), Some(8), "mail.exe"), "only once");
+    }
+
+    #[test]
     fn an_adopted_icon_windows_let_go_of_is_dropped_unless_its_app_added_it() {
         let held = |hwnd| TrayIcon { id: TrayId::Window(hwnd, 1), hwnd, uid: 1, callback: 0, icon: Some(1), tip: String::new(), hidden: false, version: 0, exe: "x.exe".into() };
         let mut s: TrayStore<u8> = TrayStore::default();
@@ -239,7 +266,7 @@ mod tests {
         s.adopt(held(2));
         // The app of the second adds it itself meanwhile: it's its own now.
         s.apply(&parse_tray(&nid(0, 956, 1, 2, 1, 0x401, 0, "", 0, 0, 0, None)).unwrap(), None, "x.exe");
-        assert_eq!(s.adopted(), vec![(TrayId::Window(1, 1), 1, 1)]);
+        assert_eq!(s.adopted(), vec![TrayId::Window(1, 1)]);
         // Windows let go of both: only the adopted one goes.
         assert!(s.drop_adopted(&[TrayId::Window(1, 1), TrayId::Window(2, 1)]));
         assert_eq!(s.icons().iter().map(|t| t.hwnd).collect::<Vec<_>>(), [2]);

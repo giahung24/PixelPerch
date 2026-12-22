@@ -817,3 +817,5 @@ Type at least 3 letters	Escribe al menos 3 letras
 Press Enter to show no weather	Pulsa Intro para no mostrar el tiempo
 The server refused the link ({}): is the calendar still public, and allowed on this network?	El servidor rechazó el enlace ({}): ¿sigue público el calendario y permitido en esta red?
 updated {}	actualizado: {}
+Release to keep it on the dock	Suelta para dejarlo en el dock
+Release to put it with the hidden icons	Suelta para ponerlo con los iconos ocultos

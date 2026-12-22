@@ -93,11 +93,15 @@ pub fn parse_icon_query(bytes: &[u8]) -> Option<(u32, TrayId)> {
     Some((msg, id))
 }
 
-/// The payload `parse_icon_query` reads, asking `what` of one window's icon.
-pub fn icon_query(what: u32, hwnd: u32, uid: u32) -> Vec<u8> {
-    // The size is NOTIFYICONIDENTIFIER's in 32-bit form; no GUID.
-    let head = [TRAY_SIGNATURE, what, 32, 0, hwnd, uid, 0, 0, 0, 0];
-    head.iter().flat_map(|v| v.to_le_bytes()).collect()
+/// The payload `parse_icon_query` reads, asking `what` of one icon.
+pub fn icon_query(what: u32, id: TrayId) -> Vec<u8> {
+    let (hwnd, uid, guid) = match id {
+        TrayId::Window(hwnd, uid) => (hwnd, uid, 0),
+        TrayId::Guid(g) => (0, 0, g),
+    };
+    // The size is NOTIFYICONIDENTIFIER's in 32-bit form.
+    let head = [TRAY_SIGNATURE, what, 32, 0, hwnd, uid];
+    head.iter().flat_map(|v| v.to_le_bytes()).chain(guid.to_le_bytes()).collect()
 }
 
 /// `[signature][op]` before the icon data.
@@ -181,8 +185,10 @@ pub(crate) mod tests {
 
     #[test]
     fn an_icon_query_reads_back() {
-        let q = icon_query(2, 0xFFFF_0001, 7);
-        assert_eq!((q.len(), parse_icon_query(&q)), (40, Some((2, TrayId::Window(0xFFFF_0001, 7)))));
+        for id in [TrayId::Window(0xFFFF_0001, 7), TrayId::Guid(0xAB << 64)] {
+            let q = icon_query(2, id);
+            assert_eq!((q.len(), parse_icon_query(&q)), (40, Some((2, id))));
+        }
     }
 
     #[test]

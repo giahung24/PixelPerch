@@ -817,3 +817,5 @@ Type at least 3 letters	Mindestens 3 Buchstaben eingeben
 Press Enter to show no weather	Eingabetaste: kein Wetter anzeigen
 The server refused the link ({}): is the calendar still public, and allowed on this network?	Der Server lehnt den Link ab ({}): Ist der Kalender noch öffentlich und in diesem Netz erlaubt?
 updated {}	Stand: {}
+Release to keep it on the dock	Loslassen, um es im Dock zu behalten
+Release to put it with the hidden icons	Loslassen, um es zu den ausgeblendeten Symbolen zu legen

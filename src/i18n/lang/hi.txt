@@ -817,3 +817,5 @@ Type at least 3 letters	कम से कम 3 अक्षर लिखें
 Press Enter to show no weather	मौसम न दिखाने के लिए Enter दबाएँ
 The server refused the link ({}): is the calendar still public, and allowed on this network?	सर्वर ने लिंक अस्वीकार किया ({}): क्या कैलेंडर अब भी सार्वजनिक है और इस नेटवर्क पर अनुमत है?
 updated {}	अपडेट: {}
+Release to keep it on the dock	डॉक पर रखने के लिए छोड़ें
+Release to put it with the hidden icons	छिपे आइकन में रखने के लिए छोड़ें

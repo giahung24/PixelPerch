@@ -817,3 +817,5 @@ Type at least 3 letters	En az 3 harf yazın
 Press Enter to show no weather	Hava durumunu göstermemek için Enter'a basın
 The server refused the link ({}): is the calendar still public, and allowed on this network?	Sunucu bağlantıyı reddetti ({}): takvim hâlâ herkese açık mı ve bu ağda izinli mi?
 updated {}	güncelleme: {}
+Release to keep it on the dock	Dock'ta tutmak için bırakın
+Release to put it with the hidden icons	Gizli simgelere koymak için bırakın

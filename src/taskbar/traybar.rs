@@ -16,7 +16,7 @@ use super::tray::click::{TrayClick, post_click};
 use super::tray::host::Icon;
 use super::tray::parse::TrayId;
 use super::tray::settings::{self, IconSetting};
-use super::tray::{in_order, is_mic_sign, order_key, sign_page, split_icons};
+use super::tray::{dragged, dragged_to, in_order, is_mic_sign, order_key, sign_page, split_icons};
 use super::tuck::{menu_against, rect_of};
 use super::{Host, TIMER_TRAY_MENU, clock, icons};
 use crate::config::BarMonitors;
@@ -76,6 +76,26 @@ impl Host {
         self.refresh_overflow();
     }
 
+    /// The tray icon known as `key` was dropped on the dock (`onto`), or under
+    /// "^": it stays there, whatever Windows' own setting says.
+    pub(super) fn keep_tray_icon(&mut self, key: &str, onto: bool) {
+        (self.cfg.tray_shown, self.cfg.tray_hidden) = dragged(key, onto, &self.cfg.tray_shown, &self.cfg.tray_hidden);
+        let list = crate::settings::edit::toml_array;
+        if let Err(e) = crate::settings::edit::save_keys("taskbar", &[("tray_shown", &list(&self.cfg.tray_shown)), ("tray_hidden", &list(&self.cfg.tray_hidden))]) {
+            log::debug(&format!("taskbar: {e}"));
+        }
+        self.refresh_tray();
+        // The dock first: "^" moves, and its flyout opens over it.
+        self.redraw_tray_bars();
+        self.refresh_overflow();
+    }
+
+    /// Says beside `anchor`, on dock `i`, what letting go of a dragged icon does.
+    pub(super) fn drop_tip(&mut self, i: usize, words: &str, anchor: RectI) {
+        let mon = self.bars[i].monitor.clone();
+        self.tip.show(&self.dev, &self.text, &self.theme, words, anchor, &mon, self.side);
+    }
+
     /// Windows' choice of icons may have changed (the person was just in
     /// Settings): read it again, and redraw if the dock's icons change.
     pub(super) fn recheck_tray_settings(&mut self) {
@@ -113,7 +133,8 @@ impl Host {
             view.ids = ids;
         }
         let s = &view.settings;
-        let (shown, more) = split_icons(&all, |i| settings::is_promoted(s, guid_of(i.id), i.uid, &i.exe));
+        let (on, off) = (&self.cfg.tray_shown, &self.cfg.tray_hidden);
+        let (shown, more) = split_icons(&all, |i| dragged_to(&order_key(i), on, off).unwrap_or_else(|| settings::is_promoted(s, guid_of(i.id), i.uid, &i.exe)));
         let shown = in_order(shown, &self.cfg.tray_order);
         let more = in_order(more, &self.cfg.tray_order);
         view.mic_use = shown.iter().find(|i| is_mic_sign(i.id)).map(|i| i.tip.clone());

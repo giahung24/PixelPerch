@@ -801,6 +801,10 @@ pub struct TaskbarCfg {
     pub windows_pins: Option<Vec<String>>,
     /// The tray icons on the dock in the order they were dragged into (#34).
     pub tray_order: Vec<String>,
+    /// The tray icons dragged onto the dock, and those dragged under "^"
+    /// (this fork): they go before Windows' own choice.
+    pub tray_shown: Vec<String>,
+    pub tray_hidden: Vec<String>,
     /// Items after the divider, before the Show desktop strip (#70).
     pub status_order: Vec<StatusItem>,
 }
@@ -884,6 +888,8 @@ impl Default for TaskbarCfg {
             pinned: None,
             windows_pins: None,
             tray_order: Vec::new(),
+            tray_shown: Vec::new(),
+            tray_hidden: Vec::new(),
             status_order: Vec::new(),
         }
     }

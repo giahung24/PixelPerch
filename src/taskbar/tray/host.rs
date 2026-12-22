@@ -278,7 +278,7 @@ fn follow_explorer(shared: &Shared, hwnd: HWND) {
     let Some(explorer) = explorer::explorer_main_tray() else { return };
     // Asked outside the lock: Explorer may be slow.
     let adopted = lock(&shared.store).adopted();
-    let gone: Vec<TrayId> = adopted.into_iter().filter(|&(_, hwnd, uid)| held::still_holds(explorer, hwnd, uid) == Some(false)).map(|(id, ..)| id).collect();
+    let gone: Vec<TrayId> = adopted.into_iter().filter(|&id| held::still_holds(explorer, id) == Some(false)).collect();
     if !gone.is_empty() && lock(&shared.store).drop_adopted(&gone) {
         log::debug(&format!("tray: {} icon(s) Windows' taskbar let go of", gone.len()));
         shared.tx.send(AppEvent::TrayChanged);
@@ -435,14 +435,16 @@ fn on_copydata(wp: WPARAM, lp: LPARAM) -> LRESULT {
 fn on_icon(m: &TrayMsg, wp: WPARAM, lp: LPARAM) -> LRESULT {
     let icon = if m.flags & NIF_ICON != 0 && m.icon != 0 { copy_icon(m.icon) } else { None };
     let exe = if m.op == NIM_ADD { exe_of(m.hwnd) } else { String::new() };
-    let Some((accepted, changed)) = SHARED.with_borrow(|s| s.as_ref().map(|s| lock(&s.store).apply(m, icon, &exe))) else {
+    let Some((accepted, changed)) = SHARED.with_borrow(|s| s.as_ref().map(|s| lock(&s.store).apply(m, icon.clone(), &exe))) else {
         return forward(WM_COPYDATA, wp, lp);
     };
-    forward(WM_COPYDATA, wp, lp);
-    if changed {
+    let theirs = forward(WM_COPYDATA, wp, lp);
+    // Windows' taskbar has an icon we never heard of.
+    let taken = !accepted && theirs.0 != 0 && SHARED.with_borrow(|s| s.as_ref().is_some_and(|s| lock(&s.store).take_changed(m, icon, &exe_of(m.hwnd))));
+    if changed || taken {
         SHARED.with_borrow(|s| s.iter().for_each(|s| s.tx.send(AppEvent::TrayChanged)));
     }
-    LRESULT(accepted as isize)
+    LRESULT((accepted || taken) as isize)
 }
 
 fn copy_icon(v: u32) -> Option<Arc<OwnedIcon>> {
