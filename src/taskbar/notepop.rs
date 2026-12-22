@@ -2,7 +2,9 @@
 //! with the status items, for what the island's popups said while there
 //! was a notch. A reminder that is due and the note before an event stay
 //! until their cross is pressed; a timer that ran out, what the Tools tab
-//! has done and an error in the settings go by themselves.
+//! has done and an error in the settings go by themselves, after as long as
+//! `[taskbar] note_seconds` says. While the pointer is on the card no time
+//! passes for any of them: one going would move the others under it.
 //!
 //! Pure: which notes are kept, where each part is, what a press hits, and
 //! the drawing. `notebar` has the window.
@@ -26,58 +28,99 @@ pub struct Note {
     pub glyph: char,
     pub title: String,
     pub detail: String,
-    /// When it goes by itself (tick ms); `None`: it stays until dismissed.
+    /// It waits for an answer: never gone by itself.
+    pub waits: bool,
+    /// When it goes by itself, on the notes' own clock (`Notes::clock`);
+    /// `None`: it stays until dismissed.
     pub until: Option<u64>,
 }
 
+/// What is left at least of a note's time when the pointer leaves (ms).
+const LEFT_LEAST: u64 = 1000;
+
 /// The notes showing, the newest first.
 #[derive(Default)]
-pub struct Notes(Vec<Note>);
+pub struct Notes {
+    all: Vec<Note>,
+    /// Since when the pointer is on the card (tick ms).
+    held: Option<u64>,
+    /// How long it has been there in all, before that (ms).
+    behind: u64,
+}
 
 impl Notes {
     pub fn all(&self) -> &[Note] {
-        &self.0
+        &self.all
     }
 
     pub fn len(&self) -> usize {
-        self.0.len()
+        self.all.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
+        self.all.is_empty()
     }
 
-    /// A new note, on top. One that says the same takes the old one's
-    /// place. With more than `MOST`, the oldest that would go by itself
-    /// leaves, else the oldest.
-    pub fn add(&mut self, n: Note) {
-        self.0.retain(|o| (o.glyph, &o.title, &o.detail) != (n.glyph, &n.title, &n.detail));
-        self.0.insert(0, n);
-        if self.0.len() > MOST {
-            let last = self.0.iter().rposition(|o| o.until.is_some()).unwrap_or(self.0.len() - 1);
-            self.0.remove(last);
+    /// The notes' own time at `now`: it stands while the pointer is on them.
+    fn clock(&self, now: u64) -> u64 {
+        self.held.unwrap_or(now).saturating_sub(self.behind)
+    }
+
+    /// The pointer is on the card: no time passes.
+    pub fn hold(&mut self, now: u64) {
+        self.held.get_or_insert(now);
+    }
+
+    /// It left: time goes on, with a moment at least for every note.
+    pub fn release(&mut self, now: u64) {
+        let Some(since) = self.held.take() else { return };
+        self.behind += now.saturating_sub(since);
+        let least = self.clock(now) + LEFT_LEAST;
+        self.all.iter_mut().filter_map(|n| n.until.as_mut()).for_each(|t| *t = (*t).max(least));
+    }
+
+    pub fn is_held(&self) -> bool {
+        self.held.is_some()
+    }
+
+    /// A new note, on top, which goes after `ms` unless it waits. One that
+    /// says the same takes the old one's place. With more than `MOST`, the
+    /// oldest that doesn't wait for an answer leaves, else the oldest.
+    pub fn add(&mut self, n: Note, ms: Option<u64>, now: u64) {
+        let until = ms.filter(|_| !n.waits).map(|ms| self.clock(now) + ms);
+        self.all.retain(|o| (o.glyph, &o.title, &o.detail) != (n.glyph, &n.title, &n.detail));
+        self.all.insert(0, Note { until, ..n });
+        if self.all.len() > MOST {
+            let last = self.all.iter().rposition(|o| !o.waits).unwrap_or(self.all.len() - 1);
+            self.all.remove(last);
         }
     }
 
-    /// Takes away those whose time is over at `now`; whether any went.
+    /// Takes away those whose time is over at `now`; whether any went. None
+    /// goes while the pointer is on the card.
     pub fn expire(&mut self, now: u64) -> bool {
-        let before = self.0.len();
-        self.0.retain(|n| n.until.is_none_or(|t| t > now));
-        self.0.len() != before
+        if self.is_held() {
+            return false;
+        }
+        let (before, clock) = (self.all.len(), self.clock(now));
+        self.all.retain(|n| n.until.is_none_or(|t| t > clock));
+        self.all.len() != before
     }
 
     /// The cross of note `i`.
     pub fn dismiss(&mut self, i: usize) -> bool {
-        let there = i < self.0.len();
+        let there = i < self.all.len();
         if there {
-            self.0.remove(i);
+            self.all.remove(i);
         }
         there
     }
 
-    /// When the next one goes by itself.
-    pub fn next_end(&self) -> Option<u64> {
-        self.0.iter().filter_map(|n| n.until).min()
+    /// How long until the next one goes by itself (ms); `None` while none
+    /// will, or the pointer is on the card.
+    pub fn next_wait(&self, now: u64) -> Option<u64> {
+        let next = self.all.iter().filter_map(|n| n.until).min().filter(|_| !self.is_held())?;
+        Some(next.saturating_sub(self.clock(now)))
     }
 }
 
@@ -105,8 +148,8 @@ pub fn paint(p: &mut Painter, parts: &Parts, notes: &[Note], theme: &Theme) {
         if i > 0 {
             p.round_rect(RectF { x: r.x + 10.0, y: r.y - 0.5, w: r.w - 20.0, h: 1.0 }, 0.0, Rgba(theme.text.0, theme.text.1, theme.text.2, SEP_ALPHA));
         }
-        // One that stays has the accent's colour: it waits for an answer.
-        let ink = if n.until.is_none() { theme.accent } else { theme.text };
+        // One that waits for an answer has the accent's colour.
+        let ink = if n.waits { theme.accent } else { theme.text };
         p.icon(n.glyph, RectF { x: r.x + 8.0, y: r.y, w: 28.0, h: r.h }, 16.0, ink);
         let cross = parts.crosses[i];
         let (x, end) = (r.x + 44.0, cross.x - 4.0);
@@ -125,8 +168,9 @@ pub fn paint(p: &mut Painter, parts: &Parts, notes: &[Note], theme: &Theme) {
 mod tests {
     use super::*;
 
-    fn note(title: &str, until: Option<u64>) -> Note {
-        Note { glyph: 'x', title: title.into(), detail: "now".into(), until }
+    /// Adds a note at 0 that goes after `ms`, or waits for an answer.
+    fn add(n: &mut Notes, title: &str, ms: Option<u64>) {
+        n.add(Note { glyph: 'x', title: title.into(), detail: "now".into(), waits: ms.is_none(), until: None }, ms, 0);
     }
 
     fn titles(n: &Notes) -> Vec<&str> {
@@ -136,44 +180,77 @@ mod tests {
     #[test]
     fn the_newest_note_is_on_top_and_one_said_again_is_there_once() {
         let mut n = Notes::default();
-        n.add(note("a", None));
-        n.add(note("b", Some(10)));
-        n.add(note("a", None));
+        add(&mut n, "a", None);
+        add(&mut n, "b", Some(10));
+        add(&mut n, "a", None);
         assert_eq!(titles(&n), ["a", "b"]);
         // Said again with another time: the new time counts.
-        n.add(note("b", Some(99)));
-        assert_eq!((titles(&n), n.next_end()), (vec!["b", "a"], Some(99)));
+        add(&mut n, "b", Some(99));
+        assert_eq!((titles(&n), n.next_wait(0)), (vec!["b", "a"], Some(99)));
     }
 
     #[test]
     fn a_note_with_a_time_goes_by_itself_and_one_without_stays() {
         let mut n = Notes::default();
-        n.add(note("stays", None));
-        n.add(note("short", Some(100)));
-        n.add(note("long", Some(300)));
-        assert_eq!(n.next_end(), Some(100));
+        add(&mut n, "stays", None);
+        add(&mut n, "short", Some(100));
+        add(&mut n, "long", Some(300));
+        assert_eq!((n.next_wait(0), n.next_wait(40)), (Some(100), Some(60)));
         assert!(!n.expire(99));
         assert!(n.expire(100));
-        assert_eq!((titles(&n), n.next_end()), (vec!["long", "stays"], Some(300)));
+        assert_eq!((titles(&n), n.next_wait(100)), (vec!["long", "stays"], Some(200)));
         assert!(n.expire(1000));
-        assert_eq!((titles(&n), n.next_end()), (vec!["stays"], None));
+        assert_eq!((titles(&n), n.next_wait(1000)), (vec!["stays"], None));
         assert!(!n.expire(u64::MAX));
         assert!(n.dismiss(0) && n.is_empty() && !n.dismiss(0));
     }
 
     #[test]
+    fn no_time_passes_while_the_pointer_is_on_the_card() {
+        let mut n = Notes::default();
+        add(&mut n, "a", Some(5000));
+        n.hold(2000);
+        n.hold(3000);
+        assert!(!n.expire(60_000) && n.next_wait(60_000).is_none());
+        // One that comes meanwhile has all its time too.
+        n.add(Note { glyph: 'x', title: "b".into(), detail: String::new(), waits: false, until: None }, Some(5000), 50_000);
+        n.release(62_000);
+        assert_eq!(n.next_wait(62_000), Some(3000), "it goes on where it stood");
+        assert!(!n.expire(64_999) && n.expire(65_000));
+        assert_eq!((titles(&n), n.next_wait(65_000)), (vec!["b"], Some(2000)));
+        // Nearly over when the pointer came: it isn't gone at once after.
+        n.hold(66_990);
+        n.release(70_000);
+        assert_eq!(n.next_wait(70_000), Some(LEFT_LEAST));
+        // Leaving without having come changes nothing.
+        n.release(70_500);
+        assert_eq!(n.next_wait(70_500), Some(500));
+    }
+
+    #[test]
+    fn a_note_set_to_stay_always_goes_only_by_its_cross_or_for_a_newer_one() {
+        let mut n = Notes::default();
+        n.add(Note { glyph: 'x', title: "t".into(), detail: String::new(), waits: false, until: None }, None, 0);
+        assert!(!n.expire(u64::MAX) && n.next_wait(0).is_none());
+        for k in 0..MOST {
+            add(&mut n, &format!("r{k}"), None);
+        }
+        assert!(!titles(&n).contains(&"t"), "before any that waits for an answer");
+    }
+
+    #[test]
     fn with_too_many_the_oldest_that_would_go_anyway_leaves_first() {
         let mut n = Notes::default();
-        n.add(note("r1", None));
-        n.add(note("t1", Some(5)));
+        add(&mut n, "r1", None);
+        add(&mut n, "t1", Some(5));
         for k in 2..=4 {
-            n.add(note(&format!("r{k}"), None));
+            add(&mut n, &format!("r{k}"), None);
         }
         assert_eq!(n.len(), MOST);
-        n.add(note("r5", None));
+        add(&mut n, "r5", None);
         assert_eq!(titles(&n), ["r5", "r4", "r3", "r2", "r1"]);
         // All stay: the oldest leaves.
-        n.add(note("r6", None));
+        add(&mut n, "r6", None);
         assert_eq!(titles(&n), ["r6", "r5", "r4", "r3", "r2"]);
     }
 

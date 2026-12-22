@@ -810,3 +810,5 @@ A glass dock for Windows	Ein Glas-Dock für Windows
 Asks an administrator once (optional)	Fragt einmal nach einem Administrator (optional)
 Toolbox button on	Werkzeugkasten-Schaltfläche auf
 With more than one screen; it opens over the button you clicked	Bei mehreren Bildschirmen; er öffnet sich über der angeklickten Schaltfläche
+Notifications stay for	Benachrichtigungen bleiben
+They wait while the pointer is on them; reminders stay until you close them	Sie warten, solange der Zeiger darauf ist; Erinnerungen bleiben bis zum Schließen

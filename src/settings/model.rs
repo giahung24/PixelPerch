@@ -4,7 +4,7 @@
 use std::ops::Range;
 
 use crate::config::{Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, OpenOn, PANELS, Shape, SortBy, VerticalAlign, with_panel};
-use crate::i18n::Lang;
+use crate::i18n::{Lang, tr};
 use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::PanelId;
 use crate::settings::edit::{toml_array, toml_string};
@@ -298,6 +298,11 @@ fn dock_pages() -> Vec<Page> {
             k!("The dock's own quick settings, or Windows'"),
             Control::Choice { table: "taskbar", key: "battery", options: &[("dock", k!("Dock")), ("windows", k!("Windows"))], get: |c| c.taskbar.battery.without_notch().name() },
         )),
+        apart(Some(row(
+            k!("Notifications stay for"),
+            k!("They wait while the pointer is on them; reminders stay until you close them"),
+            slider("taskbar", "note_seconds", crate::config::NOTE_LEAST, crate::config::NOTE_ALWAYS, 1.0, " s", |c| c.taskbar.note_seconds_shown()),
+        ))),
         apart(o.key("preview", "enabled")),
     ];
     let weather = vec![
@@ -899,6 +904,15 @@ pub fn slider_toml(v: f32, step: f32) -> String {
     if step >= 1.0 && v.fract() == 0.0 { format!("{}", v as i64) } else { format!("{v:.1}") }
 }
 
+/// What stands beside a slider at `v`: its number, or a word where the end
+/// of the slider means something of its own.
+pub fn slider_words(key: &str, v: f32, step: f32, unit: &str) -> String {
+    if key == "note_seconds" && v > crate::config::NOTE_MOST {
+        return tr("Always").to_string();
+    }
+    format!("{}{unit}", slider_toml(v, step))
+}
+
 /// The choices of `general.language`: its value and what the chip says,
 /// following Windows first. Each language's name is in its own words.
 pub fn languages() -> Vec<(&'static str, &'static str)> {
@@ -988,7 +1002,7 @@ mod tests {
         size.extend(taskbar(&["monitors", "apps", "tray"]));
         assert_eq!(keys_of("Size & position"), size);
         assert_eq!(keys_of("Items"), taskbar(&["start", "start_screens", "search", "search_screens", "toolbox_screens", "mic", "network", "net_speed", "sound", "language", "clock", "desktop", "desktop_line", "badges"]));
-        let mut behaviour = taskbar(&["autohide", "hide", "under", "wheel_volume", "battery"]);
+        let mut behaviour = taskbar(&["autohide", "hide", "under", "wheel_volume", "battery", "note_seconds"]);
         behaviour.push(("preview", "enabled"));
         assert_eq!(keys_of("Behaviour"), behaviour);
         assert_eq!(keys_of("Weather"), [("widgets", "place"), ("widgets", "units"), ("widgets", "forecast")]);
@@ -1133,5 +1147,14 @@ mod tests {
         assert_eq!(slider_value(0.26, 0.0, 1000.0, 50.0), 250.0);
         assert_eq!(slider_value(2.0, 4.0, 12.0, 1.0), 12.0);
         assert_eq!(slider_toml(250.0, 50.0), "250");
+    }
+
+    #[test]
+    fn notifications_stay_from_5_to_30_seconds_or_always() {
+        use crate::config::{NOTE_ALWAYS, TaskbarCfg};
+        let words = |v| slider_words("note_seconds", v, 1.0, " s");
+        assert_eq!((words(5.0), words(30.0), words(NOTE_ALWAYS)), ("5 s".into(), "30 s".into(), tr("Always").to_string()));
+        let ms = |s| TaskbarCfg { note_seconds: s, ..TaskbarCfg::default() }.note_ms();
+        assert_eq!((ms(5.0), ms(30.0), ms(NOTE_ALWAYS), ms(1.0)), (Some(5000), Some(30_000), None, Some(5000)));
     }
 }

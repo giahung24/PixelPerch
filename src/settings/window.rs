@@ -37,7 +37,7 @@ use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
-use super::model::{Control, Page, Row, cards, chosen_language, languages, pages, slider_toml, slider_value, toggle_panel, typed_value};
+use super::model::{Control, Page, Row, cards, chosen_language, languages, pages, slider_toml, slider_value, slider_words, toggle_panel, typed_value};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
 use crate::i18n::{tr, trf};
@@ -1002,7 +1002,7 @@ impl View {
     }
 
     fn draw_slider(&self, p: &mut Painter, right: f32, cy: f32, i: usize, row: &Row, hits: &mut Vec<(RectF, Hit)>) {
-        let Control::Slider { min, max, step, unit, get, .. } = &row.control else { return };
+        let Control::Slider { key, min, max, step, unit, get, .. } = &row.control else { return };
         let dragged = matches!(self.drag, Some((di, _, _)) if di == i);
         let v = match self.drag {
             Some((di, _, dv)) if di == i => dv,
@@ -1013,7 +1013,7 @@ impl View {
         let look = if dragged { Look::Pressed } else { self.ptr.look(hit) };
         widgets::slider(p, track, (v - min) / (max - min), look);
         let st = TextStyle { size: 12.0, color: faint(0xC8), align: Align::Right, mono: true, ..TextStyle::default() };
-        p.text(&format!("{}{unit}", slider_toml(v, *step)), RectF { x: track.x - VALUE_W, y: cy - 9.0, w: VALUE_W - 16.0, h: 18.0 }, &st);
+        p.text(&slider_words(key, v, *step, unit), RectF { x: track.x - VALUE_W, y: cy - 9.0, w: VALUE_W - 16.0, h: 18.0 }, &st);
         hits.push((hit, Hit::Slider(i, track)));
     }
 

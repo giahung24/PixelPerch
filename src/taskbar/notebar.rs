@@ -5,7 +5,8 @@
 //! The window never takes the focus: a note must not interrupt typing. A
 //! flyout can't change its size, so another number of notes is another
 //! window, and the old one fades. A popup of the dock that opens in the
-//! same place lies over the card while it is open. While a fullscreen app
+//! same place lies over the card while it is open. While the pointer is on
+//! the card the notes' time stands (`Notes::hold`). While a fullscreen app
 //! has the main screen the card is away with the dock; the notes that stay
 //! show again when the dock is back.
 
@@ -32,10 +33,18 @@ pub struct NotePop {
     tracking: bool,
 }
 
+impl NotePop {
+    /// Asks Windows to say when the pointer leaves the card.
+    fn track(&mut self) {
+        let mut t = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: self.flyout.hwnd, dwHoverTime: 0 };
+        self.tracking = unsafe { TrackMouseEvent(&mut t) }.is_ok();
+    }
+}
+
 impl Host {
     /// A note for the card: it shows at once.
     pub(super) fn add_note(&mut self, n: Note) {
-        self.notes.add(n);
+        self.notes.add(n, self.cfg.note_ms(), now_ms());
         self.show_notes();
     }
 
@@ -52,15 +61,25 @@ impl Host {
         {
             self.fade(old.flyout);
         }
-        let Some(holder) = holder.filter(|_| n > 0) else { return };
+        let Some(holder) = holder.filter(|_| n > 0) else {
+            // No card, no pointer on it.
+            self.notes.release(now_ms());
+            return;
+        };
         if self.note_pop.is_none() {
             let anchor = self.bars[holder].frame();
             match Flyout::open(&self.dev, &self.theme, FlyoutKind::Notes, anchor, &self.bars[holder].monitor, self.side, notepop::parts(n).size) {
                 Ok(flyout) => {
                     self.note_pop = Some(NotePop { flyout, rows: n, hover: None, tracking: false });
                     self.draw_notes();
-                    if let Some(p) = &self.note_pop {
+                    let held = self.notes.is_held();
+                    if let Some(p) = &mut self.note_pop {
                         p.flyout.show_quiet();
+                        // The pointer was on the card before it: Windows says
+                        // at once when it isn't on this one.
+                        if held {
+                            p.track();
+                        }
                     }
                     // An open popup of the dock stays in front of it.
                     if let Some(f) = &self.flyout {
@@ -69,6 +88,7 @@ impl Host {
                 }
                 Err(e) => {
                     log::debug(&format!("taskbar: the notes failed: {e}"));
+                    self.notes.release(now_ms());
                     return;
                 }
             }
@@ -96,9 +116,9 @@ impl Host {
     fn arm_notes(&self) {
         let Some(pop) = &self.note_pop else { return };
         unsafe {
-            match self.notes.next_end() {
-                Some(end) => {
-                    SetTimer(Some(pop.flyout.hwnd), TIMER_NOTES, end.saturating_sub(now_ms()).clamp(50, 60_000) as u32, None);
+            match self.notes.next_wait(now_ms()) {
+                Some(wait) => {
+                    SetTimer(Some(pop.flyout.hwnd), TIMER_NOTES, wait.clamp(50, 60_000) as u32, None);
                 }
                 None => {
                     let _ = KillTimer(Some(pop.flyout.hwnd), TIMER_NOTES);
@@ -122,11 +142,12 @@ impl Host {
                 let theme = self.theme.clone();
                 let pop = self.note_pop.as_mut()?;
                 if !pop.tracking {
-                    let mut t = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: pop.flyout.hwnd, dwHoverTime: 0 };
-                    unsafe {
-                        let _ = TrackMouseEvent(&mut t);
-                    }
-                    pop.tracking = true;
+                    pop.track();
+                }
+                // Only where its leaving will be told: else they'd stay.
+                let came = pop.tracking && !self.notes.is_held();
+                if came {
+                    self.notes.hold(now_ms());
                 }
                 let (x, y) = pop.flyout.to_dip(px, py);
                 let parts = notepop::parts(pop.rows);
@@ -134,6 +155,9 @@ impl Host {
                 if hit != pop.hover {
                     pop.hover = hit;
                     pop.flyout.show_hover(hit.map(|i| parts.crosses[i]), &theme);
+                }
+                if came {
+                    self.arm_notes();
                 }
             }
             WM_MOUSELEAVE => {
@@ -143,6 +167,8 @@ impl Host {
                 if pop.hover.take().is_some() {
                     pop.flyout.show_hover(None, &theme);
                 }
+                self.notes.release(now_ms());
+                self.arm_notes();
             }
             WM_LBUTTONUP => {
                 let pop = self.note_pop.as_ref()?;

@@ -810,3 +810,5 @@ A glass dock for Windows	Windows के लिए एक काँच का ड
 Asks an administrator once (optional)	एक बार व्यवस्थापक माँगता है (वैकल्पिक)
 Toolbox button on	टूलबॉक्स बटन यहाँ
 With more than one screen; it opens over the button you clicked	एक से अधिक स्क्रीन पर; यह उसी बटन के ऊपर खुलता है जिसे आपने क्लिक किया
+Notifications stay for	सूचनाएँ दिखने का समय
+They wait while the pointer is on them; reminders stay until you close them	पॉइंटर ऊपर होने पर रुकती हैं; रिमाइंडर बंद करने तक रहते हैं

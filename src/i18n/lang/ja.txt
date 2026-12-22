@@ -810,3 +810,5 @@ A glass dock for Windows	Windows 用のガラスのドック
 Asks an administrator once (optional)	管理者の許可を一度だけ求めます（任意）
 Toolbox button on	ツールボックス ボタンの表示先
 With more than one screen; it opens over the button you clicked	画面が複数あるとき。クリックしたボタンの上に開きます
+Notifications stay for	通知の表示時間
+They wait while the pointer is on them; reminders stay until you close them	ポインターを重ねている間は消えません。リマインダーは閉じるまで残ります

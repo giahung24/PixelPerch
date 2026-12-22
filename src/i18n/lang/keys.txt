@@ -391,6 +391,7 @@ Notifications
 Notifications aren't set up: {}. You can do it later in the Notifications tab.
 Notifications couldn't be set up: {}
 Notifications need your permission
+Notifications stay for
 Notifications: not set up yet: see the Notifications tab
 Notifications: set up
 Ocean
@@ -627,6 +628,7 @@ There is no room to work in
 There is no update
 There is no wallpaper of your own to go back to
 These never pop up
+They wait while the pointer is on them; reminders stay until you close them
 Thin line
 Thin line thickness
 Thin line while music plays

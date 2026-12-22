@@ -785,6 +785,10 @@ pub struct TaskbarCfg {
     /// the default is: by the dock's own size (see
     /// `taskbar::pieces::bar_thick`).
     pub bar_height: f32,
+    /// How long a notification stays on the dock's card, in seconds (this
+    /// fork, 5 to 30); more than 30: until it is dismissed. Reminders and
+    /// the notes before events stay whatever this says.
+    pub note_seconds: f32,
     /// Gap between the dock and the screen edge in DIPs (0..=24).
     pub gap: f32,
     /// The app icons' size in percent (100..=250, see `ICONS_MAX`).
@@ -807,6 +811,12 @@ pub struct TaskbarCfg {
 pub const BAR_SET_LEAST: f32 = 40.0;
 pub const BAR_SET_MOST: f32 = 82.0;
 pub const BAR_AUTO: f32 = 38.0;
+
+/// `[taskbar] note_seconds`: the least and most, and where Settings' slider
+/// stands for "always", one step past the most.
+pub const NOTE_LEAST: f32 = 5.0;
+pub const NOTE_MOST: f32 = 30.0;
+pub const NOTE_ALWAYS: f32 = 31.0;
 
 /// The largest the app icons go, in percent: 50 DIP, where the dock is
 /// thick enough for them (this fork; the original stops at 150).
@@ -867,6 +877,7 @@ impl Default for TaskbarCfg {
             height: 48.0,
             // Where Settings' slider stands for "by the dock's size".
             bar_height: BAR_AUTO,
+            note_seconds: 8.0,
             // The original: 8, and icons at 100.
             gap: 4.0,
             icons: 120.0,
@@ -891,6 +902,17 @@ impl TaskbarCfg {
 
     pub fn height_dip(&self) -> f32 {
         self.height.clamp(32.0, 72.0)
+    }
+
+    /// `note_seconds` as Settings' slider shows it.
+    pub fn note_seconds_shown(&self) -> f32 {
+        if self.note_seconds > NOTE_MOST { NOTE_ALWAYS } else { self.note_seconds.max(NOTE_LEAST) }
+    }
+
+    /// How long a notification stays (ms); `None`: until dismissed.
+    pub fn note_ms(&self) -> Option<u64> {
+        let s = self.note_seconds_shown();
+        (s <= NOTE_MOST).then_some((s * 1000.0) as u64)
     }
 
     /// The flat bar's thickness as Settings' slider shows it: at its

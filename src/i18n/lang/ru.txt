@@ -810,3 +810,5 @@ A glass dock for Windows	Стеклянный док для Windows
 Asks an administrator once (optional)	Один раз просит администратора (не обязательно)
 Toolbox button on	Кнопка «Набор инструментов» на
 With more than one screen; it opens over the button you clicked	Для нескольких экранов; открывается над нажатой кнопкой
+Notifications stay for	Время показа уведомлений
+They wait while the pointer is on them; reminders stay until you close them	Ждут, пока на них указатель; напоминания остаются, пока их не закроют

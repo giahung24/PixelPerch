@@ -810,3 +810,5 @@ A glass dock for Windows	Windows için cam bir dock
 Asks an administrator once (optional)	Bir kez yönetici ister (isteğe bağlı)
 Toolbox button on	Araç kutusu düğmesi
 With more than one screen; it opens over the button you clicked	Birden fazla ekranda; tıkladığınız düğmenin üzerinde açılır
+Notifications stay for	Bildirimlerin kalma süresi
+They wait while the pointer is on them; reminders stay until you close them	İşaretçi üzerindeyken beklerler; anımsatıcılar siz kapatana kadar kalır

@@ -810,3 +810,5 @@ A glass dock for Windows	Un dock de cristal para Windows
 Asks an administrator once (optional)	Pide un administrador una vez (opcional)
 Toolbox button on	Botón Caja de herramientas en
 With more than one screen; it opens over the button you clicked	Con más de una pantalla; se abre sobre el botón que pulsaste
+Notifications stay for	Las notificaciones duran
+They wait while the pointer is on them; reminders stay until you close them	Esperan mientras el puntero está encima; los recordatorios siguen hasta cerrarlos

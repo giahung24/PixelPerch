@@ -864,10 +864,10 @@ impl App {
         // Without a notch (this fork) the dock says what must be seen, on
         // the card over its status items; the rest is dropped as before.
         if !self.cfg.current.island.enabled
-            && let Some(ms) = k.on_dock()
+            && let Some(waits) = k.on_dock()
         {
             let c = popup::popup_content(&k);
-            if taskbar::note(c.glyph, c.title, c.detail, ms) {
+            if taskbar::note(c.glyph, c.title, c.detail, waits) {
                 return;
             }
         }

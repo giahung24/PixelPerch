@@ -446,12 +446,12 @@ fn run(job: Deferred) {
 }
 
 /// A note for the card over the dock's status items (this fork, see
-/// `notepop`): it stays `ms` long, or until dismissed. Whether there is a
-/// dock to show it.
-pub fn note(glyph: char, title: String, detail: String, ms: Option<u64>) -> bool {
+/// `notepop`): one that `waits` stays until dismissed, another as long as
+/// `[taskbar] note_seconds` says. Whether there is a dock to show it.
+pub fn note(glyph: char, title: String, detail: String, waits: bool) -> bool {
     let there = HOST.try_with(|h| h.try_borrow().map_or(true, |h| h.is_some())).unwrap_or(false);
     if there {
-        run(Deferred::Note(notepop::Note { glyph, title, detail, until: ms.map(|ms| buttons::now_ms() + ms) }));
+        run(Deferred::Note(notepop::Note { glyph, title, detail, waits, until: None }));
     }
     there
 }

@@ -40,10 +40,6 @@ const ERROR_MS: u64 = 5000;
 const TIMER_MS: u64 = 8000;
 const REMINDER_MS: u64 = 12_000;
 const LONG_MS: u64 = 3000;
-/// On the dock's card (this fork): further from where the eyes are than
-/// the notch was, so a little longer.
-const DOCK_MS: u64 = 5000;
-const DOCK_LONG_MS: u64 = 8000;
 
 impl PopupKind {
     /// How long this kind shows; `configured` is `popups.duration_ms`.
@@ -78,13 +74,13 @@ impl PopupKind {
     }
 
     /// Without a notch (this fork) the dock says it, on the card over its
-    /// status items: how long (ms), or `Some(None)` until dismissed.
-    /// `None`: the dock doesn't say this kind.
-    pub fn on_dock(&self) -> Option<Option<u64>> {
+    /// status items: whether it waits for an answer there, until dismissed,
+    /// or goes by itself (`[taskbar] note_seconds`). `None`: the dock
+    /// doesn't say this kind.
+    pub fn on_dock(&self) -> Option<bool> {
         match self {
-            PopupKind::Reminder { .. } => Some(None),
-            PopupKind::Timer { .. } | PopupKind::Error(_) => Some(Some(DOCK_LONG_MS)),
-            PopupKind::Note { .. } => Some(Some(DOCK_MS)),
+            PopupKind::Reminder { .. } => Some(true),
+            PopupKind::Timer { .. } | PopupKind::Error(_) | PopupKind::Note { .. } => Some(false),
             _ => None,
         }
     }
@@ -261,10 +257,10 @@ mod tests {
     #[test]
     fn without_a_notch_the_dock_says_reminders_until_dismissed_and_notes_for_a_while() {
         let reminder = PopupKind::Reminder { what: "Call".into(), when: "Now".into() };
-        assert_eq!(reminder.on_dock(), Some(None));
-        assert_eq!(PopupKind::Timer { minutes: 5 }.on_dock(), Some(Some(8000)));
-        assert_eq!(PopupKind::Error("x".into()).on_dock(), Some(Some(8000)));
-        assert_eq!(PopupKind::Note { glyph: 'x', title: "Converted".into(), detail: String::new() }.on_dock(), Some(Some(5000)));
+        assert_eq!(reminder.on_dock(), Some(true));
+        assert_eq!(PopupKind::Timer { minutes: 5 }.on_dock(), Some(false));
+        assert_eq!(PopupKind::Error("x".into()).on_dock(), Some(false));
+        assert_eq!(PopupKind::Note { glyph: 'x', title: "Converted".into(), detail: String::new() }.on_dock(), Some(false));
         // Levels, devices and other apps' notifications were the notch's.
         for k in [PopupKind::Volume { level: 0.5, muted: false }, PopupKind::Caps(true), PopupKind::Wifi { name: "n".into(), connected: true }] {
             assert_eq!(k.on_dock(), None);

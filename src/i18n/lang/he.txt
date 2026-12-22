@@ -811,3 +811,5 @@ A glass dock for Windows	רציף זכוכית ל-Windows
 Asks an administrator once (optional)	מבקש מנהל פעם אחת (לא חובה)
 Toolbox button on	כפתור ארגז הכלים ב
 With more than one screen; it opens over the button you clicked	עם יותר ממסך אחד; הוא נפתח מעל הכפתור שלחצתם
+Notifications stay for	משך הצגת ההתראות
+They wait while the pointer is on them; reminders stay until you close them	הן ממתינות כשהמצביע עליהן; תזכורות נשארות עד שסוגרים אותן

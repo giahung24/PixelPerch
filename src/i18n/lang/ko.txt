@@ -810,3 +810,5 @@ A glass dock for Windows	Windows용 유리 독
 Asks an administrator once (optional)	관리자 권한을 한 번 요청합니다(선택)
 Toolbox button on	도구 상자 버튼 위치
 With more than one screen; it opens over the button you clicked	화면이 여러 개일 때. 클릭한 버튼 위에 열립니다
+Notifications stay for	알림 표시 시간
+They wait while the pointer is on them; reminders stay until you close them	포인터를 올려 두면 사라지지 않으며, 미리 알림은 닫을 때까지 남습니다

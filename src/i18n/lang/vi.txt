@@ -810,3 +810,5 @@ A glass dock for Windows	Thanh dock kính cho Windows
 Asks an administrator once (optional)	Hỏi quyền quản trị một lần (không bắt buộc)
 Toolbox button on	Nút Hộp công cụ trên
 With more than one screen; it opens over the button you clicked	Khi có nhiều màn hình; hộp mở ngay trên nút bạn bấm
+Notifications stay for	Thời gian hiện thông báo
+They wait while the pointer is on them; reminders stay until you close them	Tạm dừng khi chuột ở trên thông báo; nhắc việc ở lại tới khi bạn đóng
