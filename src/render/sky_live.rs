@@ -1,9 +1,10 @@
-//! The weather popup's moving sky (this fork): each part of the picture
-//! (`widgets::sky::parts`) drawn once on a layer of its own, and moved by
-//! Windows, round and round, while the popup is open: the sun's rays turn,
-//! clouds rise and fall, rain and snow fall, lightning flashes. The app does
-//! nothing per frame, as with the island's equaliser bars. Timings follow
-//! Meteocons' animated icons.
+//! The weather popup's moving pictures (this fork): the big one and each in
+//! the row of hours or days. Each part of a picture (`widgets::sky::parts`)
+//! is drawn once on a layer of its own, and moved by Windows, round and
+//! round, while the popup is open: the sun's rays turn, clouds rise and fall,
+//! rain and snow fall, lightning flashes. The app does nothing per frame, as
+//! with the island's equaliser bars. Timings follow Meteocons' animated
+//! icons.
 
 use windows::Foundation::Numerics::{Vector2, Vector3};
 use windows::Foundation::TimeSpan;
@@ -23,7 +24,7 @@ use crate::widgets::sky::{self, BOB, FALL, Motion, Part, Sky};
 /// as a share of its side).
 const ROOM: f32 = 0.25;
 
-/// What the layer shows, to know when it must be made again.
+/// One picture: what it shows, and where.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Showing {
     pub sky: Sky,
@@ -33,10 +34,23 @@ pub struct Showing {
     pub scale: f32,
 }
 
+impl Showing {
+    /// Whether `other` is the same picture, wherever it is: then it is only
+    /// moved there, and keeps moving as it did.
+    fn looks_as(&self, other: &Showing) -> bool {
+        (self.sky, self.day, self.at.w, self.at.h, self.scale) == (other.sky, other.day, other.at.w, other.at.h, other.scale)
+    }
+}
+
+/// A picture on the layer: its parts in one visual, placed as a whole.
+struct Shown {
+    showing: Showing,
+    holder: ContainerVisual,
+}
+
 pub struct LiveSky {
     layer: ContainerVisual,
-    sprites: Vec<SpriteVisual>,
-    showing: Option<Showing>,
+    shown: Vec<Shown>,
 }
 
 fn ms(secs: f32) -> TimeSpan {
@@ -46,61 +60,93 @@ fn ms(secs: f32) -> TimeSpan {
 impl LiveSky {
     /// An empty sky on `layer` (its frame: the popup's content, px).
     pub fn new(layer: ContainerVisual) -> LiveSky {
-        LiveSky { layer, sprites: Vec::new(), showing: None }
+        LiveSky { layer, shown: Vec::new() }
     }
 
-    /// Shows the parts of what `showing` says, each already moving; `None`
-    /// takes them away. The same again changes nothing.
-    pub fn show(&mut self, dev: &RenderDevice, c: &Compositor, text: &TextCache, theme: &Theme, showing: Option<Showing>) -> Result<()> {
-        if self.showing == showing {
-            return Ok(());
-        }
-        self.clear()?;
-        let Some(s) = showing else { return Ok(()) };
-        // Should a part fail, none stand: the popup draws the still picture.
-        if let Err(e) = self.fill(dev, c, text, theme, s) {
+    /// Shows these pictures, each already moving; none takes them all away.
+    /// One that was there before in the same place stays as it is, and one
+    /// that only moved (the wheel turned the hours) keeps moving as it did.
+    pub fn show(&mut self, dev: &RenderDevice, c: &Compositor, text: &TextCache, theme: &Theme, showing: &[Showing]) -> Result<()> {
+        // Should a part fail, none stand: the popup draws the still pictures.
+        if let Err(e) = self.place(dev, c, text, theme, showing) {
             let _ = self.clear();
             return Err(e);
         }
-        self.showing = Some(s);
         Ok(())
     }
 
-    fn fill(&mut self, dev: &RenderDevice, c: &Compositor, text: &TextCache, theme: &Theme, showing: Showing) -> Result<()> {
-        let Showing { sky, day, at, scale } = showing;
-        let room = at.w.max(at.h) * ROOM;
-        // Every part's own surface covers the picture and the room round it.
-        let outer = RectF { x: at.x - room, y: at.y - room, w: at.w + 2.0 * room, h: at.h + 2.0 * room };
-        let inner = RectF { x: room, y: room, w: at.w, h: at.h };
-        let (gx, gy, unit) = sky::grid(inner);
-        let (w, h) = ((outer.w * scale).ceil(), (outer.h * scale).ceil());
-        let base = Vector3 { x: (outer.x * scale).round(), y: (outer.y * scale).round(), z: 0.0 };
-        for part in sky::parts(sky, day) {
-            let surface = dev.create_surface(w, h)?;
-            draw_on(&surface, &dev.dwrite, text, theme, scale, |p| sky::draw_part(p, inner, &part))?;
-            let brush = c.CreateSurfaceBrushWithSurface(&surface)?;
-            brush.SetStretch(CompositionStretch::None)?;
-            brush.SetHorizontalAlignmentRatio(0.0)?;
-            brush.SetVerticalAlignmentRatio(0.0)?;
-            let sprite = c.CreateSpriteVisual()?;
-            sprite.SetBrush(&brush)?;
-            sprite.SetSize(Vector2 { x: w, y: h })?;
-            sprite.SetOffset(base)?;
-            let (cx, cy) = part.centre();
-            sprite.SetCenterPoint(Vector3 { x: (gx + cx * unit) * scale, y: (gy + cy * unit) * scale, z: 0.0 })?;
-            move_it(c, &sprite, &part, base, unit * scale)?;
-            self.layer.Children()?.InsertAtTop(&sprite)?;
-            self.sprites.push(sprite);
+    fn place(&mut self, dev: &RenderDevice, c: &Compositor, text: &TextCache, theme: &Theme, showing: &[Showing]) -> Result<()> {
+        let children = self.layer.Children()?;
+        for gone in self.shown.drain(showing.len().min(self.shown.len())..) {
+            children.Remove(&gone.holder)?;
+        }
+        for (i, s) in showing.iter().enumerate() {
+            match self.shown.get_mut(i) {
+                Some(old) if old.showing == *s => {}
+                Some(old) if old.showing.looks_as(s) => {
+                    old.holder.SetOffset(corner(s))?;
+                    old.showing = *s;
+                }
+                old => {
+                    let holder = fill(dev, c, text, theme, *s)?;
+                    children.InsertAtTop(&holder)?;
+                    match old {
+                        Some(old) => children.Remove(&std::mem::replace(old, Shown { showing: *s, holder }).holder)?,
+                        None => self.shown.push(Shown { showing: *s, holder }),
+                    }
+                }
+            }
         }
         Ok(())
     }
 
-    /// Takes the parts away; the layer stays for the next ones.
+    /// Takes the pictures away; the layer stays for the next ones.
     fn clear(&mut self) -> Result<()> {
-        self.sprites.clear();
-        self.showing = None;
+        self.shown.clear();
         self.layer.Children()?.RemoveAll()
     }
+}
+
+/// Room round a picture (DIP).
+fn room(at: RectF) -> f32 {
+    at.w.max(at.h) * ROOM
+}
+
+/// Where a picture's holder stands: the corner of the picture and its room
+/// (px, whole pixels).
+fn corner(s: &Showing) -> Vector3 {
+    let room = room(s.at);
+    Vector3 { x: ((s.at.x - room) * s.scale).round(), y: ((s.at.y - room) * s.scale).round(), z: 0.0 }
+}
+
+/// The parts of a picture, each already moving, in a holder at its place.
+fn fill(dev: &RenderDevice, c: &Compositor, text: &TextCache, theme: &Theme, showing: Showing) -> Result<ContainerVisual> {
+    let Showing { sky, day, at, scale } = showing;
+    let room = room(at);
+    // Every part's own surface covers the picture and the room round it.
+    let inner = RectF { x: room, y: room, w: at.w, h: at.h };
+    let (gx, gy, unit) = sky::grid(inner);
+    let (w, h) = (((at.w + 2.0 * room) * scale).ceil(), ((at.h + 2.0 * room) * scale).ceil());
+    let holder = c.CreateContainerVisual()?;
+    holder.SetOffset(corner(&showing))?;
+    let base = Vector3 { x: 0.0, y: 0.0, z: 0.0 };
+    for part in sky::parts(sky, day) {
+        let surface = dev.create_surface(w, h)?;
+        draw_on(&surface, &dev.dwrite, text, theme, scale, |p| sky::draw_part(p, inner, &part))?;
+        let brush = c.CreateSurfaceBrushWithSurface(&surface)?;
+        brush.SetStretch(CompositionStretch::None)?;
+        brush.SetHorizontalAlignmentRatio(0.0)?;
+        brush.SetVerticalAlignmentRatio(0.0)?;
+        let sprite = c.CreateSpriteVisual()?;
+        sprite.SetBrush(&brush)?;
+        sprite.SetSize(Vector2 { x: w, y: h })?;
+        sprite.SetOffset(base)?;
+        let (cx, cy) = part.centre();
+        sprite.SetCenterPoint(Vector3 { x: (gx + cx * unit) * scale, y: (gy + cy * unit) * scale, z: 0.0 })?;
+        move_it(c, &sprite, &part, base, unit * scale)?;
+        holder.Children()?.InsertAtTop(&sprite)?;
+    }
+    Ok(holder)
 }
 
 /// Starts `part`'s motion on `sprite`, standing at `base`; `unit` is one

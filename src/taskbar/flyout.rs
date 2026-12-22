@@ -406,13 +406,13 @@ impl Flyout {
         self.visual.set_shape(size, Vector2 { x: 0.0, y: 0.0 }, radius * s, None, 0.0, false)
     }
 
-    /// The weather's picture moving over the content (this fork), at the
-    /// place `showing` says; `None` takes it away. Whether it is there: when
-    /// not, the content draws the still picture.
-    pub fn set_live_sky(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme, showing: Option<Showing>) -> bool {
+    /// The weather's moving pictures over the content (this fork), at the
+    /// places `showing` says; none takes them away. Whether they are there:
+    /// when not, the content draws the still pictures.
+    pub fn set_live_sky(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme, showing: &[Showing]) -> bool {
         let mut live = self.live.borrow_mut();
         if live.is_none() {
-            if showing.is_none() {
+            if showing.is_empty() {
                 return false;
             }
             match self.visual.add_layer() {
@@ -425,7 +425,7 @@ impl Flyout {
         }
         let Some(sky) = live.as_mut() else { return false };
         match sky.show(dev, self.visual.compositor(), text, theme, showing) {
-            Ok(()) => showing.is_some(),
+            Ok(()) => !showing.is_empty(),
             Err(e) => {
                 crate::log::debug(&format!("taskbar: the moving sky failed: {e}"));
                 false

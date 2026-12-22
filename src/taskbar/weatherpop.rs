@@ -11,7 +11,7 @@ use crate::config::{Forecast, Rgba, Theme};
 use crate::i18n::{tr, trf};
 use crate::layout::RectF;
 use crate::ui::painter::{Align, Painter, TextStyle};
-use crate::widgets::sky;
+use crate::widgets::sky::{self, Sky};
 use crate::widgets::weather::{DayAhead, Report, degrees, degrees_unit};
 
 /// The popup (DIP): from its edge to what is in it, the picture of the
@@ -156,9 +156,24 @@ pub struct Shown<'a> {
     /// Each hour as the user's clock writes it ("15:00"), one for every
     /// hour of the report.
     pub hours: &'a [String],
-    /// The big picture is drawn here; else it moves on a layer of its own
+    /// The pictures are drawn here; else they move on a layer of their own
     /// over the popup (`render/sky_live.rs`).
-    pub still_sky: bool,
+    pub still_skies: bool,
+}
+
+/// Every weather picture in the popup, the big one first: where it is, what
+/// sky, and whether by day.
+pub fn skies(parts: &Parts, s: &Shown) -> Vec<(RectF, Sky, bool)> {
+    let r = s.report;
+    let mut out = vec![(parts.sky, r.sky, r.is_day)];
+    let at = |c: &RectF| RectF { y: c.y + 18.0, h: 26.0, ..*c };
+    if view_of(s.view, ahead(r).len(), r.hours.len()) == Forecast::Days {
+        out.extend(parts.cells.iter().zip(ahead(r)).map(|(c, d)| (at(c), d.sky, true)));
+    } else {
+        let first = scrolled(s.first, 0, r.hours.len());
+        out.extend(parts.cells.iter().zip(r.hours.iter().skip(first)).map(|(c, h)| (at(c), h.sky, h.light)));
+    }
+    out
 }
 
 /// Draws the popup's contents.
@@ -168,8 +183,10 @@ pub fn paint(p: &mut Painter, parts: &Parts, s: &Shown, theme: &Theme) {
     let faint = |a: u8| Rgba(theme.text.0, theme.text.1, theme.text.2, a);
     p.text(&r.place, parts.place, &style(12.5, 600, theme.text));
     p.text(&degrees_unit(r.now, f), parts.now, &style(38.0, 600, theme.text));
-    if s.still_sky {
-        sky::draw(p, parts.sky, r.sky, r.is_day);
+    if s.still_skies {
+        for (at, kind, day) in skies(parts, s) {
+            sky::draw(p, at, kind, day);
+        }
     }
     p.text(&trf("{}, feels like {}", &[&tr(r.words), &degrees(r.feels, f)]), parts.words, &style(11.5, 400, theme.text));
     if let Some(today) = r.days.first() {
@@ -194,7 +211,6 @@ pub fn paint(p: &mut Painter, parts: &Parts, s: &Shown, theme: &Theme) {
     if view == Forecast::Days {
         for (c, d) in parts.cells.iter().zip(ahead(r)) {
             p.text(&d.day.text("ddd"), RectF { h: 16.0, ..*c }, &small);
-            sky::draw(p, RectF { y: c.y + 18.0, h: 26.0, ..*c }, d.sky, true);
             let span = format!("{} \u{2013} {}", degrees(d.low, f), degrees(d.high, f));
             p.text(&span, RectF { y: c.y + 47.0, h: 16.0, ..*c }, &TextStyle { color: theme.text, ..small });
         }
@@ -205,7 +221,6 @@ pub fn paint(p: &mut Painter, parts: &Parts, s: &Shown, theme: &Theme) {
         if let Some(label) = s.hours.get(first + i) {
             p.text(label, RectF { h: 16.0, ..*c }, &TextStyle { weight: 400, ..small });
         }
-        sky::draw(p, RectF { y: c.y + 18.0, h: 26.0, ..*c }, h.sky, h.light);
         p.text(&degrees(h.temp, f), RectF { y: c.y + 46.0, h: 16.0, ..*c }, &TextStyle { size: 12.0, color: theme.text, ..small });
         if let Some(rain) = h.rain {
             let color = if rain >= RAIN_LIKELY { theme.accent } else { theme.subtext };
@@ -222,7 +237,6 @@ pub fn paint(p: &mut Painter, parts: &Parts, s: &Shown, theme: &Theme) {
 mod tests {
     use super::*;
     use crate::calendar::dates::Day;
-    use crate::widgets::sky::Sky;
 
     fn report(days: u8) -> Report {
         let day = |n: u8| DayAhead { day: Day { year: 2026, month: 12, day: 20 + n }, sky: Sky::Clear, high: 9.0, low: 2.0 };

@@ -110,11 +110,16 @@ impl Host {
     fn draw_weather(&self, f: &OpenFlyout) {
         let Some(s) = &f.weather else { return };
         let (parts, theme) = (s.parts(), &self.theme);
-        // The big picture moves, as Meteocons' do, unless Windows' animation
-        // effects are off; the small ones in the row stand.
-        let moving = crate::ui::hover::animations_on().then(|| Showing { sky: s.report.sky, day: s.report.is_day, at: parts.sky, scale: f.flyout.scale() });
-        let still_sky = !f.flyout.set_live_sky(&self.dev, &self.text, theme, moving);
-        let shown = Shown { report: &s.report, fahrenheit: s.fahrenheit, view: s.view, first: s.first, hours: &s.hours, still_sky };
+        let mut shown = Shown { report: &s.report, fahrenheit: s.fahrenheit, view: s.view, first: s.first, hours: &s.hours, still_skies: true };
+        // Every picture in the popup moves, as Meteocons' do, unless Windows'
+        // animation effects are off (the one on the dock always stands).
+        let scale = f.flyout.scale();
+        let moving: Vec<Showing> = if crate::ui::hover::animations_on() {
+            weatherpop::skies(&parts, &shown).into_iter().map(|(at, sky, day)| Showing { sky, day, at, scale }).collect()
+        } else {
+            Vec::new()
+        };
+        shown.still_skies = !f.flyout.set_live_sky(&self.dev, &self.text, theme, &moving);
         if let Err(e) = f.flyout.draw(&self.dev, &self.text, theme, |p| weatherpop::paint(p, &parts, &shown, theme)) {
             log::debug(&format!("taskbar: drawing the weather popup failed: {e}"));
         }
