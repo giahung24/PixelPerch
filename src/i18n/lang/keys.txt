@@ -3,6 +3,8 @@
 0 min
 1 event
 7 days
+A dot when an app asks for attention; Windows' privacy settings hide the rest
+A dot when an app asks for attention; reading notifications isn't set up
 A glass dock for Windows
 A note before events
 A thin strip at the end of the dock
@@ -226,6 +228,7 @@ How fast the dock moves
 How large the app icons are
 How long the pointer rests before it opens
 How long volume, caps lock… popups stay
+How many notifications an app has, or a dot when it asks for attention
 How quickly the island opens and closes
 How thick the dock is
 How thick the dock is along the whole edge, under a maximised window. At its lowest it goes by the dock's size
@@ -392,8 +395,6 @@ Notifications aren't set up: {}. You can do it later in the Notifications tab.
 Notifications couldn't be set up: {}
 Notifications need your permission
 Notifications stay for
-Notifications: not set up yet: see the Notifications tab
-Notifications: set up
 Ocean
 Of the words in the island, the dock and Settings
 Of the words on the dock, in its popups and in Settings

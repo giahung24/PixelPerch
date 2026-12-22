@@ -321,8 +321,6 @@ Notifications	Уведомления
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	Уведомления не настроены: {}. Это можно сделать позже на вкладке «Уведомления».
 Notifications couldn't be set up: {}	Не удалось настроить уведомления: {}
 Notifications need your permission	Для уведомлений нужно ваше разрешение
-Notifications: not set up yet: see the Notifications tab	Уведомления: еще не настроены, см. вкладку «Уведомления»
-Notifications: set up	Уведомления: настроены
 Ocean	Океан
 Of the words in the island, the dock and Settings	Текста на острове, в доке и в параметрах
 Off	Откл.
@@ -812,3 +810,6 @@ Toolbox button on	Кнопка «Набор инструментов» на
 With more than one screen; it opens over the button you clicked	Для нескольких экранов; открывается над нажатой кнопкой
 Notifications stay for	Время показа уведомлений
 They wait while the pointer is on them; reminders stay until you close them	Ждут, пока на них указатель; напоминания остаются, пока их не закроют
+How many notifications an app has, or a dot when it asks for attention	Число уведомлений приложения или точка, когда оно требует внимания
+A dot when an app asks for attention; reading notifications isn't set up	Точка, когда приложение требует внимания; чтение уведомлений не настроено
+A dot when an app asks for attention; Windows' privacy settings hide the rest	Точка, когда приложение требует внимания; остальное скрывает конфиденциальность Windows

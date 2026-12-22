@@ -339,8 +339,6 @@ Notifications	Bildirimler
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	Bildirimler ayarlanmadı: {}. Bunu daha sonra Bildirimler sekmesinde yapabilirsiniz.
 Notifications couldn't be set up: {}	Bildirimler ayarlanamadı: {}
 Notifications need your permission	Bildirimler için izniniz gerekiyor
-Notifications: not set up yet: see the Notifications tab	Bildirimler: henüz ayarlanmadı: Bildirimler sekmesine bakın
-Notifications: set up	Bildirimler: ayarlandı
 Ocean	Okyanus
 Of the words in the island, the dock and Settings	Ada, dock ve Ayarlar'daki metinlerin dili
 Off	Kapalı
@@ -812,3 +810,6 @@ Toolbox button on	Araç kutusu düğmesi
 With more than one screen; it opens over the button you clicked	Birden fazla ekranda; tıkladığınız düğmenin üzerinde açılır
 Notifications stay for	Bildirimlerin kalma süresi
 They wait while the pointer is on them; reminders stay until you close them	İşaretçi üzerindeyken beklerler; anımsatıcılar siz kapatana kadar kalır
+How many notifications an app has, or a dot when it asks for attention	Uygulamanın bildirim sayısı ya da dikkat istediğinde bir nokta
+A dot when an app asks for attention; reading notifications isn't set up	Uygulama dikkat istediğinde bir nokta; bildirim okuma ayarlanmadı
+A dot when an app asks for attention; Windows' privacy settings hide the rest	Uygulama dikkat istediğinde bir nokta; gerisini Windows gizlilik ayarları gizler

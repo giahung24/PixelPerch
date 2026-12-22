@@ -321,8 +321,6 @@ Notifications	सूचनाएँ
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	सूचनाएँ सेट अप नहीं हैं: {}। आप इसे बाद में सूचनाएँ टैब में कर सकते हैं।
 Notifications couldn't be set up: {}	सूचनाएँ सेट अप नहीं की जा सकीं: {}
 Notifications need your permission	सूचनाओं के लिए आपकी अनुमति चाहिए
-Notifications: not set up yet: see the Notifications tab	सूचनाएँ: अभी सेट अप नहीं: सूचनाएँ टैब देखें
-Notifications: set up	सूचनाएँ: सेट अप हैं
 Ocean	समुद्र
 Of the words in the island, the dock and Settings	आइलैंड, डॉक और सेटिंग्स में दिखने वाले शब्दों की
 Off	बंद
@@ -812,3 +810,6 @@ Toolbox button on	टूलबॉक्स बटन यहाँ
 With more than one screen; it opens over the button you clicked	एक से अधिक स्क्रीन पर; यह उसी बटन के ऊपर खुलता है जिसे आपने क्लिक किया
 Notifications stay for	सूचनाएँ दिखने का समय
 They wait while the pointer is on them; reminders stay until you close them	पॉइंटर ऊपर होने पर रुकती हैं; रिमाइंडर बंद करने तक रहते हैं
+How many notifications an app has, or a dot when it asks for attention	ऐप की सूचनाओं की संख्या, या ध्यान माँगने पर एक बिंदु
+A dot when an app asks for attention; reading notifications isn't set up	ध्यान माँगने पर एक बिंदु; सूचनाएँ पढ़ना सेट अप नहीं है
+A dot when an app asks for attention; Windows' privacy settings hide the rest	ध्यान माँगने पर एक बिंदु; बाकी Windows की गोपनीयता सेटिंग छिपाती है

@@ -115,6 +115,9 @@ const FLASH_ALPHA: u8 = 0x60;
 const BADGE_H: f32 = 13.0;
 const BADGE_TEXT: f32 = 9.0;
 const BADGE_OVER: f32 = 5.0;
+/// The dot of an app that asks for attention (this fork).
+const DOT: f32 = 8.0;
+const DOT_OVER: f32 = 2.0;
 const BADGE_COLOR: Rgba = Rgba(0xE5, 0x39, 0x4B, 0xFF);
 /// An icon grown less than this is drawn as it is.
 const ZOOM_MIN: f32 = 1.02;
@@ -292,7 +295,8 @@ pub struct TaskCell {
     pub icon: Option<ID2D1Bitmap1>,
     /// A larger one, for when it grows under the pointer.
     pub large: Option<ID2D1Bitmap1>,
-    /// Unread notifications, as its badge says it.
+    /// Unread notifications, as its badge says it; empty: a dot (see
+    /// `badges::mark`).
     pub badge: Option<String>,
     pub running: bool,
     /// One of its windows is in front.
@@ -1634,7 +1638,10 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
         (Some(bmp), _) => p.crisp_image(bmp, icon),
         (None, _) => p.icon(GLYPH_APP, icon, ICON * 0.8 * zoom, theme.subtext),
     }
-    if let Some(n) = &t.badge {
+    if t.badge.as_deref() == Some("") {
+        let r = RectF { x: icon.x + icon.w + DOT_OVER - DOT, y: icon.y - DOT_OVER, w: DOT, h: DOT };
+        p.round_rect(r, DOT / 2.0, BADGE_COLOR);
+    } else if let Some(n) = &t.badge {
         let st = TextStyle { size: BADGE_TEXT, weight: 700, color: Rgba(0xFF, 0xFF, 0xFF, 0xFF), align: Align::Center, ..TextStyle::default() };
         let r = badge_rect(icon, p.text_width(n, &st));
         p.round_rect(r, BADGE_H / 2.0, BADGE_COLOR);

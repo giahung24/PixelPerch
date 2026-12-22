@@ -4,6 +4,7 @@
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
 
@@ -27,6 +28,27 @@ const EPOCH_DIFF_TICKS: i64 = 116_444_736_000_000_000;
 pub fn has_package_identity() -> bool {
     let mut len = 0u32;
     unsafe { GetCurrentPackageFullName(&mut len, None) == ERROR_INSUFFICIENT_BUFFER }
+}
+
+/// Windows' privacy settings don't let this app read them.
+static REFUSED: AtomicBool = AtomicBool::new(false);
+
+/// Whether notifications can be read, for Settings to say.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Reading {
+    /// The setup's step for them wasn't done: no package identity.
+    NotSetUp,
+    /// Windows' privacy settings refuse it.
+    Refused,
+    Allowed,
+}
+
+pub fn reading() -> Reading {
+    match (has_package_identity(), REFUSED.load(Ordering::Relaxed)) {
+        (false, _) => Reading::NotSetUp,
+        (true, true) => Reading::Refused,
+        (true, false) => Reading::Allowed,
+    }
 }
 
 /// A WinRT `DateTime` (100 ns since 1601) as Unix milliseconds.
@@ -98,6 +120,7 @@ impl Drop for Listener {
 fn run(tx: &EventSender, rx: &Receiver<Cmd>, refresh: Sender<Cmd>) -> windows::core::Result<()> {
     let l = UserNotificationListener::Current()?;
     let status = l.RequestAccessAsync()?.join()?;
+    REFUSED.store(status != UserNotificationListenerAccessStatus::Allowed, Ordering::Relaxed);
     if status != UserNotificationListenerAccessStatus::Allowed {
         tx.send(AppEvent::NotificationAccess(false));
         return Ok(());

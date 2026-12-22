@@ -321,8 +321,6 @@ Notifications	Notificações
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	Notificações não configuradas: {}. Você pode fazer isso depois na guia Notificações.
 Notifications couldn't be set up: {}	Não foi possível configurar as notificações: {}
 Notifications need your permission	As notificações precisam da sua permissão
-Notifications: not set up yet: see the Notifications tab	Notificações: ainda não configuradas: veja a guia Notificações
-Notifications: set up	Notificações: configuradas
 Ocean	Oceano
 Of the words in the island, the dock and Settings	Dos textos da ilha, do dock e das Configurações
 Off	Desativado
@@ -812,3 +810,6 @@ Toolbox button on	Botão Caixa de ferramentas em
 With more than one screen; it opens over the button you clicked	Com mais de uma tela; abre sobre o botão clicado
 Notifications stay for	Duração das notificações
 They wait while the pointer is on them; reminders stay until you close them	Esperam enquanto o ponteiro está sobre elas; os lembretes ficam até você fechar
+How many notifications an app has, or a dot when it asks for attention	Quantas notificações um app tem, ou um ponto quando pede atenção
+A dot when an app asks for attention; reading notifications isn't set up	Um ponto quando um app pede atenção; a leitura de notificações não está configurada
+A dot when an app asks for attention; Windows' privacy settings hide the rest	Um ponto quando um app pede atenção; a privacidade do Windows oculta o resto

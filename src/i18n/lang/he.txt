@@ -359,8 +359,6 @@ Notifications	הודעות
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	ההודעות לא הוגדרו: {}. אפשר לעשות זאת מאוחר יותר בכרטיסיית ההודעות.
 Notifications couldn't be set up: {}	לא ניתן היה להגדיר הודעות: {}
 Notifications need your permission	ההודעות זקוקות להרשאתך
-Notifications: not set up yet: see the Notifications tab	הודעות: עדיין לא הוגדרו: ראה את כרטיסיית ההודעות
-Notifications: set up	הודעות: הוגדרו
 Ocean	אוקיינוס
 Of the words in the island, the dock and Settings	של המילים באי, בתחנת העגינה ובהגדרות
 Off	כבוי
@@ -813,3 +811,6 @@ Toolbox button on	כפתור ארגז הכלים ב
 With more than one screen; it opens over the button you clicked	עם יותר ממסך אחד; הוא נפתח מעל הכפתור שלחצתם
 Notifications stay for	משך הצגת ההתראות
 They wait while the pointer is on them; reminders stay until you close them	הן ממתינות כשהמצביע עליהן; תזכורות נשארות עד שסוגרים אותן
+How many notifications an app has, or a dot when it asks for attention	כמה התראות יש ליישום, או נקודה כשהוא מבקש תשומת לב
+A dot when an app asks for attention; reading notifications isn't set up	נקודה כשיישום מבקש תשומת לב; קריאת ההתראות לא הוגדרה
+A dot when an app asks for attention; Windows' privacy settings hide the rest	נקודה כשיישום מבקש תשומת לב; הגדרות הפרטיות של Windows מסתירות את השאר

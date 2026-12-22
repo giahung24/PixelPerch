@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use crate::config::{Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, OpenOn, PANELS, Shape, SortBy, VerticalAlign, with_panel};
 use crate::i18n::{Lang, tr};
+use crate::notifications::listener::Reading;
 use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::PanelId;
 use crate::settings::edit::{toml_array, toml_string};
@@ -902,6 +903,15 @@ pub fn slider_value(frac: f32, min: f32, max: f32, step: f32) -> f32 {
 /// config field is an integer.
 pub fn slider_toml(v: f32, step: f32) -> String {
     if step >= 1.0 && v.fract() == 0.0 { format!("{}", v as i64) } else { format!("{v:.1}") }
+}
+
+/// What the badges' row says under its name: what they can show on this PC.
+pub fn badge_words(r: Reading) -> &'static str {
+    match r {
+        Reading::Allowed => tr("How many notifications an app has, or a dot when it asks for attention"),
+        Reading::NotSetUp => tr("A dot when an app asks for attention; reading notifications isn't set up"),
+        Reading::Refused => tr("A dot when an app asks for attention; Windows' privacy settings hide the rest"),
+    }
 }
 
 /// What stands beside a slider at `v`: its number, or a word where the end

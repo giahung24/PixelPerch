@@ -323,8 +323,6 @@ Notifications	Thông báo
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	Thông báo chưa được thiết lập: {}. Bạn có thể làm sau trong tab Thông báo.
 Notifications couldn't be set up: {}	Không thể thiết lập thông báo: {}
 Notifications need your permission	Thông báo cần được bạn cho phép
-Notifications: not set up yet: see the Notifications tab	Thông báo: chưa thiết lập: xem tab Thông báo
-Notifications: set up	Thông báo: đã thiết lập
 Ocean	Đại dương
 Of the words in the island, the dock and Settings	Ngôn ngữ của island, dock và Cài đặt
 Off	Tắt
@@ -812,3 +810,6 @@ Toolbox button on	Nút Hộp công cụ trên
 With more than one screen; it opens over the button you clicked	Khi có nhiều màn hình; hộp mở ngay trên nút bạn bấm
 Notifications stay for	Thời gian hiện thông báo
 They wait while the pointer is on them; reminders stay until you close them	Tạm dừng khi chuột ở trên thông báo; nhắc việc ở lại tới khi bạn đóng
+How many notifications an app has, or a dot when it asks for attention	Số thông báo của app, hoặc một chấm khi app cần chú ý
+A dot when an app asks for attention; reading notifications isn't set up	Một chấm khi app cần chú ý; việc đọc thông báo chưa được cài
+A dot when an app asks for attention; Windows' privacy settings hide the rest	Một chấm khi app cần chú ý; quyền riêng tư của Windows chặn phần còn lại

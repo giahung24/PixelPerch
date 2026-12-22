@@ -37,7 +37,7 @@ use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
-use super::model::{Control, Page, Row, cards, chosen_language, languages, pages, slider_toml, slider_value, slider_words, toggle_panel, typed_value};
+use super::model::{badge_words, Control, Page, Row, cards, chosen_language, languages, pages, slider_toml, slider_value, slider_words, toggle_panel, typed_value};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
 use crate::i18n::{tr, trf};
@@ -85,9 +85,6 @@ const SUPPORT_PINK: Rgba = Rgba(0xE0, 0x4F, 0x8A, 0xFF);
 /// the notch is off and its shape is no longer set here.
 const PREVIEW_H: f32 = 122.0;
 const ISLAND_PREVIEW: bool = false;
-/// The original's data block points to its Notifications tab; this fork
-/// has none.
-const NOTIFICATIONS_TAB: bool = false;
 /// A box that words are typed into (this fork), and how many a list's may
 /// have.
 const TEXT_W: f32 = 280.0;
@@ -997,7 +994,12 @@ impl View {
         p.text(tr(row.label), RectF { x: r.x + INSET, y: top, w, h: 20.0 }, &label);
         if has_desc {
             let d = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
-            p.text(tr(row.desc), RectF { x: r.x + INSET, y: top + 21.0, w, h: 18.0 }, &d);
+            // Whether notifications are read is said where they are used.
+            let words = match row.control {
+                Control::Toggle { table: "taskbar", key: "badges", .. } => badge_words(crate::notifications::listener::reading()),
+                _ => tr(row.desc),
+            };
+            p.text(words, RectF { x: r.x + INSET, y: top + 21.0, w, h: 18.0 }, &d);
         }
     }
 
@@ -1191,7 +1193,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::AiAdd => apps::add_height(cfg, w),
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
-        Control::DataFolder => 150.0,
+        Control::DataFolder => 132.0,
         Control::Updates => 112.0,
         Control::Calendars => calendars::height(feeds::feeds().len()),
         Control::Language => language_height(w),
@@ -1224,16 +1226,6 @@ fn draw_data(p: &mut Painter, ptr: &Pointer, r: RectF, hits: &mut Vec<(RectF, Hi
     let dir = config::data_dir();
     p.text(&dir.to_string_lossy(), RectF { x: r.x + INSET, y: r.y + 58.0, w: r.w - 2.0 * INSET, h: 18.0 }, &mono);
     draw_buttons(p, ptr, r.x + INSET, r.y + 86.0, [(tr("Open data folder"), Hit::OpenData), (tr("Open config file"), Hit::OpenConfig)], hits);
-    // This fork has no Notifications tab to send anybody to.
-    let ident = if crate::notifications::listener::has_package_identity() {
-        tr("Notifications: set up")
-    } else if NOTIFICATIONS_TAB {
-        tr("Notifications: not set up yet: see the Notifications tab")
-    } else {
-        ""
-    };
-    let st = TextStyle { size: 11.5, color: faint(0x88), ..TextStyle::default() };
-    p.text(ident, RectF { x: r.x + INSET, y: r.y + 124.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
 }
 
 fn draw_buttons<const N: usize>(p: &mut Painter, ptr: &Pointer, mut x: f32, y: f32, all: [(&str, Hit); N], hits: &mut Vec<(RectF, Hit)>) {

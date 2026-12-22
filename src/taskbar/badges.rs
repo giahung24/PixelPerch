@@ -41,6 +41,13 @@ impl Badges {
     }
 }
 
+/// What an app's button carries (this fork): how many it has unread, else
+/// an empty badge, drawn as a dot, while a window of it asks for attention.
+/// That needs no leave to read notifications.
+pub fn mark(unread: usize, asks: bool) -> Option<String> {
+    label(unread).or_else(|| asks.then(String::new))
+}
+
 /// What a badge says; nothing for none.
 pub fn label(n: usize) -> Option<String> {
     match n {
@@ -53,6 +60,12 @@ pub fn label(n: usize) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_app_asking_for_attention_has_a_dot_unless_its_number_is_known() {
+        assert_eq!((mark(0, false), mark(0, true)), (None, Some(String::new())));
+        assert_eq!((mark(3, true), mark(3, false)), (Some("3".into()), Some("3".into())));
+    }
 
     fn note(id: u32, aumid: &str) -> NotifItem {
         NotifItem { id, aumid: aumid.into(), app: String::new(), title: String::new(), body: String::new(), at_ms: 0 }

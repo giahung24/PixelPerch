@@ -321,8 +321,6 @@ Notifications	通知
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	通知は設定されていません：{}。後で通知タブから設定できます。
 Notifications couldn't be set up: {}	通知を設定できませんでした：{}
 Notifications need your permission	通知には許可が必要です
-Notifications: not set up yet: see the Notifications tab	通知：未設定です。通知タブを確認してください
-Notifications: set up	通知：設定済み
 Ocean	オーシャン
 Of the words in the island, the dock and Settings	アイランド、ドック、設定の表示言語
 Off	オフ
@@ -812,3 +810,6 @@ Toolbox button on	ツールボックス ボタンの表示先
 With more than one screen; it opens over the button you clicked	画面が複数あるとき。クリックしたボタンの上に開きます
 Notifications stay for	通知の表示時間
 They wait while the pointer is on them; reminders stay until you close them	ポインターを重ねている間は消えません。リマインダーは閉じるまで残ります
+How many notifications an app has, or a dot when it asks for attention	アプリの通知の数。注意を求めているときは点
+A dot when an app asks for attention; reading notifications isn't set up	アプリが注意を求めると点を表示。通知の読み取りは未設定です
+A dot when an app asks for attention; Windows' privacy settings hide the rest	アプリが注意を求めると点を表示。他は Windows のプライバシー設定で非表示です

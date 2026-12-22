@@ -475,7 +475,13 @@ fn panel_ids(cfg: &Config) -> Vec<PanelId> {
             }
         }
     }
-    let order: Vec<PanelId> = panel_order(&names).into_iter().filter(|id| !(windows_quick && *id == PanelId::Controls) && (notch || !NO_DOCK_TAB.contains(id))).collect();
+    // Without a notch only the badges read Windows' notifications: with
+    // them off nothing does.
+    let unread = notch || cfg.taskbar.badges;
+    let order: Vec<PanelId> = panel_order(&names)
+        .into_iter()
+        .filter(|id| !(windows_quick && *id == PanelId::Controls) && (notch || !NO_DOCK_TAB.contains(id)) && (unread || *id != PanelId::Notifications))
+        .collect();
     if order.is_empty() { vec![PanelId::Music] } else { order }
 }
 
@@ -1857,6 +1863,10 @@ impl App {
             let old = std::mem::take(&mut self.panels);
             self.panels = arrange_panels(&new_order, old, &self.tx);
             self.active = active_id.and_then(|id| self.panels.iter().position(|p| p.id() == id)).unwrap_or(0);
+            // No longer read: what was read isn't kept either.
+            if old_order.contains(&PanelId::Notifications) && !new_order.contains(&PanelId::Notifications) {
+                taskbar::on_event(&AppEvent::Notifications(Vec::new()));
+            }
         }
         self.update_foreground_watch();
         self.tell_tabs();
@@ -3083,6 +3093,10 @@ mod tests {
         // In their usual places among the others.
         assert_eq!(panel_ids(&cfg), [PanelId::Music, PanelId::Calendar, PanelId::Tools, PanelId::Notifications]);
         assert!(dock_has_tabs(&cfg));
+        // With the badges off nobody reads Windows' notifications.
+        cfg.taskbar.badges = false;
+        assert_eq!(panel_ids(&cfg), [PanelId::Music, PanelId::Calendar, PanelId::Tools]);
+        cfg.taskbar.badges = true;
         // With only the tabs that work unseen, the popup has nothing to
         // show, and its button isn't on the dock.
         cfg.panels.clear();
