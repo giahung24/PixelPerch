@@ -1,8 +1,11 @@
-Notifications that wait for you, and a tidier right side.
+Tray icons you can move, calendars that stay, and web apps with their own icon.
 
-- Settings, Behaviour: choose how long notifications stay on the dock, from 5 to 30 seconds, or always. Reminders stay until you close them, as before.
-- Notifications don't go while the pointer is on them; the time goes on when it leaves.
-- The network, the speaker and the battery stand closer together, and the speaker shows its unlit waves faintly, as Windows' own icon does.
-- The date comes before the time, both a little larger.
+- Drag tray icons between the dock and the hidden ones, both ways.
+- Icons of apps such as the new Outlook, which could be missing from the tray, are shown.
+- A red dot marks an app that asks for attention, until you open it. With Unread badges off, Windows' notifications aren't read at all; Settings says whether they can be.
+- Web apps installed from Edge have their own button and icon.
+- The player shows the title over the artist, after its buttons.
+- Settings, Weather: choose your town from a list of those found.
+- Followed calendars keep their last events, encrypted, so they show on a network that blocks them, and Settings says when each was read and why a link failed.
 
 With an earlier version installed, PixelPier offers this one by itself within ten minutes.
