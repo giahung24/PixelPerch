@@ -1,20 +1,33 @@
 //! The Wi-Fi network's name and the mobile hotspot.
 
-use windows::Networking::Connectivity::{ConnectionProfile, NetworkInformation};
+use windows::Networking::Connectivity::{ConnectionProfile, NetworkConnectivityLevel, NetworkInformation};
 use windows::Networking::NetworkOperators::{
     NetworkOperatorTetheringManager, TetheringCapability, TetheringOperationStatus, TetheringOperationalState,
 };
 
-fn internet() -> Option<ConnectionProfile> {
+/// How far a connection reaches.
+pub fn reaches(p: &ConnectionProfile) -> NetworkConnectivityLevel {
+    p.GetNetworkConnectivityLevel().unwrap_or(NetworkConnectivityLevel::None)
+}
+
+/// Every connection that is up, with internet or without.
+pub fn connected() -> Vec<ConnectionProfile> {
+    let all = NetworkInformation::GetConnectionProfiles().map(|v| v.into_iter().collect::<Vec<_>>()).unwrap_or_default();
+    all.into_iter().filter(|p| reaches(p) != NetworkConnectivityLevel::None).collect()
+}
+
+pub fn internet() -> Option<ConnectionProfile> {
     NetworkInformation::GetInternetConnectionProfile().ok()
 }
 
 /// The connected Wi-Fi network, shown under the Wi-Fi tile like Windows does.
 pub fn wifi_name() -> Option<String> {
-    let p = internet()?;
-    if !p.IsWlanConnectionProfile().ok()? {
-        return None;
-    }
+    let wifi = |p: &ConnectionProfile| p.IsWlanConnectionProfile().unwrap_or(false);
+    let p = match internet() {
+        Some(p) if reaches(&p) == NetworkConnectivityLevel::InternetAccess => Some(p).filter(wifi),
+        // Connected, but without internet (this fork): it has its name too.
+        _ => connected().into_iter().find(wifi),
+    }?;
     p.ProfileName().ok().map(|s| s.to_string_lossy()).filter(|s| !s.is_empty())
 }
 

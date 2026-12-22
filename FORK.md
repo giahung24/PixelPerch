@@ -109,7 +109,9 @@ opens Settings (`App::set_paused`). Its tabs open in the dock's popup.
 stand 24 apart along an edge, other icons 30 (`layout::GROUP_W`, with
 `GROUP_END` before and after the three), and the speaker's waves that aren't
 on are drawn faint, as Windows' own (`WAVES_OFF`). Offline, the network's
-sign is Windows' barred globe (`GLYPH_OFFLINE`), not a faint Wi-Fi. They are one group: under the pointer the cells of the three that touch light
+sign is Windows' barred globe (`GLYPH_OFFLINE`), not a faint Wi-Fi; Wi-Fi or a
+cable without internet has a "!" (`net.rs`, `shown`), and virtual adapters
+(WSL's, always "connected") don't count. They are one group: under the pointer the cells of the three that touch light
 up as one (`bar::group_cell`; one that `status_order` moved away lights up
 alone), and a click on any opens what `[taskbar] battery` says, the dock's
 quick settings unless told. Each keeps its own tip: the network's says its

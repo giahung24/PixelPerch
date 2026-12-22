@@ -819,3 +819,4 @@ The server refused the link ({}): is the calendar still public, and allowed on t
 updated {}	更新于 {}
 Release to keep it on the dock	松开以保留在程序坞上
 Release to put it with the hidden icons	松开以放入隐藏的图标中
+No internet	无 Internet

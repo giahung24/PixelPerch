@@ -819,3 +819,4 @@ The server refused the link ({}): is the calendar still public, and allowed on t
 updated {}	cập nhật lúc {}
 Release to keep it on the dock	Thả ra để giữ trên dock
 Release to put it with the hidden icons	Thả ra để đưa vào nhóm icon ẩn
+No internet	Không có Internet

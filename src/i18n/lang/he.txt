@@ -820,3 +820,4 @@ The server refused the link ({}): is the calendar still public, and allowed on t
 updated {}	עודכן: {}
 Release to keep it on the dock	שחררו כדי להשאיר אותו במעגן
 Release to put it with the hidden icons	שחררו כדי להעביר לסמלים המוסתרים
+No internet	אין אינטרנט

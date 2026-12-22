@@ -131,6 +131,9 @@ const GLYPH_WIFI_2: char = '\u{E872}';
 const GLYPH_WIFI_3: char = '\u{E873}';
 const GLYPH_WIRED: char = '\u{E839}';
 const GLYPH_OFFLINE: char = '\u{F384}';
+/// Without internet: the same signs with a "!", Wi-Fi's by its bars.
+const GLYPH_WIFI_ONLY: [char; 4] = ['\u{EB60}', '\u{EB61}', '\u{EB62}', '\u{EB63}'];
+const GLYPH_WIRED_ONLY: char = '\u{EB56}';
 /// The speaker with no, one, two and three waves.
 const GLYPH_SOUND: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
 const GLYPH_SOUND_MUTED: char = '\u{E74F}';
@@ -192,7 +195,11 @@ pub struct Mic {
 pub enum Net {
     /// Wi-Fi, with its signal bars (0..=4) when Windows knows them.
     Wifi(Option<u8>),
+    /// The same, connected without internet.
+    WifiOnly(Option<u8>),
     Wired,
+    WiredOnly,
+    /// Connected to nothing.
     Offline,
 }
 
@@ -1838,15 +1845,17 @@ fn toolbox_cards(cell: RectF, size: f32) -> (RectF, RectF) {
     (at(d, -d), at(-d, d))
 }
 
-/// Wi-Fi by its bars, a cable when wired, Windows' own barred globe when
-/// offline (this fork): a faint Wi-Fi looked like a weak connection.
+/// Wi-Fi by its bars, a cable when wired, each with a "!" while it doesn't
+/// reach the internet; Windows' own barred globe when connected to nothing (this fork): a faint Wi-Fi looked like a weak connection.
 fn net_glyph(n: Net) -> char {
     match n {
         Net::Wifi(Some(0 | 1)) => GLYPH_WIFI_1,
         Net::Wifi(Some(2)) => GLYPH_WIFI_2,
         Net::Wifi(Some(3)) => GLYPH_WIFI_3,
         Net::Wifi(_) => GLYPH_WIFI,
+        Net::WifiOnly(bars) => GLYPH_WIFI_ONLY[bars.unwrap_or(4).clamp(1, 4) as usize - 1],
         Net::Wired => GLYPH_WIRED,
+        Net::WiredOnly => GLYPH_WIRED_ONLY,
         Net::Offline => GLYPH_OFFLINE,
     }
 }
@@ -1954,6 +1963,8 @@ mod tests {
     #[test]
     fn the_network_button_shows_its_signal() {
         assert_eq!([Some(4), None, Some(1), Some(3)].map(|b| net_glyph(Net::Wifi(b))), [GLYPH_WIFI, GLYPH_WIFI, GLYPH_WIFI_1, GLYPH_WIFI_3]);
+        assert_eq!([None, Some(0), Some(2), Some(9)].map(|b| net_glyph(Net::WifiOnly(b))), ['\u{EB63}', '\u{EB60}', '\u{EB61}', '\u{EB63}']);
+        assert_eq!(net_glyph(Net::WiredOnly), GLYPH_WIRED_ONLY);
         assert_eq!((net_glyph(Net::Wired), net_glyph(Net::Offline)), (GLYPH_WIRED, GLYPH_OFFLINE));
     }
 

@@ -819,3 +819,4 @@ The server refused the link ({}): is the calendar still public, and allowed on t
 updated {}	обновлено: {}
 Release to keep it on the dock	Отпустите, чтобы оставить в доке
 Release to put it with the hidden icons	Отпустите, чтобы убрать к скрытым значкам
+No internet	Нет интернета

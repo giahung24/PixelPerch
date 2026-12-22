@@ -819,3 +819,4 @@ The server refused the link ({}): is the calendar still public, and allowed on t
 updated {}	actualizado: {}
 Release to keep it on the dock	Suelta para dejarlo en el dock
 Release to put it with the hidden icons	Suelta para ponerlo con los iconos ocultos
+No internet	Sin Internet

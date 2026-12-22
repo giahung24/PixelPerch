@@ -819,3 +819,4 @@ The server refused the link ({}): is the calendar still public, and allowed on t
 updated {}	업데이트: {}
 Release to keep it on the dock	놓으면 독에 표시됩니다
 Release to put it with the hidden icons	놓으면 숨겨진 아이콘으로 이동합니다
+No internet	인터넷 없음

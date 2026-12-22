@@ -819,3 +819,4 @@ The server refused the link ({}): is the calendar still public, and allowed on t
 updated {}	更新: {}
 Release to keep it on the dock	離すとドックに表示します
 Release to put it with the hidden icons	離すと隠れているアイコンに移します
+No internet	インターネットなし

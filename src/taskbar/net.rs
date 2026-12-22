@@ -4,7 +4,7 @@
 use std::sync::Once;
 use std::sync::atomic::{AtomicIsize, Ordering};
 
-use windows::Networking::Connectivity::{NetworkConnectivityLevel, NetworkInformation, NetworkStatusChangedEventHandler};
+use windows::Networking::Connectivity::{ConnectionProfile, NetworkConnectivityLevel, NetworkInformation, NetworkStatusChangedEventHandler};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
@@ -15,10 +15,11 @@ use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 use super::bar::{BarHit, Net};
 use super::hide::Place;
 use super::{Host, NET_MS, TIMER_NET, TIMER_NET_LIVE};
+use crate::controls::network;
 use crate::events::WM_APP_NET;
 use crate::i18n::tr;
 use crate::log;
-use crate::taskmgr::sys::net_octets_each_way;
+use crate::taskmgr::sys::{is_hardware_adapter, net_octets_each_way};
 
 /// The speed popup of a dock's network button: bytes each way at the last
 /// reading, and when.
@@ -30,14 +31,44 @@ pub struct Speed {
 
 /// The connection Windows uses for the internet, as the button shows it.
 pub fn link() -> Net {
-    let Ok(p) = NetworkInformation::GetInternetConnectionProfile() else { return Net::Offline };
-    if p.GetNetworkConnectivityLevel().is_ok_and(|l| l == NetworkConnectivityLevel::None) {
-        return Net::Offline;
+    if let Some(p) = network::internet().filter(|p| network::reaches(p) == NetworkConnectivityLevel::InternetAccess) {
+        return shown(&[Link { internet: true, ..read(&p) }]);
     }
-    if p.IsWlanConnectionProfile().unwrap_or(false) {
-        Net::Wifi(p.GetSignalBars().ok().and_then(|b| b.Value().ok()))
-    } else {
-        Net::Wired
+    // No internet: Windows may still name a connection, or none at all.
+    let real = |p: &ConnectionProfile| {
+        p.NetworkAdapter().and_then(|a| a.NetworkAdapterId()).is_ok_and(|id| is_hardware_adapter(&id))
+    };
+    shown(&network::connected().iter().filter(|p| real(p)).map(read).collect::<Vec<_>>())
+}
+
+/// A connection that is up.
+#[derive(Clone, Copy, Debug)]
+struct Link {
+    /// Its signal bars when it is Wi-Fi.
+    wifi: Option<Option<u8>>,
+    /// It reaches the internet; one that stops at a sign-in page (a hotel's)
+    /// doesn't yet.
+    internet: bool,
+}
+
+fn read(p: &ConnectionProfile) -> Link {
+    let wifi = p.IsWlanConnectionProfile().unwrap_or(false);
+    Link {
+        wifi: wifi.then(|| p.GetSignalBars().ok().and_then(|b| b.Value().ok())),
+        internet: network::reaches(p) == NetworkConnectivityLevel::InternetAccess,
+    }
+}
+
+/// What the button shows for the connections that are up: one with internet
+/// first, then a cable, then Wi-Fi, as Windows prefers them.
+fn shown(links: &[Link]) -> Net {
+    let best = links.iter().min_by_key(|l| (!l.internet, l.wifi.is_some()));
+    match best {
+        Some(Link { wifi: Some(bars), internet: true }) => Net::Wifi(*bars),
+        Some(Link { wifi: Some(bars), internet: false }) => Net::WifiOnly(*bars),
+        Some(Link { wifi: None, internet: true }) => Net::Wired,
+        Some(Link { wifi: None, internet: false }) => Net::WiredOnly,
+        None => Net::Offline,
     }
 }
 
@@ -207,10 +238,13 @@ impl Host {
     /// The network's name, and its speed each way when given.
     pub(super) fn speed_tip(&self, rates: Option<(f64, f64)>) -> String {
         let name = match self.net {
-            Net::Wifi(_) => crate::controls::network::wifi_name().unwrap_or_else(|| tr("Wi-Fi").into()),
-            Net::Wired => tr("Wired").into(),
+            Net::Wifi(_) | Net::WifiOnly(_) => network::wifi_name().unwrap_or_else(|| tr("Wi-Fi").into()),
+            Net::Wired | Net::WiredOnly => tr("Wired").into(),
             Net::Offline => return tr("Not connected").into(),
         };
+        if matches!(self.net, Net::WifiOnly(_) | Net::WiredOnly) {
+            return format!("{name}\n{}", tr("No internet"));
+        }
         match rates {
             Some((down, up)) => format!("{name}\n\u{2193} {}   \u{2191} {}", rate(down), rate(up)),
             None => name,
@@ -221,6 +255,20 @@ impl Host {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_connection_without_internet_is_told_from_none() {
+        let wifi = |internet| Link { wifi: Some(Some(3)), internet };
+        let lan = |internet| Link { wifi: None, internet };
+        assert_eq!(shown(&[wifi(true)]), Net::Wifi(Some(3)));
+        assert_eq!(shown(&[wifi(false)]), Net::WifiOnly(Some(3)));
+        assert_eq!(shown(&[]), Net::Offline);
+        assert_eq!(shown(&[lan(true)]), Net::Wired);
+        assert_eq!(shown(&[lan(false)]), Net::WiredOnly);
+        // Both: the one with internet, else the cable.
+        assert_eq!(shown(&[lan(false), wifi(true)]), Net::Wifi(Some(3)));
+        assert_eq!(shown(&[wifi(false), lan(false)]), Net::WiredOnly);
+    }
 
     #[test]
     fn speeds_read_in_bits_like_windows_shows_them() {

@@ -819,3 +819,4 @@ The server refused the link ({}): is the calendar still public, and allowed on t
 updated {}	güncelleme: {}
 Release to keep it on the dock	Dock'ta tutmak için bırakın
 Release to put it with the hidden icons	Gizli simgelere koymak için bırakın
+No internet	İnternet yok

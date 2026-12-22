@@ -9,7 +9,7 @@ use windows::Win32::Foundation::{
     CloseHandle, ERROR_ACCESS_DENIED, FILETIME, FreeLibrary, HMODULE, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING,
 };
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
-use windows::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_TABLE2};
+use windows::Win32::NetworkManagement::IpHelper::{ConvertInterfaceGuidToLuid, FreeMibTable, GetIfEntry2, GetIfTable2, MIB_IF_ROW2, MIB_IF_TABLE2};
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
@@ -144,6 +144,18 @@ pub fn memory() -> (u64, u64) {
 pub fn net_octets() -> u64 {
     let (down, up) = net_octets_each_way();
     down + up
+}
+
+/// Whether a network adapter is a real one, not a virtual switch's (WSL,
+/// Hyper-V), which is always "connected".
+pub fn is_hardware_adapter(id: &windows::core::GUID) -> bool {
+    const HARDWARE: u8 = 1;
+    let mut row = MIB_IF_ROW2::default();
+    unsafe {
+        ConvertInterfaceGuidToLuid(id, &mut row.InterfaceLuid).is_ok()
+            && GetIfEntry2(&mut row).is_ok()
+            && row.InterfaceAndOperStatusFlags._bitfield & HARDWARE != 0
+    }
 }
 
 /// Octets received and sent on hardware interfaces that are up. Filter-layer

@@ -819,3 +819,4 @@ The server refused the link ({}): is the calendar still public, and allowed on t
 updated {}	अपडेट: {}
 Release to keep it on the dock	डॉक पर रखने के लिए छोड़ें
 Release to put it with the hidden icons	छिपे आइकन में रखने के लिए छोड़ें
+No internet	इंटरनेट नहीं है
