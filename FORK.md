@@ -108,7 +108,8 @@ opens Settings (`App::set_paused`). Its tabs open in the dock's popup.
 **The status group** (row 10a). The network, the speaker and the battery
 stand 24 apart along an edge, other icons 30 (`layout::GROUP_W`, with
 `GROUP_END` before and after the three), and the speaker's waves that aren't
-on are drawn faint, as Windows' own (`WAVES_OFF`). They are one group: under the pointer the cells of the three that touch light
+on are drawn faint, as Windows' own (`WAVES_OFF`). Offline, the network's
+waves are as faint, with a small x for their dot (`no_wifi`). They are one group: under the pointer the cells of the three that touch light
 up as one (`bar::group_cell`; one that `status_order` moved away lights up
 alone), and a click on any opens what `[taskbar] battery` says, the dock's
 quick settings unless told. Each keeps its own tip: the network's says its
