@@ -85,20 +85,6 @@ fn find_missing(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> V
     let windows = all_windows();
     let mut out: Vec<Icon> = Vec::new();
     for s in settings {
-        // One known by its GUID (this fork): Explorer is asked for it by
-        // that. Which window is its own isn't said, but any of the app's
-        // leads to the app, which is then asked to add it again. Explorer's
-        // own come and go by themselves.
-        if let Some(id) = s.guid.map(TrayId::Guid).filter(|_| !file_of(s).eq_ignore_ascii_case("explorer.exe")) {
-            if !known.contains(&id)
-                && !out.iter().any(|i| i.id == id)
-                && let Some(w) = candidates(s, &windows).first()
-                && still_holds(explorer, id) == Some(true)
-            {
-                out.push(held_icon(s, w, id, s.uid.unwrap_or(0)));
-            }
-            continue;
-        }
         let Some(uid) = s.uid else { continue };
         for w in candidates(s, &windows) {
             let id = TrayId::Window(w.hwnd, uid);
@@ -109,6 +95,19 @@ fn find_missing(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> V
         }
     }
     out
+}
+
+/// The windows of running apps with an icon Explorer knows by its GUID alone
+/// (the new Outlook) that isn't among `known`. Such an icon is never taken
+/// from there: neither its window, nor whether it is hidden or left over, is
+/// said anywhere, and a guess stayed on the dock after Outlook had quit. Its
+/// app is asked to add it again instead, and then says all of it.
+pub fn unheard(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> Vec<u32> {
+    let windows = all_windows();
+    // Explorer's own come and go by themselves.
+    let theirs = |s: &&IconSetting| !file_of(s).eq_ignore_ascii_case("explorer.exe");
+    let missing = |s: &&IconSetting| s.guid.map(TrayId::Guid).is_some_and(|id| !known.contains(&id) && still_holds(explorer, id) == Some(true));
+    settings.iter().filter(theirs).filter(missing).flat_map(|s| candidates(s, &windows)).map(|w| w.hwnd).collect()
 }
 
 /// Asks the apps of these windows to add their icons again, as Windows does
@@ -144,7 +143,7 @@ fn held_icon(s: &IconSetting, w: &Owner, id: TrayId, uid: u32) -> Icon {
     // Any message reaches an ordinary app, so only an admin app's can be told.
     let callback = if ours {
         Some(WM_APP_TRAY)
-    } else if matches!(id, TrayId::Window(..)) && sys::needs_admin(w.pid) {
+    } else if sys::needs_admin(w.pid) {
         // A pointer passing over the icon: what Windows itself sends.
         click_message(&mut |m| unsafe { PostMessageW(Some(hwnd), m, WPARAM(uid as usize), LPARAM(WM_MOUSEMOVE as isize)) }.is_ok())
     } else {

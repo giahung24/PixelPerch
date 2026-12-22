@@ -38,6 +38,8 @@ pub(super) struct TrayView {
     ids: Vec<TrayId>,
     /// Pictures by icon, picture and size (a failed one is remembered).
     bitmaps: HashMap<(TrayId, isize, i32), Option<ID2D1Bitmap1>>,
+    /// The program a click on a silent icon started last, and when.
+    started: Option<(String, u64)>,
     /// The left button's next release ends a double click already sent.
     swallow_up: bool,
 }
@@ -271,7 +273,18 @@ impl Host {
             let anchor = self.bars[i].part_on_screen(on_dock.map_or(BarHit::Chevron, BarHit::Tray));
             self.silent_menu(i, icon, anchor);
         } else if click == TrayClick::Left {
-            crate::controls::system::open(&opens_with(icon));
+            // Its window, when it has one; else its program, once: another
+            // start may be another window of it (Outlook).
+            let same = |exe: &str| !exe.is_empty() && exe.eq_ignore_ascii_case(&icon.exe);
+            let window = self.tasks.groups().iter().flat_map(|g| &g.windows).copied().find(|h| self.tasks.window(*h).is_some_and(|w| same(&w.exe)));
+            if let Some(h) = window {
+                return super::winwatch::activate(h);
+            }
+            let (what, now) = (opens_with(icon), super::buttons::now_ms());
+            if may_start(self.tray_view.started.as_ref(), &what, now) {
+                crate::controls::system::open(&what);
+                self.tray_view.started = Some((what, now));
+            }
         }
     }
 
@@ -474,6 +487,14 @@ impl Host {
     }
 }
 
+/// How long an app gets to start before a click on its icon starts it again.
+const START_AGAIN_MS: u64 = 15_000;
+
+/// Whether a click may start `what` at `now`, after the last one started.
+fn may_start(last: Option<&(String, u64)>, what: &str, now: u64) -> bool {
+    last.is_none_or(|(was, at)| was != what || now.saturating_sub(*at) >= START_AGAIN_MS)
+}
+
 /// What opens the app of an icon that doesn't say where its clicks go: a
 /// packaged app (the new Outlook) by its id, as its program can't be started
 /// from its folder; else its program.
@@ -534,6 +555,14 @@ fn hides_windows_mic(dock_mic: bool, own_button: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn many_clicks_on_a_silent_icon_start_its_app_once() {
+        let last = ("mail.exe".to_string(), 1000);
+        assert!(may_start(None, "mail.exe", 1000));
+        assert!(!may_start(Some(&last), "mail.exe", 1200) && !may_start(Some(&last), "mail.exe", 15_999));
+        assert!(may_start(Some(&last), "mail.exe", 16_000) && may_start(Some(&last), "chat.exe", 1200));
+    }
 
     #[test]
     fn the_speaker_tip_says_the_level_or_muted() {

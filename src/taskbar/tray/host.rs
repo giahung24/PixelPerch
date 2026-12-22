@@ -150,6 +150,9 @@ impl TrayHost {
                 }
                 adopt_missing(&shared);
                 ask_silent(&shared, HWND(hwnd as *mut _));
+                // Only these few times: an app that doesn't answer would be
+                // asked for ever.
+                ask_unheard(&shared, HWND(hwnd as *mut _));
             }
             while !shared.stopping.load(Ordering::SeqCst) {
                 std::thread::sleep(FOLLOW_EVERY);
@@ -206,7 +209,7 @@ impl TrayHost {
     /// Drops the icons of apps that ended without saying so (Windows'
     /// own taskbar waits for the pointer to find them); whether any went.
     pub fn remove_dead(&self) -> bool {
-        lock(&self.shared.store).remove_dead(|h| unsafe { IsWindow(Some(HWND(wide_handle(h) as *mut _))) }.as_bool())
+        lock(&self.shared.store).remove_dead(is_window)
     }
 }
 
@@ -273,8 +276,28 @@ fn ask_silent(shared: &Shared, hwnd: HWND) {
     }
 }
 
-/// Drops the taken icons Explorer let go of and takes any new ones.
+/// Asks the apps whose icons Windows' taskbar knows by GUID alone.
+fn ask_unheard(shared: &Shared, hwnd: HWND) {
+    let Some(explorer) = explorer::explorer_main_tray() else { return };
+    let known: Vec<TrayId> = lock(&shared.store).icons().iter().map(|i| i.id).collect();
+    let owners = held::unheard(&settings::read_settings(), explorer, &known);
+    if !owners.is_empty() {
+        come_first(hwnd);
+        held::ask_again(&owners);
+    }
+}
+
+fn is_window(h: u32) -> bool {
+    unsafe { IsWindow(Some(HWND(wide_handle(h) as *mut _))) }.as_bool()
+}
+
+/// Drops the icons of apps that are gone, and the taken ones Explorer let go
+/// of, and takes any new ones. Explorer itself keeps a dead app's icon until
+/// the pointer finds it, which on its hidden bar is never.
 fn follow_explorer(shared: &Shared, hwnd: HWND) {
+    if lock(&shared.store).remove_dead(is_window) {
+        shared.tx.send(AppEvent::TrayChanged);
+    }
     let Some(explorer) = explorer::explorer_main_tray() else { return };
     // Asked outside the lock: Explorer may be slow.
     let adopted = lock(&shared.store).adopted();
