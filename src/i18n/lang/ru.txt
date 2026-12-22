@@ -815,3 +815,4 @@ A dot when an app asks for attention; Windows' privacy settings hide the rest	Т
 Type three letters or more and choose from the list	Введите не меньше трёх букв и выберите из списка
 Type at least 3 letters	Введите не меньше 3 букв
 Press Enter to show no weather	Нажмите Enter, чтобы не показывать погоду
+The server refused the link ({}): is the calendar still public, and allowed on this network?	Сервер отклонил ссылку ({}): календарь всё ещё открыт и разрешён в этой сети?

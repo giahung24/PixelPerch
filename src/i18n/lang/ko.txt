@@ -815,3 +815,4 @@ A dot when an app asks for attention; Windows' privacy settings hide the rest	�
 Type three letters or more and choose from the list	세 글자 이상 입력하고 목록에서 선택하세요
 Type at least 3 letters	3글자 이상 입력하세요
 Press Enter to show no weather	Enter를 누르면 날씨를 표시하지 않습니다
+The server refused the link ({}): is the calendar still public, and allowed on this network?	서버가 링크를 거부했습니다({}). 캘린더가 아직 공개 상태이고 이 네트워크에서 허용되나요?

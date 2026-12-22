@@ -76,7 +76,9 @@ pub fn words(c: &Check) -> (String, Option<Rgba>) {
         Check::Found { name, events } => (if *events == 1 { trf("Found 1 event in {} \u{2713}", &[name]) } else { trf("Found {} events in {} \u{2713}", &[events, name]) }, Some(GOOD)),
         Check::NotALink => (tr("That isn't a calendar link: copy the link first, then press Paste link.").into(), Some(TROUBLE)),
         Check::NotCalendar => (tr("That link gives a web page, not a calendar: copy the secret (iCal) address.").into(), Some(TROUBLE)),
-        Check::NoAnswer => (tr("The link didn't answer: check the internet connection, or copy it again.").into(), Some(TROUBLE)),
+        // With the code: it tells a blocked network from a dead link.
+        Check::NoAnswer(code) => (format!("{} (0x{code:08X})", tr("The link didn't answer: check the internet connection, or copy it again.")), Some(TROUBLE)),
+        Check::Refused(status) => (trf("The server refused the link ({}): is the calendar still public, and allowed on this network?", &[status]), Some(TROUBLE)),
         Check::Already => (tr("That calendar is here already.").into(), None),
         Check::TooMany => (tr("Up to 8 calendars can be followed.").into(), Some(TROUBLE)),
     }

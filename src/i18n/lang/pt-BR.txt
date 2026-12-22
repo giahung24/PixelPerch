@@ -815,3 +815,4 @@ A dot when an app asks for attention; Windows' privacy settings hide the rest	Um
 Type three letters or more and choose from the list	Digite três letras ou mais e escolha na lista
 Type at least 3 letters	Digite pelo menos 3 letras
 Press Enter to show no weather	Pressione Enter para não mostrar o tempo
+The server refused the link ({}): is the calendar still public, and allowed on this network?	O servidor recusou o link ({}): o calendário ainda é público e permitido nesta rede?

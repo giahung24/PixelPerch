@@ -816,3 +816,4 @@ A dot when an app asks for attention; Windows' privacy settings hide the rest	נ
 Type three letters or more and choose from the list	הקלידו שלוש אותיות או יותר ובחרו מהרשימה
 Type at least 3 letters	הקלידו לפחות 3 אותיות
 Press Enter to show no weather	הקישו Enter כדי לא להציג מזג אוויר
+The server refused the link ({}): is the calendar still public, and allowed on this network?	השרת דחה את הקישור ({}): האם היומן עדיין ציבורי ומותר ברשת הזו?

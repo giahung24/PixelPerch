@@ -815,3 +815,4 @@ A dot when an app asks for attention; Windows' privacy settings hide the rest	�
 Type three letters or more and choose from the list	3文字以上入力して一覧から選びます
 Type at least 3 letters	3文字以上入力してください
 Press Enter to show no weather	Enter キーで天気を非表示にします
+The server refused the link ({}): is the calendar still public, and allowed on this network?	サーバーがリンクを拒否しました ({})。カレンダーは公開中で、このネットワークで許可されていますか?

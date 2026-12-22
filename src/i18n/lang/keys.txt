@@ -609,6 +609,7 @@ The notch already shows the time when nothing is playing
 The one playing
 The picture service didn't answer
 The place, the unit, and what the popup shows
+The server refused the link ({}): is the calendar still public, and allowed on this network?
 The shelf is full
 The soft shadow under the dock's floating pieces
 The time and the date; a click opens the calendar

@@ -18,7 +18,7 @@ use super::words::DAY_MIN;
 use crate::clipboard::secret;
 use crate::config::{Rgba, data_dir};
 use crate::events::{AppEvent, EventSender};
-use crate::net::{self, Net};
+use crate::net::{self, Answer, Net};
 use crate::{kept, log};
 
 /// How often the events are fetched again.
@@ -91,7 +91,10 @@ pub enum Check {
     /// The page answered, but with something else (often a sign-in page:
     /// the link is the calendar's public one, not its secret one).
     NotCalendar,
-    NoAnswer,
+    /// Nobody answered: Windows' code for why.
+    NoAnswer(i32),
+    /// The server answered that it gives none: its status.
+    Refused(i32),
     Already,
     TooMany,
 }
@@ -219,8 +222,12 @@ fn local(t: chrono::DateTime<chrono::Utc>) -> chrono::NaiveDateTime {
 
 /// The calendar behind `link`: `Err` with why not.
 fn fetch(link: &str) -> Result<(Option<String>, Vec<Event>), Check> {
-    let net = Net::new().map_err(|_| Check::NoAnswer)?;
-    let bytes = net.bytes_up_to(link, MOST_BYTES).map_err(|_| Check::NoAnswer)?.ok_or(Check::NoAnswer)?;
+    let answer = Net::new().and_then(|net| net.answer(link, MOST_BYTES)).map_err(|e| Check::NoAnswer(e.code().0))?;
+    let bytes = match answer {
+        Answer::Bytes(b) => b,
+        Answer::Status(s) => return Err(Check::Refused(s)),
+        Answer::TooLarge => return Err(Check::NotCalendar),
+    };
     let text = String::from_utf8_lossy(&bytes);
     let (from, to) = window();
     let events = ics::read(&text, from, to, &local).ok_or(Check::NotCalendar)?;
@@ -233,9 +240,9 @@ fn fetch_all() {
         .into_iter()
         .map(|(id, link)| {
             let found = fetch(&link).map(|(_, list)| list);
-            if found.is_err() {
+            if let Err(why) = &found {
                 // The link is secret: never in the log.
-                log::debug(&format!("calendar {id} couldn't be read"));
+                log::debug(&format!("calendar {id} couldn't be read: {why:?}"));
             }
             (id, found)
         })
@@ -277,15 +284,28 @@ fn room_for(feeds: &[Feed], link: &str) -> Result<(), Check> {
     Ok(())
 }
 
+/// The address in a link copied from a chat or a note, written as
+/// `[words](address)`: some make only the part after `webcal://` one.
+fn unwrapped(text: &str) -> String {
+    let t = text.trim().trim_start_matches('<').trim_end_matches('>');
+    match t.split_once('[').and_then(|(head, rest)| Some((head, rest.split_once("](")?.0))) {
+        Some((_, words)) if words.contains("://") => words.to_string(),
+        Some((head, words)) => format!("{head}{words}"),
+        None => t.to_string(),
+    }
+}
+
 /// The link as fetched: webcal:// is https://, and nothing else is taken.
 pub fn normal_link(text: &str) -> Option<String> {
-    let t = text.trim();
+    let t = &unwrapped(text);
     if t.is_empty() || t.len() > LONGEST_LINK || t.chars().any(char::is_whitespace) {
         return None;
     }
     let lower = t.to_ascii_lowercase();
     let rest = ["https://", "webcal://", "webcals://"].iter().find_map(|p| lower.starts_with(p).then(|| &t[p.len()..]))?;
-    (rest.contains('.') && !rest.starts_with('/')).then(|| format!("https://{rest}"))
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let named = host.contains('.') && !host.contains(['[', ']', '(', ')', '<', '>']);
+    named.then(|| format!("https://{rest}"))
 }
 
 /// A name for a calendar without one of its own, from where it comes.
@@ -297,6 +317,8 @@ pub fn name_from_link(link: &str) -> String {
         "Outlook"
     } else if host.ends_with("todoist.com") {
         "Todoist"
+    } else if host.ends_with("icloud.com") {
+        "iCloud"
     } else {
         "Calendar"
     };
@@ -415,7 +437,7 @@ mod tests {
         let (name, events) = fetch(&link).expect("read");
         println!("name given: {}, events: {}, all day: {}, took {} ms", name.is_some(), events.len(), events.iter().filter(|e| e.all_day).count(), t.elapsed().as_millis());
         assert!(!events.is_empty() && events.iter().all(|e| e.all_day && e.end > e.start));
-        assert!(matches!(fetch("https://calendar.google.com/"), Err(Check::NotCalendar | Check::NoAnswer)));
+        assert!(matches!(fetch("https://calendar.google.com/"), Err(Check::NotCalendar | Check::NoAnswer(_) | Check::Refused(_))));
     }
 
     #[test]
@@ -423,7 +445,13 @@ mod tests {
         assert_eq!(normal_link("  webcal://p01.calendar.example.com/a.ics "), Some("https://p01.calendar.example.com/a.ics".into()));
         assert_eq!(normal_link("https://calendar.google.com/calendar/ical/x/private-y/basic.ics").as_deref(), Some("https://calendar.google.com/calendar/ical/x/private-y/basic.ics"));
         assert_eq!(normal_link("HTTPS://Example.com/x").as_deref(), Some("https://Example.com/x"));
-        for bad in ["", "http://example.com/a.ics", "file:///C:/x.ics", "https://", "https:///x", "call mum at 6", "https://a b.com", "javascript:alert(1)"] {
+        // iCloud's, and the same copied from a chat that made a link of it.
+        let icloud = Some("https://p105-caldav.icloud.com/published/2/AbC_d-0".to_string());
+        assert_eq!(normal_link("webcal://p105-caldav.icloud.com/published/2/AbC_d-0"), icloud);
+        assert_eq!(normal_link("webcal://[p105-caldav.icloud.com/published/2/AbC_d-0](http://p105-caldav.icloud.com/published/2/AbC_d-0)"), icloud);
+        assert_eq!(normal_link("[webcal://p105-caldav.icloud.com/published/2/AbC_d-0](https://x.com)"), icloud);
+        assert_eq!(normal_link("<https://p105-caldav.icloud.com/published/2/AbC_d-0>"), icloud);
+        for bad in ["webcal://[a.com/x", "", "http://example.com/a.ics", "file:///C:/x.ics", "https://", "https:///x", "call mum at 6", "https://a b.com", "javascript:alert(1)"] {
             assert_eq!(normal_link(bad), None, "{bad}");
         }
         assert_eq!(normal_link(&format!("https://e.com/{}", "a".repeat(LONGEST_LINK))), None);
@@ -435,6 +463,7 @@ mod tests {
         assert_eq!(name_from_link("https://outlook.live.com/owa/calendar/x/calendar.ics"), "Outlook");
         assert_eq!(name_from_link("https://outlook.office365.com/owa/calendar/x/calendar.ics"), "Outlook");
         assert_eq!(name_from_link("https://ext.todoist.com/export/ical/todoist?user_id=1"), "Todoist");
+        assert_eq!(name_from_link("https://p105-caldav.icloud.com/published/2/x"), "iCloud");
         assert_eq!(name_from_link("https://example.org/cal.ics"), "Calendar");
     }
 
@@ -491,7 +520,7 @@ mod tests {
     fn a_calendar_that_cant_be_read_keeps_its_last_events() {
         let mut s = three();
         apply(&mut s, vec![(1, Ok(vec![ev(10, false)])), (2, Ok(vec![ev(20, false), ev(21, false)]))]);
-        apply(&mut s, vec![(1, Err(Check::NoAnswer)), (2, Ok(vec![ev(22, false)]))]);
+        apply(&mut s, vec![(1, Err(Check::NoAnswer(0))), (2, Ok(vec![ev(22, false)]))]);
         assert_eq!(ids_of(&s), [(1, 10), (2, 22)]);
         assert_eq!(s.feeds[0].count, Some(1), "still the last count");
     }

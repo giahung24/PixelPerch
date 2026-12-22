@@ -815,3 +815,4 @@ A dot when an app asks for attention; Windows' privacy settings hide the rest	Ei
 Type three letters or more and choose from the list	Mindestens drei Buchstaben eingeben und aus der Liste wählen
 Type at least 3 letters	Mindestens 3 Buchstaben eingeben
 Press Enter to show no weather	Eingabetaste: kein Wetter anzeigen
+The server refused the link ({}): is the calendar still public, and allowed on this network?	Der Server lehnt den Link ab ({}): Ist der Kalender noch öffentlich und in diesem Netz erlaubt?

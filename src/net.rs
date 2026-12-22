@@ -51,19 +51,27 @@ impl Net {
 
     /// The answer's bytes, when there are at most `most` of them.
     pub fn bytes_up_to(&self, url: &str, most: u32) -> Result<Option<Vec<u8>>> {
+        Ok(match self.answer(url, most)? {
+            Answer::Bytes(b) => Some(b),
+            Answer::Status(_) | Answer::TooLarge => None,
+        })
+    }
+
+    /// The same, with why there are none.
+    pub fn answer(&self, url: &str, most: u32) -> Result<Answer> {
         // Only the headers first: the body is read below, a piece at a time.
         let resp = self.0.GetWithOptionAsync(&Uri::CreateUri(&HSTRING::from(url))?, HttpCompletionOption::ResponseHeadersRead)?.join()?;
         if !resp.IsSuccessStatusCode()? {
-            return Ok(None);
+            return Ok(Answer::Status(resp.StatusCode()?.0));
         }
         // Refused before reading, when the server says how long it is.
         let said = resp.Content()?.Headers()?.ContentLength().ok().and_then(|n| n.Value().ok());
         if said.is_some_and(|n| n > u64::from(most)) {
-            return Ok(None);
+            return Ok(Answer::TooLarge);
         }
         let reader = DataReader::CreateDataReader(&resp.Content()?.ReadAsInputStreamAsync()?.join()?)?;
         reader.SetInputStreamOptions(InputStreamOptions::Partial)?;
-        read_capped(
+        let bytes = read_capped(
             || {
                 let n = reader.LoadAsync(PIECE)?.join()?;
                 let mut piece = vec![0u8; n as usize];
@@ -71,8 +79,16 @@ impl Net {
                 Ok(piece)
             },
             most,
-        )
+        )?;
+        Ok(bytes.map_or(Answer::TooLarge, Answer::Bytes))
     }
+}
+
+/// What a server gave: its bytes, only its status ("404"), or too much.
+pub enum Answer {
+    Bytes(Vec<u8>),
+    Status(i32),
+    TooLarge,
 }
 
 /// How much of an answer is read at a time.
