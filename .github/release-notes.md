@@ -1,11 +1,6 @@
-Tray icons you can move, calendars that stay, and web apps with their own icon.
+Outlook's tray icon behaves.
 
-- Drag tray icons between the dock and the hidden ones, both ways.
-- Icons of apps such as the new Outlook, which could be missing from the tray, are shown.
-- A red dot marks an app that asks for attention, until you open it. With Unread badges off, Windows' notifications aren't read at all; Settings says whether they can be.
-- Web apps installed from Edge have their own button and icon.
-- The player shows the title over the artist, after its buttons.
-- Settings, Weather: choose your town from a list of those found.
-- Followed calendars keep their last events, encrypted, so they show on a network that blocks them, and Settings says when each was read and why a link failed.
+- In 0.0.9 Outlook's icon could stay in the tray after Outlook had quit, and each click on it started another Outlook. It now goes with Outlook, and a click opens it once.
+- Icons of apps that are gone leave the tray within a few seconds.
 
 With an earlier version installed, PixelPier offers this one by itself within ten minutes.
