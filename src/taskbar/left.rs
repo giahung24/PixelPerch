@@ -33,6 +33,9 @@ const BUTTON: f32 = TRAY_W;
 const TEXT: f32 = 12.5;
 const GLYPH: f32 = 12.0;
 const LINE: f32 = 16.0;
+/// The artist under the title: its text, and its line's height.
+const ARTIST: f32 = 11.0;
+const ARTIST_LINE: f32 = 14.0;
 
 pub const GLYPH_PLAY: char = '\u{E768}';
 pub const GLYPH_PAUSE: char = '\u{E769}';
@@ -52,10 +55,12 @@ pub struct Weather {
     pub temp: String,
 }
 
-/// What is playing: one line for it, and whether it plays or is paused.
+/// What is playing, and whether it plays or is paused.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Track {
-    pub line: String,
+    pub title: String,
+    /// Empty when the player names nobody.
+    pub artist: String,
     pub playing: bool,
 }
 
@@ -63,12 +68,12 @@ impl Track {
     /// From the music service's word; none while nothing has a title.
     pub fn of(s: &MediaSnapshot) -> Option<Track> {
         let (title, artist) = (s.title.trim(), s.artist.trim());
-        let line = match (title.is_empty(), artist.is_empty()) {
-            (true, _) => return None,
-            (false, true) => title.to_string(),
-            (false, false) => format!("{title} \u{2013} {artist}"),
-        };
-        Some(Track { line, playing: s.playing })
+        (!title.is_empty()).then(|| Track { title: title.into(), artist: artist.into(), playing: s.playing })
+    }
+
+    /// Both on one line, for the tip and a dock too thin for two.
+    pub fn line(&self) -> String {
+        if self.artist.is_empty() { self.title.clone() } else { format!("{} \u{2013} {}", self.title, self.artist) }
     }
 }
 
@@ -137,6 +142,19 @@ pub fn weather_spots(c: RectF, temp_w: f32) -> (RectF, f32, f32) {
     (RectF { x, y: c.y + (c.h - SKY) / 2.0, w: SKY, h: SKY }, x + SKY + SKY_GAP, w)
 }
 
+/// Where the title and the artist go in the title's cell `c`: one under the
+/// other, together in its middle, at whole DIPs. `None` for the artist when
+/// there is none, or the dock is too thin for two lines.
+pub fn track_lines(c: RectF, artist: bool) -> (RectF, Option<RectF>) {
+    let (x, w) = (c.x + TRACK_GAP, c.w - 2.0 * TRACK_GAP);
+    let both = LINE + ARTIST_LINE;
+    if !artist || c.h < both {
+        return (RectF { x, y: c.y + (c.h - LINE) / 2.0, w, h: LINE }, None);
+    }
+    let y = (c.y + (c.h - both) / 2.0).round();
+    (RectF { x, y, w, h: LINE }, Some(RectF { x, y: y + LINE, w, h: ARTIST_LINE }))
+}
+
 /// Draws `lead` in its stretch `r`.
 pub fn paint(p: &mut Painter, r: RectF, lead: &Lead, theme: &Theme) {
     let at = parts(r);
@@ -152,8 +170,14 @@ pub fn paint(p: &mut Painter, r: RectF, lead: &Lead, theme: &Theme) {
     if let (Some(c), Some(t)) = (at.track, &lead.track) {
         // Paused, the title steps back.
         let color = if t.playing { theme.text } else { theme.subtext };
-        let st = TextStyle { size: TEXT, weight: 400, color, align: Align::Left, ..TextStyle::default() };
-        p.text(&t.line, line(c, c.x + TRACK_GAP, c.w - 2.0 * TRACK_GAP), &st);
+        let st = TextStyle { size: TEXT, weight: 600, color, align: Align::Left, ..TextStyle::default() };
+        match track_lines(c, !t.artist.is_empty()) {
+            (title, Some(artist)) => {
+                p.text(&t.title, title, &st);
+                p.text(&t.artist, artist, &TextStyle { size: ARTIST, weight: 400, color: theme.subtext, ..st });
+            }
+            (one, None) => p.text(&t.line(), one, &st),
+        }
         let play = if t.playing { GLYPH_PAUSE } else { GLYPH_PLAY };
         for (cell, glyph) in [(at.prev, GLYPH_PREV), (at.play, play), (at.next, GLYPH_NEXT)] {
             if let Some(cell) = cell {
@@ -170,7 +194,7 @@ mod tests {
     fn lead(weather: bool, track: bool) -> Lead {
         Lead {
             weather: weather.then(|| Weather { sky: Sky::Clear, day: true, temp: "12°".into() }),
-            track: track.then(|| Track { line: "Song".into(), playing: true }),
+            track: track.then(|| Track { title: "Song".into(), artist: "Band".into(), playing: true }),
         }
     }
 
@@ -221,8 +245,25 @@ mod tests {
     #[test]
     fn a_track_is_its_title_and_artist_and_none_without_a_title() {
         let snap = |title: &str, artist: &str, playing| MediaSnapshot { title: title.into(), artist: artist.into(), playing, ..MediaSnapshot::default() };
-        assert_eq!(Track::of(&snap("Song", "Band", true)), Some(Track { line: "Song \u{2013} Band".into(), playing: true }));
-        assert_eq!(Track::of(&snap("Song", " ", false)), Some(Track { line: "Song".into(), playing: false }));
+        let both = Track::of(&snap(" Song", "Band ", true)).unwrap();
+        assert_eq!((both.title.as_str(), both.artist.as_str(), both.playing), ("Song", "Band", true));
+        assert_eq!(both.line(), "Song \u{2013} Band");
+        let alone = Track::of(&snap("Song", " ", false)).unwrap();
+        assert_eq!((alone.line().as_str(), alone.playing), ("Song", false));
         assert_eq!(Track::of(&snap("  ", "Band", true)), None);
+    }
+
+    #[test]
+    fn the_artist_stands_under_the_title_where_the_dock_has_room() {
+        for h in [32.0, 36.0, 47.0, 82.0] {
+            let c = RectF { x: 6.0, y: 3.0, w: 166.0, h };
+            let (title, artist) = track_lines(c, true);
+            let artist = artist.unwrap();
+            assert_eq!((title.y + title.h, title.x, title.w), (artist.y, artist.x, TRACK_W), "{h}");
+            assert!(title.y >= c.y && artist.y + artist.h <= c.y + c.h && title.y.fract() == 0.0, "{h}");
+        }
+        let c = RectF { x: 6.0, y: 0.0, w: 166.0, h: 36.0 };
+        assert_eq!(track_lines(c, false), (RectF { x: 14.0, y: 10.0, w: TRACK_W, h: LINE }, None));
+        assert_eq!(track_lines(RectF { h: 28.0, ..c }, true).1, None);
     }
 }

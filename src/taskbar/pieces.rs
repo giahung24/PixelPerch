@@ -383,7 +383,7 @@ mod tests {
             battery: Some((80, true)),
             net: Some(Net::Wired),
             net_rates: None,
-            lead: Some(Lead { weather: None, track: Some(Track { line: "Song".into(), playing: true }) }),
+            lead: Some(Lead { weather: None, track: Some(Track { title: "Song".into(), artist: String::new(), playing: true }) }),
             sound: Some(Sound::of(0.5, false)),
             quick: true,
             tabs: true,

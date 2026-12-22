@@ -526,9 +526,18 @@ impl Host {
                 let window = (!has_icon).then(|| icons::window_source(w.hwnd));
                 let custom = custom.filter(|_| uses_window_icon(has_icon, named, true)).map(|icon| icons::custom_source(w.hwnd, icon));
                 let mut v = icon_order(self.pin_entry(g), Some(pins::entry_for_window(w)), &w.exe, &own, window, custom);
+                // A packaged web app Windows has no icon for: its window's,
+                // before the browser's (this fork).
+                if tasks::is_packaged_web_app(w)
+                    && let Some(icon) = icons::custom_window_icon(w.hwnd, &w.exe)
+                {
+                    v.insert(v.len().saturating_sub(1), icons::custom_source(w.hwnd, icon));
+                }
                 // As on Windows: the icon the window asks for (a browser
-                // profile's, with its picture), unless it's under a pin.
-                if let Some(icon) = self.own_relaunch(g).and_then(relaunch::icon) {
+                // profile's, with its picture), unless it's under a pin. A
+                // web app's from a program is only its browser's.
+                let browsers = |icon: &str| tasks::is_web_window(w) && icon.to_lowercase().ends_with(".exe");
+                if let Some(icon) = self.own_relaunch(g).and_then(relaunch::icon).filter(|i| !browsers(i)) {
                     v.insert(0, icon);
                 }
                 v

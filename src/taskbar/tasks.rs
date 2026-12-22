@@ -85,7 +85,7 @@ pub fn matches_pin(w: &TaskWindow, p: &PinKeys) -> bool {
         (Some(pin), Some(win)) => same(&pin, &win),
         // A browser's installed web app runs from the browser's program but
         // is an app of its own (#54): only its id joins it to a pin.
-        (None, Some(win)) if is_web_app(&win) => false,
+        (None, Some(_)) if is_web_window(w) => false,
         _ => p.exe.as_deref().is_some_and(|e| same_program(e, &w.exe)),
     }
 }
@@ -94,6 +94,22 @@ pub fn matches_pin(w: &TaskWindow, p: &PinKeys) -> bool {
 /// browser: its id is the browser's with `_crx_` and the app's own id.
 pub fn is_web_app(aumid: &str) -> bool {
     aumid.contains("_crx_")
+}
+
+/// Chromium browsers, which run the web apps installed from them.
+const BROWSERS: [&str; 5] = ["msedge.exe", "chrome.exe", "brave.exe", "vivaldi.exe", "opera.exe"];
+
+/// Whether an id is a web app's that its browser installed as a Windows
+/// package: such an id has a `!`, and the browser's own windows have none.
+/// Edge does so on Windows 11 (`music.youtube.com-1A2B3C4D_xyz!App`).
+pub fn is_packaged_web_app(w: &TaskWindow) -> bool {
+    let program = w.exe.rsplit('\\').next().unwrap_or_default().to_lowercase();
+    w.aumid.as_deref().is_some_and(|id| id.contains('!')) && BROWSERS.contains(&program.as_str())
+}
+
+/// Whether a window is an installed web app's, of either kind.
+pub fn is_web_window(w: &TaskWindow) -> bool {
+    w.aumid.as_deref().is_some_and(is_web_app) || is_packaged_web_app(w)
 }
 
 /// `<root>\app-<version>\<name>`, lowercased: an app that updates itself
@@ -473,6 +489,13 @@ mod tests {
         assert!(!matches_pin(&w(3, edge, Some("MSEdge._crx_abcdefghijklmnop")), &pin_exe(edge)));
         assert!(matches_pin(&w(4, edge, None), &pin_exe(edge)));
         assert!(is_web_app("Chrome._crx_abc") && !is_web_app("Chrome"));
+        // One Edge installed as a package of its own names no browser.
+        let music = w(5, edge, Some("music.youtube.com-1A2B3C4D_xyz!App"));
+        assert!(is_web_window(&music) && !matches_pin(&music, &pin_exe(edge)));
+        assert!(matches_pin(&music, &PinKeys { aumid: music.aumid.clone(), exe: None }));
+        // The browser itself, and another packaged app pinned as a program.
+        assert!(!is_web_window(&w(6, edge, Some("MSEdge"))));
+        assert!(matches_pin(&w(7, r"C:\P\app.exe", Some("Pkg!App")), &pin_exe(r"C:\P\app.exe")));
     }
 
     #[test]

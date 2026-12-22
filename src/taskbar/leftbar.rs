@@ -90,7 +90,7 @@ impl Host {
 
     /// The title's tip: all of it, where the piece cut it short.
     pub(super) fn track_tip(&self) -> String {
-        self.track.as_ref().map(|t| t.line.clone()).unwrap_or_default()
+        self.track.as_ref().map(|t| t.line()).unwrap_or_default()
     }
 }
 

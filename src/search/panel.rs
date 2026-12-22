@@ -214,7 +214,7 @@ fn find_running_window(windows: &[tasks::TaskWindow], keys: &tasks::PinKeys, app
         }
         if let Some(fname) = exe_file_name(exe).filter(|f| !is_generic_host_exe(f))
             && let Some(w) = windows.iter().find(|w| {
-                !w.aumid.as_deref().is_some_and(tasks::is_web_app)
+                !tasks::is_web_window(w)
                     && exe_file_name(&w.exe).is_some_and(|wf| wf.eq_ignore_ascii_case(fname))
             })
         {
@@ -225,7 +225,7 @@ fn find_running_window(windows: &[tasks::TaskWindow], keys: &tasks::PinKeys, app
     if trimmed.chars().count() >= 2 {
         let low = trimmed.to_lowercase();
         if let Some(w) = windows.iter().find(|w| {
-            !w.aumid.as_deref().is_some_and(tasks::is_web_app)
+            !tasks::is_web_window(w)
                 && !w.title.is_empty()
                 && w.title.to_lowercase() == low
         }) {
