@@ -128,8 +128,9 @@ pub fn parts(r: RectF) -> LeadParts {
     if !player {
         return LeadParts { weather, ..LeadParts::default() };
     }
-    let track = take(TRACK_GAP + TRACK_W + TRACK_GAP);
-    LeadParts { weather, track: Some(track), prev: Some(take(BUTTON)), play: Some(take(BUTTON)), next: Some(take(BUTTON)) }
+    // The buttons first, then what they play.
+    let [prev, play, next] = [(); 3].map(|()| Some(take(BUTTON)));
+    LeadParts { weather, track: Some(take(TRACK_GAP + TRACK_W + TRACK_GAP)), prev, play, next }
 }
 
 /// Where the weather's picture and its temperature go in their cell `c`:
@@ -223,9 +224,9 @@ mod tests {
         let (w, t, prev, play, next) = (at.weather.unwrap(), at.track.unwrap(), at.prev.unwrap(), at.play.unwrap(), at.next.unwrap());
         assert_eq!((w.x, w.w), (6.0, WEATHER_LEN));
         // The title's cell is wider than its text: the highlight goes round it.
-        assert_eq!((t.x, t.w), (w.x + w.w, TRACK_GAP + TRACK_W + TRACK_GAP));
-        assert_eq!((prev.x, play.x, next.x), (t.x + t.w, prev.x + BUTTON, play.x + BUTTON));
-        assert_eq!(next.x + next.w, r.x + r.w);
+        assert_eq!((prev.x, play.x, next.x), (w.x + w.w, prev.x + BUTTON, play.x + BUTTON));
+        assert_eq!((t.x, t.w), (next.x + next.w, TRACK_GAP + TRACK_W + TRACK_GAP));
+        assert_eq!(t.x + t.w, r.x + r.w);
         assert!([w, t, prev, play, next].iter().all(|c| c.y == r.y && c.h == r.h));
     }
 

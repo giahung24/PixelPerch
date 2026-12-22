@@ -366,7 +366,7 @@ tells by its length alone).
   `/v1/meteofrance` (`weather::forecast_path`), with the usual forecast as
   the fallback; elsewhere the usual one.
 - **The player**: the title and artist of what the music tab's service
-  follows, and previous, play or pause, next (`session::act_live`). With
+  follows, after previous, play or pause, next (`session::act_live`). With
   nothing playing it isn't there, and the piece is only as long as the
   weather. The Music tab owns the service; without a notch it is always
   made, unseen (`app::panel_ids`). The artist stands under the title,
