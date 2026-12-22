@@ -16,16 +16,22 @@ pub const BUTTON_W: f32 = 36.0;
 pub const DIVIDER: f32 = 13.0;
 pub const CHEVRON_W: f32 = 26.0;
 pub const TRAY_W: f32 = 30.0;
+/// The network, the speaker and the battery on this fork's pieces: closer
+/// together than other icons, as they are one button (`Contents::tight`);
+/// and the room before the first and after the last of them, which keeps
+/// what is beside them as far away as it was.
+pub const GROUP_W: f32 = 24.0;
+pub const GROUP_END: f32 = 3.0;
 /// Time over date (the short two-line clock on a vertical dock).
 pub const CLOCK_LEN: f32 = 74.0;
 pub const CLOCK_LEN_V: f32 = 40.0;
-/// The clock on one line (this fork's pieces), the time, then the date:
+/// The clock on one line (this fork's pieces), the date, then the time:
 /// the room at both its ends, between the two, and the least and most it
 /// is long.
 const CLOCK_LINE_SIDE: f32 = 9.0;
 pub const CLOCK_LINE_GAP: f32 = 7.0;
 const CLOCK_LINE_LEAST: f32 = 72.0;
-const CLOCK_LINE_MOST: f32 = 190.0;
+const CLOCK_LINE_MOST: f32 = 205.0;
 /// The keyboard language: three letters over two (one line down a side).
 pub const LANG_LEN: f32 = 48.0;
 pub const LANG_LEN_V: f32 = 36.0;
@@ -49,10 +55,10 @@ pub fn clock_line_len(time: &str, date: &str) -> f32 {
     let wide = |s: &str| -> f32 {
         s.chars()
             .map(|c| match c {
-                '0'..='9' => 6.0,
-                c if c.is_whitespace() || c.is_ascii_punctuation() => 3.5,
-                c if c.is_ascii() => 8.5,
-                _ => 12.0,
+                '0'..='9' => 6.5,
+                c if c.is_whitespace() || c.is_ascii_punctuation() => 3.8,
+                c if c.is_ascii() => 9.2,
+                _ => 13.0,
             })
             .sum()
     };
@@ -95,6 +101,9 @@ pub struct DockParts {
     pub lead: Option<RectF>,
     /// The toolbox: the button for the dock's tabs, after Search (this fork).
     pub tabs: Option<RectF>,
+    /// The network, the speaker and the battery are close together
+    /// (`Contents::tight`), with `GROUP_END` at both ends.
+    pub tight: bool,
 }
 
 /// What a dock holds besides Start.
@@ -125,6 +134,9 @@ pub struct Contents {
     /// The clock on one line rather than two, this long (`clock_line_len`),
     /// along a top or bottom dock.
     pub clock_line: Option<f32>,
+    /// The network, the speaker and the battery close together (`GROUP_W`);
+    /// never down a side.
+    pub tight: bool,
     /// How long the weather and the small player are before Start (DIP);
     /// 0: none. Never down a side.
     pub lead: f32,
@@ -135,7 +147,7 @@ impl Contents {
     const EMPTY: Self = Self {
         no_start: false, search: false, tasks: 0, tray: 0, chevron: false,
         mic: false, lang: false, net: false, net_speed: false, sound: false,
-        quick: false, battery: false, clock: false, desktop: false, tabs: false, no_divider: false, clock_line: None,
+        quick: false, battery: false, clock: false, desktop: false, tabs: false, no_divider: false, clock_line: None, tight: false,
         lead: 0.0,
         status_order: DEFAULT_STATUS_ORDER,
     };
@@ -150,7 +162,9 @@ impl Default for Contents {
 /// Lays out a dock `thick` DIPs thick that may be at most `max_len` long,
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
-    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, tabs, no_divider, clock_line, lead, status_order } = contents;
+    let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, tabs, no_divider, clock_line, tight, lead, status_order } = contents;
+    let tight = tight && !vertical;
+    let group_w = if tight { GROUP_W } else { TRAY_W };
     let lead_len = if vertical { 0.0 } else { lead.max(0.0) };
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
@@ -158,21 +172,36 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let clock_len = if vertical { CLOCK_LEN_V } else { clock_line.unwrap_or(CLOCK_LEN) };
     // Its icon alone (this fork): the percentage is in its tip, and the
     // network, the speaker and the battery stand as far from each other.
-    let battery_len = if battery { TRAY_W } else { 0.0 };
+    let battery_len = if battery { group_w } else { 0.0 };
     let clock_len = if clock { clock_len } else { 0.0 };
     // With nothing after it, there is nothing to divide.
     let divider_len = if !no_divider && (tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop) { DIVIDER } else { 0.0 };
     let desktop_len = if desktop { DESKTOP_W } else { 0.0 };
     let mic_len = if mic { TRAY_W } else { 0.0 };
     let net_len = match (net, net_speed, vertical) {
-        (_, false, _) => TRAY_W,
-        (true, true, false) => TRAY_W + SPEED_LEN,
+        (_, false, _) => group_w,
+        (true, true, false) => group_w + SPEED_LEN,
         (true, true, true) => TRAY_W + SPEED_LEN_V,
         (false, true, false) => SPEED_ALONE_LEN,
         (false, true, true) => SPEED_LEN_V,
     };
     let net = net || net_speed;
-    let icons_len = if net { net_len } else { 0.0 } + TRAY_W * (usize::from(sound) + usize::from(quick)) as f32;
+    let sound_len = if sound { group_w } else { 0.0 };
+    // Whether each item that shows is one of the group, in their order: every
+    // run of them has room at both its ends.
+    let in_group = |item: StatusItem| match item {
+        StatusItem::Tray => (chevron || tray > 0).then_some(false),
+        StatusItem::Mic => mic.then_some(false),
+        StatusItem::Language => lang.then_some(false),
+        StatusItem::Quick => quick.then_some(false),
+        StatusItem::Clock => clock.then_some(false),
+        StatusItem::Network => net.then_some(tight),
+        StatusItem::Sound => sound.then_some(tight),
+        StatusItem::Battery => battery.then_some(tight),
+        StatusItem::Tabs => None,
+    };
+    let runs = status_order.into_iter().filter_map(in_group).fold((0, false), |(n, before), now| (n + usize::from(now && !before), now)).0;
+    let icons_len = if net { net_len } else { 0.0 } + sound_len + if quick { TRAY_W } else { 0.0 } + 2.0 * GROUP_END * runs as f32;
     let lang_len = match (lang, vertical) {
         (false, _) => 0.0,
         (true, false) => LANG_LEN,
@@ -204,8 +233,14 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     let task_cells = (0..shown).map(|_| take(button)).collect();
     let more = more.then(|| take(button));
     let divider = take(divider_len);
-    let mut parts = DockParts { lead, start, search, tabs, tasks: task_cells, more, divider, ..DockParts::default() };
+    let mut parts = DockParts { lead, start, search, tabs, tasks: task_cells, more, divider, tight, ..DockParts::default() };
+    let mut inside = false;
     for item in status_order {
+        // Into the group, or out of it.
+        if let Some(now) = in_group(item).filter(|now| *now != inside) {
+            take(GROUP_END);
+            inside = now;
+        }
         match item {
             StatusItem::Tray => {
                 parts.chevron = chevron.then(|| take(CHEVRON_W));
@@ -214,13 +249,16 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
             StatusItem::Mic => parts.mic = mic.then(|| take(mic_len)),
             StatusItem::Language => parts.lang = lang.then(|| take(lang_len)),
             StatusItem::Network => parts.net = net.then(|| take(net_len)),
-            StatusItem::Sound => parts.sound = sound.then(|| take(TRAY_W)),
+            StatusItem::Sound => parts.sound = sound.then(|| take(sound_len)),
             StatusItem::Quick => parts.quick = quick.then(|| take(TRAY_W)),
             StatusItem::Battery => parts.battery = battery.then(|| take(battery_len)),
             StatusItem::Clock => parts.clock = clock.then(|| take(clock_len)),
             // It was a status item once; `status_order` may still name it.
             StatusItem::Tabs => {}
         }
+    }
+    if inside {
+        take(GROUP_END);
     }
     parts.desktop = desktop.then(|| take(desktop_len));
     parts.len = at + DOCK_PAD;
@@ -264,6 +302,7 @@ pub fn stretch(parts: &DockParts, span: f32, vertical: bool, top: bool) -> DockP
         // It stays at the start of the edge, where its own piece has it.
         lead: parts.lead,
         tabs: parts.tabs.map(h),
+        tight: parts.tight,
     }
 }
 
@@ -291,6 +330,7 @@ impl DockParts {
             desktop: self.desktop.map(m),
             lead: self.lead.map(m),
             tabs: self.tabs.map(m),
+            tight: self.tight,
         }
     }
 }
@@ -661,16 +701,47 @@ mod tests {
 
     #[test]
     fn a_clock_on_one_line_is_as_long_as_its_texts_need() {
-        // 9 at each end, the time, 7 between, the date.
-        assert_eq!(clock_line_len("12:21", "20/12/2026"), 108.0);
+        // 9 at each end, the date, 7 between, the time.
+        assert_eq!(clock_line_len("12:21", "20/12/2026"), 115.0);
         // Every digit counts the same: no other length a minute later.
-        assert_eq!(clock_line_len("09:05", "01/01/2027"), 108.0);
+        assert_eq!(clock_line_len("09:05", "01/01/2027"), 115.0);
         // Other formats take what they need,
-        assert_eq!(clock_line_len("12:21 PM", "12/20/2026"), 128.0);
-        assert!(clock_line_len("9:05", "1/1/2027") < 108.0);
+        assert_eq!(clock_line_len("12:21 PM", "12/20/2026"), 137.0);
+        assert!(clock_line_len("9:05", "1/1/2027") < 115.0);
         // within bounds.
         assert_eq!(clock_line_len("", ""), CLOCK_LINE_LEAST);
         assert_eq!(clock_line_len("12:21", &"x".repeat(40)), CLOCK_LINE_MOST);
+    }
+
+    #[test]
+    fn the_network_the_speaker_and_the_battery_stand_close_with_room_at_their_ends() {
+        let all = Contents { net_speed: false, ..all_status_items() };
+        let row = Contents { tight: true, quick: false, ..all };
+        let p = layout_dock(48.0, 900.0, false, row, BUTTON_W);
+        let (lang, net, sound, battery, clock) = (p.lang.unwrap(), p.net.unwrap(), p.sound.unwrap(), p.battery.unwrap(), p.clock.unwrap());
+        assert_eq!((net.w, sound.w, battery.w), (GROUP_W, GROUP_W, GROUP_W));
+        assert_eq!((net.x, sound.x, battery.x), (lang.x + lang.w + GROUP_END, net.x + GROUP_W, sound.x + GROUP_W));
+        assert_eq!(clock.x, battery.x + GROUP_W + GROUP_END);
+        let loose = layout_dock(48.0, 900.0, false, Contents { tight: false, ..row }, BUTTON_W);
+        assert_eq!(loose.len - p.len, 3.0 * (TRAY_W - GROUP_W) - 2.0 * GROUP_END);
+        // Clicks leave no gap, and the group lights up with its ends.
+        let hits = hits_of(&p);
+        assert_eq!(hit_at(&hits, net.x - 1.0, 24.0), Some(BarHit::Net));
+        assert_eq!(hit_at(&hits, clock.x - 1.0, 24.0), Some(BarHit::Battery));
+        let lit = crate::taskbar::bar::group_cell(&hits, BarHit::Sound).unwrap();
+        assert_eq!((lit.x, lit.x + lit.w), (lang.x + lang.w, clock.x));
+        // One moved away, or last on the dock, has room of its own; the dock
+        // is as long as its cells either way.
+        for quick in [true, false] {
+            for (clock, desktop) in [(true, true), (false, true), (false, false)] {
+                let p = layout_dock(48.0, 900.0, false, Contents { quick, clock, desktop, ..row }, BUTTON_W);
+                let whole: f32 = hits_of(&p).iter().map(|(r, _)| r.w).sum::<f32>() + p.divider.w + if desktop { 0.0 } else { DOCK_PAD };
+                assert!((p.len - DOCK_PAD - whole).abs() < 0.01, "{quick} {clock} {desktop}: {} {whole}", p.len);
+            }
+        }
+        // Down a side dock nothing changes.
+        let down = |tight| layout_dock(48.0, 900.0, true, Contents { tight, ..all }, BUTTON_W);
+        assert_eq!(down(true), down(false));
     }
 
     #[test]

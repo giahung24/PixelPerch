@@ -99,7 +99,9 @@ the dock's and the tray icon's menus have no "Show notch" line then
 opens Settings (`App::set_paused`). Its tabs open in the dock's popup.
 
 **The status group** (row 10a). The network, the speaker and the battery
-are one group: under the pointer the cells of the three that touch light
+stand 24 apart along an edge, other icons 30 (`layout::GROUP_W`, with
+`GROUP_END` before and after the three), and the speaker's waves that aren't
+on are drawn faint, as Windows' own (`WAVES_OFF`). They are one group: under the pointer the cells of the three that touch light
 up as one (`bar::group_cell`; one that `status_order` moved away lights up
 alone), and a click on any opens what `[taskbar] battery` says, the dock's
 quick settings unless told. Each keeps its own tip: the network's says its
@@ -286,12 +288,12 @@ white window. The dock's own pieces keep what is set.
 Tips and window previews are popups too: the same line, light and lighter
 shade (a tip keeps its own small corners).
 
-**The clock** on the pieces is on one line: the time, then the date,
-fainter, both as Windows formats them ("08:59 20/12/2026"). No weekday: the
+**The clock** on the pieces is on one line: the date, fainter, then the
+time, both as Windows formats them ("20/12/2026 08:59"), in 13 DIP. No weekday: the
 owner asked for it without. Its cell is as long as its texts need
 (`layout::clock_line_len`, by the kind of each character: the dock's text
 is not measured where the dock is laid out), so no gap opens between the
-date and what comes after it. (`clock_line` in `bar.rs`.)
+time and what comes after it. (`clock_line` in `bar.rs`.)
 Down a side, and on the original's dock in one piece, it keeps its two
 lines.
 

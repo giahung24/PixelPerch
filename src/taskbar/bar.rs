@@ -31,7 +31,7 @@ use super::geometry::{self, Side};
 use super::glass::{self, Glass};
 use super::hide::{self, Hiding, Place};
 use super::drop;
-use super::layout::{BUTTON_W, CLOCK_LINE_GAP, Contents, DOCK_PAD, DockParts, TRAY_W, clock_line_len, layout_dock, stretch};
+use super::layout::{BUTTON_W, CLOCK_LINE_GAP, Contents, DOCK_PAD, DockParts, GROUP_END, TRAY_W, clock_line_len, layout_dock, stretch};
 use super::left::{self, Lead};
 use super::lens::{GROWTH, Lens};
 use super::pieces::{self, Piece};
@@ -84,6 +84,9 @@ const HOVER_ALPHA: u8 = 0x1A;
 const RIM: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x1A);
 const LINE_H: f32 = 16.0;
 const TEXT_SIZE: f32 = 12.0;
+/// The clock on one line (this fork): its text, and its line's height.
+const CLOCK_LINE_TEXT: f32 = 13.0;
+const CLOCK_LINE_H: f32 = 18.0;
 /// The network's speed, always showing: two short lines.
 const SPEED_TEXT: f32 = 11.0;
 /// The widest the speed gets, "↓ 99.9M", at SPEED_TEXT.
@@ -127,6 +130,8 @@ const GLYPH_WIRED: char = '\u{E839}';
 /// The speaker with no, one, two and three waves.
 const GLYPH_SOUND: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
 const GLYPH_SOUND_MUTED: char = '\u{E74F}';
+/// How strong the waves that aren't on are drawn (this fork).
+const WAVES_OFF: f32 = 0.35;
 /// Quick settings: sliders.
 const GLYPH_QUICK: char = '\u{E9E9}';
 /// The toolbox's two cards keep this line however much the icon grows: a
@@ -209,6 +214,12 @@ impl Sound {
 
     pub fn glyph(self) -> char {
         if self.muted { GLYPH_SOUND_MUTED } else { GLYPH_SOUND[usize::from(self.waves.min(3))] }
+    }
+
+    /// Whether waves are left to draw faint: not at full, nor with the
+    /// cross in their place.
+    fn has_faint_waves(self) -> bool {
+        !self.muted && self.waves < 3
     }
 }
 
@@ -363,7 +374,7 @@ pub struct Bar {
     merged: bool,
     /// A status piece with nothing to show.
     empty: bool,
-    /// Its clock is on one line: the time, then the date.
+    /// Its clock is on one line: the date, then the time.
     clock_line: bool,
 }
 
@@ -1121,6 +1132,8 @@ impl Bar {
             desktop: scene.desktop,
             no_divider: self.piece.is_side(),
             clock_line: scene.clock.as_ref().filter(|_| self.clock_line).map(|(time, date)| clock_line_len(time, date)),
+            // On the pieces along an edge, as the clock's one line.
+            tight: self.clock_line,
             lead: scene.lead.as_ref().map_or(0.0, Lead::len),
             status_order: self.status_order,
         };
@@ -1378,7 +1391,25 @@ pub(super) fn hits_of(p: &DockParts) -> Vec<(RectF, BarHit)> {
         let all = [(at.weather, BarHit::Weather), (at.track, BarHit::Track), (at.prev, BarHit::Prev), (at.play, BarHit::Play), (at.next, BarHit::Next)];
         v.extend(all.into_iter().filter_map(|(r, hit)| r.map(|r| (r, hit))));
     }
+    if p.tight {
+        with_group_ends(&mut v);
+    }
     v
+}
+
+/// The first and the last of the group standing close together take the
+/// room at its ends too: a click there is on them, and the group lights up
+/// with it.
+fn with_group_ends(v: &mut [(RectF, BarHit)]) {
+    let group: Vec<RectF> = v.iter().filter(|(_, h)| in_group(*h)).map(|(r, _)| *r).collect();
+    let near = |a: f32, b: f32| (a - b).abs() < 0.5;
+    for (r, _) in v.iter_mut().filter(|(_, h)| in_group(*h)) {
+        let (from, to) = (r.x, r.x + r.w);
+        let first = !group.iter().any(|g| near(g.x + g.w, from));
+        let last = !group.iter().any(|g| near(g.x, to));
+        let (from, to) = (from - if first { GROUP_END } else { 0.0 }, to + if last { GROUP_END } else { 0.0 });
+        *r = RectF { x: from, w: to - from, ..*r };
+    }
 }
 
 /// Whether a part takes any room (Start can be switched off).
@@ -1510,6 +1541,11 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         }
     }
     if let (Some(cell), Some(s)) = (parts.sound, scene.sound) {
+        // The waves that aren't on, faint behind it, as Windows' own icon:
+        // all four pictures have the speaker in the same place.
+        if s.has_faint_waves() {
+            p.icon(GLYPH_SOUND[3], cell, MIC_ICON, faded(theme.text, WAVES_OFF));
+        }
         p.icon(s.glyph(), cell, MIC_ICON, theme.text);
     }
     if let Some(cell) = parts.quick.filter(|_| scene.quick) {
@@ -1776,10 +1812,14 @@ fn windows_logo(p: &mut Painter, cell: RectF, colours: [Rgba; 4], zoom: f32) {
 fn toolbox_logo(p: &mut Painter, cell: RectF, c: Rgba, size: f32) {
     let (back, front) = toolbox_cards(cell, size);
     let radius = front.w * 0.23;
-    let faded = |a: f32| Rgba(c.0, c.1, c.2, (c.3 as f32 * a).round() as u8);
-    p.round_rect_stroke(back, radius, TOOLBOX_LINE, faded(0.55));
-    p.round_rect(front, radius, faded(0.16));
-    p.round_rect_stroke(front, radius, TOOLBOX_LINE, faded(0.95));
+    p.round_rect_stroke(back, radius, TOOLBOX_LINE, faded(c, 0.55));
+    p.round_rect(front, radius, faded(c, 0.16));
+    p.round_rect_stroke(front, radius, TOOLBOX_LINE, faded(c, 0.95));
+}
+
+/// `c`, `a` times as strong.
+fn faded(c: Rgba, a: f32) -> Rgba {
+    Rgba(c.0, c.1, c.2, (c.3 as f32 * a).round() as u8)
 }
 
 /// Where the toolbox's cards are in `cell`, for an icon `size` across: the
@@ -1863,17 +1903,17 @@ fn clock(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, St
     p.text(date, RectF { y: mid, h: LINE_H, ..cell }, &sub);
 }
 
-/// The clock on one line (this fork's pieces): the time, then the date,
-/// fainter, the two centred together in the cell.
+/// The clock on one line (this fork's pieces): the date, fainter, then the
+/// time, the two centred together in the cell.
 fn clock_line(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, String)) {
     const GAP: f32 = CLOCK_LINE_GAP;
-    let st = TextStyle { size: TEXT_SIZE, weight: 600, color: theme.text, align: Align::Left, ..TextStyle::default() };
+    let st = TextStyle { size: CLOCK_LINE_TEXT, weight: 600, color: theme.text, align: Align::Left, ..TextStyle::default() };
     let sub = TextStyle { weight: 400, color: theme.subtext, ..st };
     let (tw, dw) = (p.text_width(time, &st), p.text_width(date, &sub));
     let x = cell.x + (cell.w - (tw + GAP + dw)) / 2.0;
-    let y = cell.y + (cell.h - LINE_H) / 2.0;
-    p.text(time, RectF { x, y, w: tw + 1.0, h: LINE_H }, &st);
-    p.text(date, RectF { x: x + tw + GAP, y, w: dw + 1.0, h: LINE_H }, &sub);
+    let y = cell.y + (cell.h - CLOCK_LINE_H) / 2.0;
+    p.text(date, RectF { x, y, w: dw + 1.0, h: CLOCK_LINE_H }, &sub);
+    p.text(time, RectF { x: x + dw + GAP, y, w: tw + 1.0, h: CLOCK_LINE_H }, &st);
 }
 
 #[cfg(test)]
@@ -1952,6 +1992,9 @@ mod tests {
         // A level the glyph can't show doesn't count as a change.
         assert_eq!(Sound::of(0.50, false), Sound::of(0.52, false));
         assert_ne!(Sound::of(0.50, false), Sound::of(0.50, true));
+        // The waves that aren't on are faint; none at full or when muted.
+        let faint = |level, muted| Sound::of(level, muted).has_faint_waves();
+        assert_eq!((faint(0.0, false), faint(0.5, false), faint(1.0, false), faint(0.5, true)), (true, true, false, false));
     }
 
     #[test]
