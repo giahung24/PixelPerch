@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below but the last three rows are built**: release v0.0.8 (run 51037894903, commit `e96847b`)
+**All of the commits below but the last four rows are built**: release v0.0.8 (run 51037894903, commit `e96847b`)
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -46,6 +46,7 @@ stays until then, for tracing a bug back.
 | `99f0f27` | 26 | a red dot on the icon of an app whose window flashes, until it is opened; Unread badges off also stops reading Windows' notifications; Settings, Items says under it whether they are read, and the hidden line in Data & about is gone | `taskbar/badges.rs` (`mark`), `taskbar/buttons.rs`, `taskbar/bar.rs`, `app.rs` (`panel_ids`), `notifications/listener.rs` (`reading`), `settings/model.rs` (`badge_words`), `settings/window.rs`, i18n | a Teams message while another app is in front: the dot shows and goes when Teams is opened; no dot with Unread badges off; the words under the switch fit on one line, in French too; an app closed to the tray has no window to flash, so no dot. **Not built yet** |
 | `32a84a6` | 27 | an Edge web app installed as a package (YouTube Music) had Edge's icon: found by reading the code, not seen on the PC. Its window no longer joins a pin of Edge by program, and a relaunch icon from an `.exe` is not used for a web app | `taskbar/tasks.rs` (`is_packaged_web_app`, `is_web_window`), `taskbar/buttons.rs` (`icon_sources`), `search/panel.rs` | YouTube Music open beside an Edge window: two buttons, each with its icon; still Edge's: the window names another id, or none (`winwatch::describe`). **Not built yet** |
 | `32a84a6` | 28 | the player on the left piece: the title, semi-bold, over the artist, smaller; one line when there is no artist | `taskbar/left.rs` (`Track`, `track_lines`) | both lines are whole at your dock's size and on the flat bar; the tip still says both. **Not built yet** |
+| `d6ba09d` | 29 | Settings, Weather: a list of towns ("Bordeaux, France") under the box from the third letter on; only one of them can be chosen | `settings/places.rs`, `settings/window.rs` (`draw_towns`, `save_town`), `widgets/weather.rs` (`find`), `config/mod.rs` (`WidgetsCfg::asked`), `widgets/panel.rs`, `taskbar/mod.rs` | never asked the real service from here: the list comes for "Bor", the weather changes once a town is taken; clicks on the list don't reach the rows under it; the old place still works until another is chosen; a click elsewhere keeps the old one. **Not built yet** |
 
 ## How these are checked
 
