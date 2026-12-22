@@ -750,7 +750,6 @@ The dock's own popup, PixelPier's controls on the island, or Windows' quick sett
 Three pieces	Три части
 The weather and player, the apps, and the status items apart; off, one dock	Погода и плеер, приложения и значки состояния отдельно; выкл. — один док
 Weather place	Место для погоды
-The town the dock shows the weather of	Город, погоду которого показывает док
 For the weather on the dock and in the Widgets tab	Для погоды на доке и во вкладке «Виджеты»
 Media to pass over	Пропускаемые медиа
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Слова в названии, исполнителе или плеере через запятую: видео в Facebook содержит Facebook
@@ -813,3 +812,6 @@ They wait while the pointer is on them; reminders stay until you close them	Жд
 How many notifications an app has, or a dot when it asks for attention	Число уведомлений приложения или точка, когда оно требует внимания
 A dot when an app asks for attention; reading notifications isn't set up	Точка, когда приложение требует внимания; чтение уведомлений не настроено
 A dot when an app asks for attention; Windows' privacy settings hide the rest	Точка, когда приложение требует внимания; остальное скрывает конфиденциальность Windows
+Type three letters or more and choose from the list	Введите не меньше трёх букв и выберите из списка
+Type at least 3 letters	Введите не меньше 3 букв
+Press Enter to show no weather	Нажмите Enter, чтобы не показывать погоду

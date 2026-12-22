@@ -993,9 +993,21 @@ impl Forecast {
 pub struct WidgetsCfg {
     /// The town whose weather to show; none is asked for while empty.
     pub place: String,
+    /// Which town of that name, as Settings found it (this fork, see
+    /// `weather::Found::key`). It counts only while it is of `place`, so a
+    /// name written here by hand is looked up as before.
+    pub place_at: String,
     pub units: TempUnit,
     /// The dock's weather popup opens on the next hours or the next days.
     pub forecast: Forecast,
+}
+
+impl WidgetsCfg {
+    /// What to ask the weather of: the town found, else the name.
+    pub fn asked(&self) -> &str {
+        let (place, at) = (self.place.trim(), self.place_at.trim());
+        if !place.is_empty() && crate::widgets::weather::place_label(at) == place { at } else { place }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Default)]

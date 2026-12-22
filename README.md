@@ -160,7 +160,7 @@ Only this. Nothing about you or your files is sent.
 | Service | When | What it gets |
 |---|---|---|
 | GitHub | every ten minutes, with "Look for updates" on | a request for the newest release |
-| Open-Meteo | once you typed a place in Settings, Weather | that place |
+| Open-Meteo | while you look for a town in Settings, Weather, and once you chose one | the letters typed, from the third on; then the town's position |
 | The websites you added to the AI tab | once each, the first time its tile shows | a request for the site's page and its icon |
 | Wallhaven, Picsum, Bing | in the Wallpapers tab, and once a day with "Daily" on | the section you look at |
 | Your calendar's service (Google Calendar, Outlook, Todoist) | every half hour, once you pasted its link in Settings, Calendar | a request for that calendar, by its link |

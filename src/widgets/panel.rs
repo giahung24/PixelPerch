@@ -76,7 +76,7 @@ pub enum WidgetAction {
 
 #[derive(Default)]
 pub struct WidgetsPanel {
-    /// The place from the settings, as typed.
+    /// The place from the settings, as asked for (`WidgetsCfg::asked`).
     place: String,
     units: TempUnit,
     field: Field,
@@ -167,8 +167,8 @@ impl WidgetsPanel {
     fn follow(&mut self, ctx: &Ctx) {
         let w = &ctx.cfg.widgets;
         self.units = w.units;
-        if self.place != w.place.trim() {
-            self.place = w.place.trim().to_string();
+        if self.place != w.asked() {
+            self.place = w.asked().to_string();
             self.report = None;
             self.trouble = None;
             self.asked = None;
@@ -247,7 +247,7 @@ impl WidgetsPanel {
         }
         let f = RectF { y: r.y + 120.0, h: 30.0, ..r };
         p.round_rect(f, f.h / 2.0, faint(theme.text, if self.field.active() { 0x2C } else { BUTTON_ALPHA }));
-        let hint = if self.place.is_empty() { tr("Town or city") } else { self.place.as_str() };
+        let hint = if self.place.is_empty() { tr("Town or city") } else { weather::place_label(&self.place) };
         self.field.draw(p, RectF { x: f.x + 14.0, w: f.w - 28.0, ..f }, hint, 12.5);
         hits.push(HitRegion { rect: f, action: Action::Widget(WidgetAction::EditPlace), drag: false });
     }

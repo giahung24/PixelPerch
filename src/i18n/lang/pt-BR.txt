@@ -750,7 +750,6 @@ The dock's own popup, PixelPier's controls on the island, or Windows' quick sett
 Three pieces	Três partes
 The weather and player, the apps, and the status items apart; off, one dock	O tempo e o player, os apps e os itens de status separados; desligado, um só dock
 Weather place	Local do tempo
-The town the dock shows the weather of	A cidade cujo tempo o dock mostra
 For the weather on the dock and in the Widgets tab	Para o tempo no dock e na aba Widgets
 Media to pass over	Mídia a ignorar
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Palavras no título, artista ou player, separadas por vírgulas: um vídeo no Facebook diz Facebook
@@ -813,3 +812,6 @@ They wait while the pointer is on them; reminders stay until you close them	Espe
 How many notifications an app has, or a dot when it asks for attention	Quantas notificações um app tem, ou um ponto quando pede atenção
 A dot when an app asks for attention; reading notifications isn't set up	Um ponto quando um app pede atenção; a leitura de notificações não está configurada
 A dot when an app asks for attention; Windows' privacy settings hide the rest	Um ponto quando um app pede atenção; a privacidade do Windows oculta o resto
+Type three letters or more and choose from the list	Digite três letras ou mais e escolha na lista
+Type at least 3 letters	Digite pelo menos 3 letras
+Press Enter to show no weather	Pressione Enter para não mostrar o tempo

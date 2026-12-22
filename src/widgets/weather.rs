@@ -1,5 +1,6 @@
 //! Weather from Open-Meteo (free, no account). Asked only once the user has
-//! typed a place; the place's name and position are all that is sent.
+//! typed a place; the place's name and position are all that is sent, and
+//! in Settings the letters typed while looking for one.
 
 use serde_json::Value;
 
@@ -119,6 +120,88 @@ fn parse_place(v: &Value) -> Option<Place> {
     let hit = v.get("results")?.get(0)?;
     let text = |key| hit.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
     Some(Place { name: hit.get("name")?.as_str()?.to_string(), country: text("country_code"), at: (hit.get("latitude")?.as_f64()?, hit.get("longitude")?.as_f64()?) })
+}
+
+/// A town the service knows, as Settings offers it (this fork).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Found {
+    /// "Bordeaux, France"
+    pub label: String,
+    /// Its country's two letters.
+    pub country: String,
+    pub at: (f64, f64),
+}
+
+impl Found {
+    /// All of it on one line, for the config (`[widgets] place_at`).
+    pub fn key(&self) -> String {
+        format!("{:.4}|{:.4}|{}|{}", self.at.0, self.at.1, self.country, self.label)
+    }
+}
+
+/// The label in a `Found::key`; a plain name is its own.
+pub fn place_label(asked: &str) -> &str {
+    asked.splitn(4, '|').nth(3).unwrap_or(asked)
+}
+
+/// The place in a `Found::key`: nothing to look up.
+fn known(asked: &str) -> Option<Place> {
+    let mut it = asked.splitn(4, '|');
+    let at = (it.next()?.parse().ok()?, it.next()?.parse().ok()?);
+    let (country, label) = (it.next()?.to_string(), it.next()?);
+    Some(Place { name: label.split(", ").next()?.to_string(), country, at })
+}
+
+/// As many towns are offered.
+const FOUND_MOST: usize = 6;
+
+/// The towns of an answer, best first: "town, country", with the region
+/// between where two would read the same. Airports and mountains, which the
+/// service knows too, are left out.
+fn parse_found(v: &Value) -> Vec<Found> {
+    let Some(all) = v.get("results").and_then(Value::as_array) else { return Vec::new() };
+    let text = |v: &Value, key: &str| v.get(key).and_then(Value::as_str).unwrap_or_default().replace('|', " ").trim().to_string();
+    let joined = |parts: &[&String]| parts.iter().filter(|s| !s.is_empty()).map(|s| s.as_str()).collect::<Vec<_>>().join(", ");
+    let towns: Vec<(String, String, Found)> = all
+        .iter()
+        .filter(|r| r.get("feature_code").and_then(Value::as_str).is_none_or(|c| c.starts_with("PPL")))
+        .filter_map(|r| {
+            let (name, region, country) = (text(r, "name"), text(r, "admin1"), text(r, "country"));
+            let at = (r.get("latitude")?.as_f64()?, r.get("longitude")?.as_f64()?);
+            let found = Found { label: joined(&[&name, &country]), country: text(r, "country_code"), at };
+            (!name.is_empty()).then(|| (joined(&[&name, &region, &country]), found.label.clone(), found))
+        })
+        .collect();
+    let mut out: Vec<Found> = Vec::new();
+    for (long, short, town) in &towns {
+        let twice = towns.iter().filter(|(_, s, _)| s == short).count() > 1;
+        let label = if twice { long } else { short };
+        if out.len() < FOUND_MOST && !out.iter().any(|f| f.label == *label) {
+            out.push(Found { label: label.clone(), ..town.clone() });
+        }
+    }
+    out
+}
+
+/// The app's language where the service has names in it, else English.
+fn search_language(code: &str) -> &str {
+    let two = code.split('-').next().unwrap_or(code);
+    if ["de", "fr", "es", "it", "pt", "ru", "tr", "hi"].contains(&two) { two } else { "en" }
+}
+
+/// The towns whose name starts with, or is like, `name`; `None` when the
+/// service doesn't answer. Waits: not for the UI thread.
+pub fn find(name: &str) -> Option<Vec<Found>> {
+    let lang = search_language(crate::i18n::current().code());
+    let url = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count=20&language={lang}&format=json", url_encode(name));
+    let answer = Net::new().and_then(|net| net.json(&url));
+    match answer {
+        Ok(v) => v.map(|v| parse_found(&v)),
+        Err(e) => {
+            log::debug(&format!("looking for a town failed: {:#010x}", e.code().0));
+            None
+        }
+    }
 }
 
 /// "2026-12-07"
@@ -245,9 +328,15 @@ fn forecast_url(path: &str, lat: f64, lon: f64) -> String {
 
 fn look_up(asked: &str) -> windows::core::Result<Result<Report, Trouble>> {
     let net = Net::new()?;
-    let find = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count=1&language=en&format=json", url_encode(asked));
-    let Some(found) = net.json(&find)? else { return Ok(Err(Trouble::Offline)) };
-    let Some(place) = parse_place(&found) else { return Ok(Err(Trouble::NoSuchPlace)) };
+    let place = match known(asked) {
+        Some(place) => place,
+        None => {
+            let find = format!("https://geocoding-api.open-meteo.com/v1/search?name={}&count=1&language=en&format=json", url_encode(asked));
+            let Some(found) = net.json(&find)? else { return Ok(Err(Trouble::Offline)) };
+            let Some(place) = parse_place(&found) else { return Ok(Err(Trouble::NoSuchPlace)) };
+            place
+        }
+    };
     let (lat, lon) = place.at;
     let path = forecast_path(&place.country);
     if path == "forecast" {
@@ -286,6 +375,39 @@ mod tests {
 
     fn london() -> Place {
         Place { name: "London".into(), country: "GB".into(), at: (51.5, -0.12) }
+    }
+
+    #[test]
+    fn towns_read_town_and_country_and_the_region_only_where_two_are_alike() {
+        let hit = |name: &str, region: &str, country: &str, code: &str, kind: &str| serde_json::json!({ "name": name, "admin1": region, "country": country, "country_code": code, "feature_code": kind, "latitude": 1.5, "longitude": -2.25 });
+        let answer = serde_json::json!({ "results": [
+            hit("Paris", "Île-de-France", "France", "FR", "PPLC"),
+            hit("Paris", "Texas", "United States", "US", "PPLA2"),
+            hit("Paris", "Texas", "United States", "US", "PPL"),
+            hit("Paris", "Tennessee", "United States", "US", "PPLA2"),
+            hit("Paris Airport", "", "France", "FR", "AIRP"),
+            hit("Pariser", "", "", "", "PPL"),
+        ] });
+        let found = parse_found(&answer);
+        let labels: Vec<&str> = found.iter().map(|f| f.label.as_str()).collect();
+        assert_eq!(labels, ["Paris, France", "Paris, Texas, United States", "Paris, Tennessee, United States", "Pariser"]);
+        assert_eq!(parse_found(&serde_json::json!({ "generationtime_ms": 0.5 })), []);
+        let many: Vec<Value> = (0..20).map(|i| hit(&format!("T{i}"), "", "France", "FR", "PPL")).collect();
+        assert_eq!(parse_found(&serde_json::json!({ "results": many })).len(), FOUND_MOST);
+    }
+
+    #[test]
+    fn a_town_chosen_is_asked_for_by_its_position_and_a_name_is_looked_up() {
+        let f = Found { label: "Paris, Texas, United States".into(), country: "US".into(), at: (33.66094, -95.55551) };
+        assert_eq!(f.key(), "33.6609|-95.5555|US|Paris, Texas, United States");
+        assert_eq!(known(&f.key()), Some(Place { name: "Paris".into(), country: "US".into(), at: (33.6609, -95.5555) }));
+        assert_eq!((place_label(&f.key()), place_label("Bordeaux")), (f.label.as_str(), "Bordeaux"));
+        assert_eq!((known("Bordeaux"), known("Paris, France"), known("")), (None, None, None));
+        // It counts only for the name it is of.
+        let cfg = |place: &str| crate::config::WidgetsCfg { place: place.into(), place_at: f.key(), ..Default::default() };
+        assert_eq!(cfg("Paris, Texas, United States").asked(), f.key());
+        assert_eq!((cfg(" Bordeaux ").asked(), cfg("").asked()), ("Bordeaux", ""));
+        assert_eq!((search_language("pt-BR"), search_language("vi"), search_language("fr")), ("pt", "en", "fr"));
     }
 
     #[test]

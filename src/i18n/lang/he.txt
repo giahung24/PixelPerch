@@ -751,7 +751,6 @@ The dock's own popup, PixelPier's controls on the island, or Windows' quick sett
 Three pieces	שלושה חלקים
 The weather and player, the apps, and the status items apart; off, one dock	מזג האוויר והנגן, האפליקציות ופריטי המצב בנפרד; כבוי, תחנת עגינה אחת
 Weather place	מיקום מזג האוויר
-The town the dock shows the weather of	העיר שמזג האוויר שלה מוצג בתחנת העגינה
 For the weather on the dock and in the Widgets tab	למזג האוויר בתחנת העגינה ובכרטיסייה Widgets
 Media to pass over	מדיה לדלג עליה
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	מילים בכותרת, באמן או בנגן, מופרדות בפסיקים: סרטון בפייסבוק כולל Facebook
@@ -814,3 +813,6 @@ They wait while the pointer is on them; reminders stay until you close them	הן
 How many notifications an app has, or a dot when it asks for attention	כמה התראות יש ליישום, או נקודה כשהוא מבקש תשומת לב
 A dot when an app asks for attention; reading notifications isn't set up	נקודה כשיישום מבקש תשומת לב; קריאת ההתראות לא הוגדרה
 A dot when an app asks for attention; Windows' privacy settings hide the rest	נקודה כשיישום מבקש תשומת לב; הגדרות הפרטיות של Windows מסתירות את השאר
+Type three letters or more and choose from the list	הקלידו שלוש אותיות או יותר ובחרו מהרשימה
+Type at least 3 letters	הקלידו לפחות 3 אותיות
+Press Enter to show no weather	הקישו Enter כדי לא להציג מזג אוויר

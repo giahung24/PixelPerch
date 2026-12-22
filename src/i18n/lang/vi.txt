@@ -750,7 +750,6 @@ The dock's own popup, PixelPier's controls on the island, or Windows' quick sett
 Three pieces	Ba cụm
 The weather and player, the apps, and the status items apart; off, one dock	Thời tiết và trình phát, các app, và cụm trạng thái tách riêng; tắt thì thành một dock
 Weather place	Nơi xem thời tiết
-The town the dock shows the weather of	Thành phố mà dock hiện thời tiết
 For the weather on the dock and in the Widgets tab	Cho thời tiết trên dock và trong tab Widgets
 Media to pass over	Media bỏ qua
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Các từ trong tên bài, nghệ sĩ hoặc trình phát, cách nhau bằng dấu phẩy: video trên Facebook có chữ Facebook
@@ -813,3 +812,6 @@ They wait while the pointer is on them; reminders stay until you close them	Tạ
 How many notifications an app has, or a dot when it asks for attention	Số thông báo của app, hoặc một chấm khi app cần chú ý
 A dot when an app asks for attention; reading notifications isn't set up	Một chấm khi app cần chú ý; việc đọc thông báo chưa được cài
 A dot when an app asks for attention; Windows' privacy settings hide the rest	Một chấm khi app cần chú ý; quyền riêng tư của Windows chặn phần còn lại
+Type three letters or more and choose from the list	Gõ từ 3 chữ cái rồi chọn trong danh sách
+Type at least 3 letters	Gõ ít nhất 3 chữ cái
+Press Enter to show no weather	Nhấn Enter để không hiện thời tiết

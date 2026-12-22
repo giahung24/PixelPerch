@@ -750,7 +750,6 @@ The dock's own popup, PixelPier's controls on the island, or Windows' quick sett
 Three pieces	三段
 The weather and player, the apps, and the status items apart; off, one dock	天气和播放器、应用、状态项分开显示；关闭则为一个程序坞
 Weather place	天气地点
-The town the dock shows the weather of	程序坞显示天气的城市
 For the weather on the dock and in the Widgets tab	用于程序坞和小组件标签页中的天气
 Media to pass over	要跳过的媒体
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	标题、艺术家或播放器中的词，用逗号分隔：Facebook 上的视频会含有 Facebook
@@ -813,3 +812,6 @@ They wait while the pointer is on them; reminders stay until you close them	指�
 How many notifications an app has, or a dot when it asks for attention	应用的通知数量，或在其请求注意时显示圆点
 A dot when an app asks for attention; reading notifications isn't set up	应用请求注意时显示圆点；尚未设置读取通知
 A dot when an app asks for attention; Windows' privacy settings hide the rest	应用请求注意时显示圆点；其余内容被 Windows 隐私设置隐藏
+Type three letters or more and choose from the list	输入至少三个字符，然后从列表中选择
+Type at least 3 letters	请至少输入 3 个字符
+Press Enter to show no weather	按 Enter 不显示天气

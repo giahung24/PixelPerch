@@ -750,7 +750,6 @@ The dock's own popup, PixelPier's controls on the island, or Windows' quick sett
 Three pieces	세 부분
 The weather and player, the apps, and the status items apart; off, one dock	날씨와 플레이어, 앱, 상태 항목을 따로 표시. 끄면 하나의 독
 Weather place	날씨 위치
-The town the dock shows the weather of	독에 날씨를 표시할 도시
 For the weather on the dock and in the Widgets tab	독과 위젯 탭의 날씨
 Media to pass over	건너뛸 미디어
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	제목, 아티스트, 플레이어에 들어 있는 단어를 쉼표로 구분해 입력. Facebook 동영상에는 Facebook이 들어 있습니다
@@ -813,3 +812,6 @@ They wait while the pointer is on them; reminders stay until you close them	포�
 How many notifications an app has, or a dot when it asks for attention	앱의 알림 수, 또는 주의를 요청할 때 점
 A dot when an app asks for attention; reading notifications isn't set up	앱이 주의를 요청하면 점 표시, 알림 읽기는 설정되지 않음
 A dot when an app asks for attention; Windows' privacy settings hide the rest	앱이 주의를 요청하면 점 표시, 나머지는 Windows 개인 정보 설정이 숨김
+Type three letters or more and choose from the list	세 글자 이상 입력하고 목록에서 선택하세요
+Type at least 3 letters	3글자 이상 입력하세요
+Press Enter to show no weather	Enter를 누르면 날씨를 표시하지 않습니다

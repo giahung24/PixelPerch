@@ -472,7 +472,7 @@ fn sync_slot(slot: &mut Option<Host>, cfg: &Config, dev: &RenderDevice, tx: &Eve
     {
         let pins_changed = h.cfg.pinned != cfg.taskbar.pinned;
         h.cfg = cfg.taskbar.clone();
-        h.set_place(&cfg.widgets.place, cfg.widgets.units);
+        h.set_place(cfg.widgets.asked(), cfg.widgets.units);
         PACE.with(|p| p.set(h.cfg.speed.pace()));
         glass::set(&h.cfg);
         shadow::set(&h.cfg);
@@ -722,7 +722,7 @@ impl Host {
         }
         h.keep_space();
         // The left piece's weather is on its way while the rest starts.
-        h.place = cfg.widgets.place.trim().to_string();
+        h.place = cfg.widgets.asked().to_string();
         h.ask_weather(buttons::now_ms());
         // And the output devices, for the sound popup's first opening.
         h.ask_sound_devices();

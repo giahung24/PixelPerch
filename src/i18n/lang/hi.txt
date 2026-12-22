@@ -750,7 +750,6 @@ The dock's own popup, PixelPier's controls on the island, or Windows' quick sett
 Three pieces	तीन हिस्से
 The weather and player, the apps, and the status items apart; off, one dock	मौसम और प्लेयर, ऐप्स और स्थिति आइटम अलग-अलग; बंद होने पर एक डॉक
 Weather place	मौसम का स्थान
-The town the dock shows the weather of	वह शहर जिसका मौसम डॉक दिखाता है
 For the weather on the dock and in the Widgets tab	डॉक पर और Widgets टैब में मौसम के लिए
 Media to pass over	छोड़े जाने वाले मीडिया
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	उसके शीर्षक, कलाकार या प्लेयर में शब्द, बीच में अल्पविराम: Facebook के वीडियो में Facebook लिखा होता है
@@ -813,3 +812,6 @@ They wait while the pointer is on them; reminders stay until you close them	प�
 How many notifications an app has, or a dot when it asks for attention	ऐप की सूचनाओं की संख्या, या ध्यान माँगने पर एक बिंदु
 A dot when an app asks for attention; reading notifications isn't set up	ध्यान माँगने पर एक बिंदु; सूचनाएँ पढ़ना सेट अप नहीं है
 A dot when an app asks for attention; Windows' privacy settings hide the rest	ध्यान माँगने पर एक बिंदु; बाकी Windows की गोपनीयता सेटिंग छिपाती है
+Type three letters or more and choose from the list	तीन या अधिक अक्षर लिखें और सूची से चुनें
+Type at least 3 letters	कम से कम 3 अक्षर लिखें
+Press Enter to show no weather	मौसम न दिखाने के लिए Enter दबाएँ

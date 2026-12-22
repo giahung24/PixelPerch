@@ -21,14 +21,14 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
 use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
+use windows::Win32::UI::Input::KeyboardAndMouse::{VK_DOWN, VK_UP, ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_HREDRAW, CS_VREDRAW, KillTimer, SetTimer, WM_TIMER, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect,
     GetSystemMetrics, GetWindowLongPtrW, HICON, IDC_ARROW, IMAGE_ICON, IsIconic, LR_DEFAULTCOLOR, LoadCursorW, LoadIconW, LoadImageW, MINMAXINFO,
     SM_CXSMICON, SM_CYSMICON, RegisterClassExW, SW_RESTORE, SW_SHOWNORMAL,
     SWP_NOACTIVATE, SWP_NOZORDER, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, WM_ACTIVATE, WM_CAPTURECHANGED,
-    WM_CHAR, WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
+    WM_CHAR, WM_KEYDOWN, WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
     WM_SIZE, WNDCLASSEXW, WS_EX_NOREDIRECTIONBITMAP, WS_OVERLAPPEDWINDOW,
 };
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Result, w};
@@ -37,6 +37,7 @@ use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
+use super::places::{Finder, Shown};
 use super::model::{badge_words, Control, Page, Row, cards, chosen_language, languages, pages, slider_toml, slider_value, slider_words, toggle_panel, typed_value};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
@@ -46,6 +47,7 @@ use crate::log;
 use crate::render::device::RenderDevice;
 use crate::ui::field::Field;
 use crate::update::Status;
+use crate::widgets::weather::Found;
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 use crate::ui::touch;
 
@@ -89,6 +91,11 @@ const ISLAND_PREVIEW: bool = false;
 /// have.
 const TEXT_W: f32 = 280.0;
 const TEXT_H: f32 = 32.0;
+
+/// Such a box, ending at `right` with its middle at `cy`.
+fn text_box(right: f32, cy: f32) -> RectF {
+    RectF { x: right - TEXT_W, y: cy - TEXT_H / 2.0, w: TEXT_W, h: TEXT_H }
+}
 const LIST_ROOM: usize = 300;
 /// Windows' message when the pointer leaves the window.
 const WM_MOUSELEAVE: u32 = 0x02A3;
@@ -109,6 +116,8 @@ enum Hit {
     Slider(usize, RectF),
     /// The box of row number this, which words are typed into.
     Text(usize),
+    /// A town of the list under the Weather page's box.
+    Town(Found),
     Panel(&'static str, bool),
     Theme(String),
     Unmute(String),
@@ -132,6 +141,13 @@ const CHECK_MS: u32 = 250;
 /// Redraws a switch while it slides.
 const TIMER_SLIDE: usize = 3;
 const SLIDE_FRAME_MS: u32 = 15;
+/// While a town is typed: asks for what is typed, and takes the answer.
+const TIMER_PLACES: usize = 4;
+const PLACES_MS: u32 = 80;
+/// A line of the list of towns, and the room round them.
+const TOWN_H: f32 = 32.0;
+const TOWNS_PAD: f32 = 4.0;
+const TOWNS_FILL: Rgba = Rgba(0x2C, 0x2C, 0x2C, 0xFF);
 
 struct Win {
     hwnd: HWND,
@@ -169,6 +185,8 @@ struct View {
     flip: Option<(&'static str, &'static str, bool, Instant)>,
     /// The box being typed into: its row, and what is typed (this fork).
     typing: Option<(usize, Field)>,
+    /// The towns found for what is typed into the Weather page's box.
+    finder: Finder,
 }
 
 /// Opens the Settings window, or brings it forward if it is already open.
@@ -333,7 +351,7 @@ impl Win {
             content,
             surface,
             text: TextCache::default(),
-            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, typing: None },
+            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None, typing: None, finder: Finder::default() },
             hits: Vec::new(),
             finger: None,
             tracking: false,
@@ -452,6 +470,29 @@ impl Win {
                 }
                 self.redraw();
             }
+            WM_TIMER if wparam.0 == TIMER_PLACES => {
+                if !self.view.typing_place() {
+                    unsafe {
+                        let _ = KillTimer(Some(self.hwnd), TIMER_PLACES);
+                    }
+                } else if self.view.finder.tick() {
+                    self.redraw();
+                }
+            }
+            WM_KEYDOWN if self.view.typing_place() && [VK_UP.0, VK_DOWN.0].contains(&(wparam.0 as u16)) => {
+                self.view.finder.step(wparam.0 as u16 == VK_DOWN.0);
+                self.redraw();
+            }
+            // Only a town of the list is taken; with nothing typed, none.
+            WM_CHAR if self.view.typing_place() && wparam.0 == 0x0D => {
+                let empty = self.view.typing.as_ref().is_some_and(|(_, f)| f.text.trim().is_empty());
+                match self.view.finder.pick() {
+                    Some(town) => self.save_town(Some(&town)),
+                    None if empty => self.save_town(None),
+                    None => {}
+                }
+                self.redraw();
+            }
             WM_CHAR if self.view.typing.is_some() => {
                 match char::from_u32(wparam.0 as u32) {
                     // Enter keeps it, Esc puts the words back.
@@ -460,6 +501,11 @@ impl Win {
                     Some(c) => {
                         if let Some((_, f)) = self.view.typing.as_mut() {
                             f.type_char(c);
+                        }
+                        if self.view.typing_place()
+                            && let Some((_, f)) = &self.view.typing
+                        {
+                            self.view.finder.typed(&f.text, Instant::now());
                         }
                     }
                     None => {}
@@ -581,6 +627,7 @@ impl Win {
         };
         match hit {
             Hit::Text(i) => self.start_typing(i),
+            Hit::Town(town) => self.save_town(Some(&town)),
             Hit::Nav(i) => {
                 self.view.page = i;
                 self.view.scroll = 0.0;
@@ -715,15 +762,39 @@ impl Win {
         if self.view.typing.as_ref().is_some_and(|(at, _)| *at == i) {
             return;
         }
-        let Some(Control::Text { list, get, .. }) = self.view.pages[self.view.page].rows.get(i).map(|r| &r.control) else { return };
-        let mut field = if *list { Field::with_room(LIST_ROOM) } else { Field::default() };
-        field.text = get(&self.view.cfg);
+        let mut field = match self.view.pages[self.view.page].rows.get(i).map(|r| &r.control) {
+            Some(Control::Text { list, get, .. }) => {
+                let mut f = if *list { Field::with_room(LIST_ROOM) } else { Field::default() };
+                f.text = get(&self.view.cfg);
+                f
+            }
+            Some(Control::Place) => {
+                let mut f = Field::with_room(LIST_ROOM);
+                f.text = self.view.cfg.widgets.place.trim().to_string();
+                // All of it chosen (Ctrl+A): the first letter replaces it.
+                f.type_char('\u{1}');
+                self.view.finder = Finder::default();
+                unsafe {
+                    SetTimer(Some(self.hwnd), TIMER_PLACES, PLACES_MS, None);
+                }
+                f
+            }
+            _ => return,
+        };
         // The window has the keyboard already.
         field.focus(self.hwnd);
         self.view.typing = Some((i, field));
     }
 
-    /// Stops typing: what was typed is saved (`keep`), or forgotten.
+    /// Saves the town chosen, or none, and stops typing.
+    fn save_town(&mut self, town: Option<&Found>) {
+        self.end_typing(false);
+        let (place, at) = town.map(|t| (t.label.clone(), t.key())).unwrap_or_default();
+        self.write_all("widgets", &[("place", &toml_string(&place)), ("place_at", &toml_string(&at))]);
+    }
+
+    /// Stops typing: what was typed is saved (`keep`), or forgotten. A town
+    /// is only saved when chosen (`save_town`).
     fn end_typing(&mut self, keep: bool) {
         let Some((i, mut field)) = self.view.typing.take() else { return };
         field.let_go();
@@ -762,6 +833,61 @@ impl Win {
 }
 
 impl View {
+    /// Whether it is the weather's town that is typed.
+    fn typing_place(&self) -> bool {
+        self.typing.as_ref().and_then(|(i, _)| self.pages[self.page].rows.get(*i)).is_some_and(|r| matches!(r.control, Control::Place))
+    }
+
+    /// The towns found, on a card under their box `b`, over the rows below.
+    /// The card's own hit keeps the typing going; each town's is over it.
+    fn draw_towns(&self, p: &mut Painter, b: RectF, i: usize, hits: &mut Vec<(RectF, Hit)>) {
+        let shown = self.finder.shown();
+        let n = match &shown {
+            Shown::Nothing => return,
+            Shown::Words(_) => 1,
+            Shown::Towns(t) => t.len(),
+        };
+        let card = RectF { x: b.x, y: b.y + b.h + 4.0, w: b.w, h: n as f32 * TOWN_H + 2.0 * TOWNS_PAD };
+        p.round_rect(card, R_CARD, TOWNS_FILL);
+        p.round_rect_stroke(card, R_CARD, 1.0, faint(0x20));
+        hits.push((card, Hit::Text(i)));
+        let line = |k: usize| RectF { x: card.x + TOWNS_PAD, y: card.y + TOWNS_PAD + k as f32 * TOWN_H, w: card.w - 2.0 * TOWNS_PAD, h: TOWN_H };
+        let words = |r: RectF| RectF { x: r.x + 8.0, w: r.w - 16.0, ..r };
+        let st = TextStyle { size: 13.5, color: WHITE, ..TextStyle::default() };
+        match shown {
+            Shown::Words(w) => p.text(w, words(line(0)), &TextStyle { size: 12.5, color: faint(0xA8), ..st }),
+            Shown::Towns(towns) => {
+                for (k, t) in towns.iter().enumerate() {
+                    let r = line(k);
+                    let look = self.ptr.look(r);
+                    if k == self.finder.chosen || look != Look::Idle {
+                        p.round_rect(r, R_CONTROL, lit(0x10, look));
+                    }
+                    p.text(&t.label, words(r), &st);
+                    hits.push((r, Hit::Town(t.clone())));
+                }
+            }
+            Shown::Nothing => {}
+        }
+    }
+
+    /// A box that words are typed into, with what it says now.
+    fn draw_box(&self, p: &mut Painter, b: RectF, i: usize, hint: &str, now: &str, hits: &mut Vec<(RectF, Hit)>) {
+        let typing = self.typing.as_ref().filter(|(at, _)| *at == i).map(|(_, f)| f);
+        let look = self.ptr.look(b);
+        p.round_rect(b, R_CONTROL, faint(if typing.is_some() { 0x14 } else if look != Look::Idle { 0x10 } else { 0x0B }));
+        p.round_rect_stroke(b, R_CONTROL, if typing.is_some() { 1.5 } else { 1.0 }, if typing.is_some() { p.theme.accent } else { faint(0x12) });
+        let inner = RectF { x: b.x + 10.0, w: b.w - 20.0, ..b };
+        match typing {
+            Some(f) => f.draw(p, inner, hint, 13.5),
+            None => {
+                let (words, color) = if now.trim().is_empty() { (hint, p.theme.subtext) } else { (now, p.theme.text) };
+                p.text(words, inner, &TextStyle { size: 13.5, color, ..TextStyle::default() });
+            }
+        }
+        hits.push((b, Hit::Text(i)));
+    }
+
     /// The whole window; `backdrop` when Windows paints no glass behind it.
     fn draw(&self, p: &mut Painter, backdrop: bool, hits: &mut Vec<(RectF, Hit)>) {
         let (w, h) = self.size;
@@ -862,6 +988,15 @@ impl View {
         }
         p.pop_clip();
         hits.retain(|(r, h)| matches!(h, Hit::Nav(_)) || shows(*r));
+        // Last, so it lies over the rows under its box.
+        if self.typing_place()
+            && let Some((i, _)) = self.typing
+        {
+            let cy = y + ys[i] + heights[i] / 2.0;
+            p.push_clip(view);
+            self.draw_towns(p, text_box(x + w - INSET, cy), i, hits);
+            p.pop_clip();
+        }
     }
 
     /// The island as it will look: closed and open, in the current theme.
@@ -892,7 +1027,7 @@ impl View {
             }
             Control::Choice { options, .. } => widgets::segments_width(p, &labels(options)),
             Control::Slider { .. } => SLIDER_W + VALUE_W,
-            Control::Text { .. } => TEXT_W,
+            Control::Text { .. } | Control::Place => TEXT_W,
             _ => 0.0,
         }
     }
@@ -939,22 +1074,9 @@ impl View {
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
             Control::Text { hint, get, .. } => {
-                let b = RectF { x: right - TEXT_W, y: cy - TEXT_H / 2.0, w: TEXT_W, h: TEXT_H };
-                let typing = self.typing.as_ref().filter(|(at, _)| *at == i).map(|(_, f)| f);
-                let look = self.ptr.look(b);
-                p.round_rect(b, R_CONTROL, faint(if typing.is_some() { 0x14 } else if look != Look::Idle { 0x10 } else { 0x0B }));
-                p.round_rect_stroke(b, R_CONTROL, if typing.is_some() { 1.5 } else { 1.0 }, if typing.is_some() { p.theme.accent } else { faint(0x12) });
-                let inner = RectF { x: b.x + 10.0, w: b.w - 20.0, ..b };
-                match typing {
-                    Some(f) => f.draw(p, inner, hint, 13.5),
-                    None => {
-                        let now = get(&self.cfg);
-                        let (words, color) = if now.trim().is_empty() { (*hint, p.theme.subtext) } else { (now.as_str(), p.theme.text) };
-                        p.text(words, inner, &TextStyle { size: 13.5, color, ..TextStyle::default() });
-                    }
-                }
-                hits.push((b, Hit::Text(i)));
+                self.draw_box(p, text_box(right, cy), i, hint, &get(&self.cfg), hits);
             }
+            Control::Place => self.draw_box(p, text_box(right, cy), i, tr("Town or city"), &self.cfg.widgets.place, hits),
             Control::Themes => self.draw_themes(p, r, hits),
             Control::Muted => {
                 let hint = tr("None. Use the bell-off button on a notification to mute its app.");
@@ -1331,7 +1453,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr, size: (W, H), flip: None, typing: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr, size: (W, H), flip: None, typing: None, finder: Finder::default() };
         v.clamp_scroll();
         v
     }
@@ -1360,6 +1482,21 @@ mod tests {
                 assert!(r.x >= 0.0 && r.x + r.w <= W && r.y + r.h > 0.0, "{}: {h:?} at {r:?}", page.title);
             }
         }
+    }
+
+    #[test]
+    fn the_towns_lie_over_the_rows_under_their_box_and_stay_in_the_window() {
+        let mut v = view("Weather", Pointer::default());
+        let i = v.pages[v.page].rows.iter().position(|r| matches!(r.control, Control::Place)).expect("the place's row");
+        v.typing = Some((i, Field::typed("Bord")));
+        // Only opened: no list yet.
+        let count = |hits: &[(RectF, Hit)]| hits.iter().filter(|(_, h)| matches!(h, Hit::Text(_))).count();
+        assert_eq!(count(&drawn("settings-weather", &v)), 1);
+        v.finder.typed("Bo", Instant::now());
+        let hits = drawn("settings-weather-short", &v);
+        assert_eq!(count(&hits), 2, "the box, and the card that says why there is none");
+        let (card, last) = hits.last().unwrap();
+        assert!(matches!(last, Hit::Text(_)) && card.y > TOP && card.y + card.h <= H, "{card:?}");
     }
 
     #[test]

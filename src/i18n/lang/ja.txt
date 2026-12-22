@@ -750,7 +750,6 @@ The dock's own popup, PixelPier's controls on the island, or Windows' quick sett
 Three pieces	3 つのパーツ
 The weather and player, the apps, and the status items apart; off, one dock	天気とプレーヤー、アプリ、ステータス項目を分けて表示。オフで 1 つのドック
 Weather place	天気の場所
-The town the dock shows the weather of	ドックに天気を表示する町
 For the weather on the dock and in the Widgets tab	ドックとウィジェット タブの天気
 Media to pass over	無視するメディア
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	タイトル、アーティスト、プレーヤーに含まれる語をカンマ区切りで。Facebook の動画には Facebook と入っています
@@ -813,3 +812,6 @@ They wait while the pointer is on them; reminders stay until you close them	ポ�
 How many notifications an app has, or a dot when it asks for attention	アプリの通知の数。注意を求めているときは点
 A dot when an app asks for attention; reading notifications isn't set up	アプリが注意を求めると点を表示。通知の読み取りは未設定です
 A dot when an app asks for attention; Windows' privacy settings hide the rest	アプリが注意を求めると点を表示。他は Windows のプライバシー設定で非表示です
+Type three letters or more and choose from the list	3文字以上入力して一覧から選びます
+Type at least 3 letters	3文字以上入力してください
+Press Enter to show no weather	Enter キーで天気を非表示にします

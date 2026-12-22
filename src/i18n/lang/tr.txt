@@ -750,7 +750,6 @@ The dock's own popup, PixelPier's controls on the island, or Windows' quick sett
 Three pieces	Üç parça
 The weather and player, the apps, and the status items apart; off, one dock	Hava durumu ve oynatıcı, uygulamalar ve durum öğeleri ayrı; kapalıyken tek dock
 Weather place	Hava durumu konumu
-The town the dock shows the weather of	Dock'un hava durumunu gösterdiği şehir
 For the weather on the dock and in the Widgets tab	Dock'taki ve Widgets sekmesindeki hava durumu için
 Media to pass over	Atlanacak medya
 Words in its title, artist or player, with commas between: a video on Facebook says Facebook	Başlığında, sanatçısında veya oynatıcısında geçen sözcükler, aralarında virgülle: Facebook'taki bir video Facebook der
@@ -813,3 +812,6 @@ They wait while the pointer is on them; reminders stay until you close them	İş
 How many notifications an app has, or a dot when it asks for attention	Uygulamanın bildirim sayısı ya da dikkat istediğinde bir nokta
 A dot when an app asks for attention; reading notifications isn't set up	Uygulama dikkat istediğinde bir nokta; bildirim okuma ayarlanmadı
 A dot when an app asks for attention; Windows' privacy settings hide the rest	Uygulama dikkat istediğinde bir nokta; gerisini Windows gizlilik ayarları gizler
+Type three letters or more and choose from the list	En az üç harf yazın ve listeden seçin
+Type at least 3 letters	En az 3 harf yazın
+Press Enter to show no weather	Hava durumunu göstermemek için Enter'a basın

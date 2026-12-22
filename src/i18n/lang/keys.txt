@@ -467,6 +467,7 @@ Popup time
 Popups
 Power and battery
 Press Enter to save
+Press Enter to show no weather
 Preview files with Space
 Printers and scanners
 Privacy and security
@@ -611,7 +612,6 @@ The place, the unit, and what the popup shows
 The shelf is full
 The soft shadow under the dock's floating pieces
 The time and the date; a click opens the calendar
-The town the dock shows the weather of
 The update couldn't be put in place. Nothing has changed.
 The update is being fetched again
 The weather and player, the apps, and the status items apart; off, one dock
@@ -667,6 +667,8 @@ Turn auto-hide on
 Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once
+Type at least 3 letters
+Type three letters or more and choose from the list
 Type your town to see it here
 Typing
 Under the record: the apps' icons, without their names

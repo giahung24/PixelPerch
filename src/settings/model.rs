@@ -57,6 +57,8 @@ pub enum Control {
     /// Words typed into a box (this fork): a text, or a list written with
     /// commas between (`list`). Saved on Enter, or when the box is left.
     Text { table: &'static str, key: &'static str, hint: &'static str, list: bool, get: fn(&Config) -> String },
+    /// The weather's town: typed, then chosen among those found (`places`).
+    Place,
 }
 
 pub struct Row {
@@ -139,6 +141,7 @@ const ISLAND_KEPT: [&str; 3] = ["opacity", "expanded_w", "expanded_h"];
 fn key_of(c: &Control) -> Option<(&'static str, &'static str)> {
     match *c {
         Control::Toggle { table, key, .. } | Control::Choice { table, key, .. } | Control::Slider { table, key, .. } | Control::Text { table, key, .. } => Some((table, key)),
+        Control::Place => Some(("widgets", "place")),
         _ => None,
     }
 }
@@ -307,7 +310,7 @@ fn dock_pages() -> Vec<Page> {
         apart(o.key("preview", "enabled")),
     ];
     let weather = vec![
-        Some(row(k!("Weather place"), k!("The town the dock shows the weather of"), Control::Text { table: "widgets", key: "place", hint: "Bordeaux", list: false, get: |c| c.widgets.place.clone() })),
+        Some(row(k!("Weather place"), k!("Type three letters or more and choose from the list"), Control::Place)),
         said(o.key("widgets", "units"), k!("For the weather on the dock and in the Widgets tab")),
         Some(row(
             k!("Weather popup opens on"),
