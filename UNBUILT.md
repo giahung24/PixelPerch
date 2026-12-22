@@ -7,7 +7,7 @@ all of it has been tried.
 
 Last build tried: run 50658446716, commit `de71ce0` (steps up to 7).
 
-**All of the commits below are built**: release v0.0.6 (run 51024333145, commit `55c604c`)
+**All of the commits below but the last row are built**: release v0.0.6 (run 51024333145, commit `55c604c`)
 (the exe and `cargo test`: 1196 passed, 0 failed, 82 ignored). Rows 8 to
 14d were built before, in run 50757953546, and most are tried and fine; the
 last four rows (12d, 14e, 14f, 15) wait to be tried on the PC. The table
@@ -39,6 +39,7 @@ stays until then, for tracing a bug back.
 | `c57c515` | 21 | Settings, Items: "Toolbox button on" Main screen / Every screen (`[taskbar] toolbox_screens`, main only by default), after the Start and Search choices | `config/mod.rs`, `taskbar/mod.rs`, `settings/model.rs`, i18n | with Every screen, a second screen's dock has the toolbox and its popup opens over that button, on that screen; that dock no longer goes when it has no app, as the toolbox is on it. |
 | `dc849ba` | 22 | a website in the AI tab shows its own icon instead of the globe: the page's `<link rel="icon">`/apple-touch-icon (biggest, no SVG) or `/favicon.ico`, read once on its own thread, kept in `data\site-icons\<host>.icon`; the AI app icons now also repaint the toolbox popup when they arrive | `ui/site_icons.rs`, `ai/mod.rs`, `ai/panel.rs`, `events.rs`, `app.rs`, README | add https://muse.ai: its tile shows the globe, then Muse's icon within a second or two, also in the toolbox popup; after a restart it comes from the folder at once; a site with no readable icon keeps the globe. Built: release v0.0.6 |
 | `7ded66a` | 11b | the weather popup's big picture moves: the sun's rays turn, the moon rocks, clouds bob, rain and snow fall, lightning flashes, fog drifts (Meteocons' timings), each part a composition layer moved by Windows; still with Windows' animation effects off | `widgets/sky.rs` (`parts`, `draw_part`), `render/sky_live.rs`, `render/island.rs` (`add_layer`), `taskbar/flyout.rs` (`set_live_sky`), `taskbar/weatherpop.rs`, `taskbar/weatherbar.rs` | open the weather popup for each kind of sky you can get: the picture moves smoothly and sits exactly where the still one did; the wheel and Hours/Days don't restart it; with Settings > Accessibility > Visual effects > Animation effects off it stands; Task Manager shows no CPU while it moves. Built: release v0.0.6 |
+| `63301ed` | 23 | after an update the dock's tray showed PixelPier's old icon until a restart: our icon first reaches Windows' hidden taskbar (it is added before the dock starts), and the dock then took it from there with the picture Windows had saved, which its hidden bar never refreshes. Our own icon is now taken from our program | `taskbar/tray/held.rs` (`held_icon`, `own_icon`) | after the next update (or with an old `IconSnapshot`), the tray shows the blue icon at once; its menu still opens on a click. **Not built yet** |
 
 ## How these are checked
 
