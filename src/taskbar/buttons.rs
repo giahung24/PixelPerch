@@ -291,6 +291,8 @@ pub(super) enum MenuCmd {
     SetAutohide(bool),
     /// Start this program (one already running then shows itself).
     Start(String),
+    /// Show this window, which its app hid in the tray.
+    Show(isize),
     /// Type with this keyboard layout.
     Language(isize),
 }
@@ -809,7 +811,8 @@ impl Host {
 
     /// Right click on a tray icon whose app can't be reached for its own menu.
     pub(super) fn silent_menu(&mut self, i: usize, icon: &Icon, anchor: Option<RectI>) {
-        let open = MenuItem::item(tr("Open").into(), Some(GLYPH_OPEN), None, false, MenuCmd::Start(super::traybar::opens_with(icon)));
+        let cmd = super::traybar::away_window(icon).map_or_else(|| MenuCmd::Start(super::traybar::opens_with(icon)), MenuCmd::Show);
+        let open = MenuItem::item(tr("Open").into(), Some(GLYPH_OPEN), None, false, cmd);
         self.toggle_menu(i, MenuOf::Tray(icon.id), vec![open], anchor, flyout::MENU_W);
     }
 
@@ -932,6 +935,7 @@ impl Host {
             }
             MenuCmd::Run(c) => self.tx.send(AppEvent::Run(c)),
             MenuCmd::Start(exe) => crate::controls::system::open(&exe),
+            MenuCmd::Show(h) => winwatch::show_again(h),
             MenuCmd::SetAutohide(on) => self.save("autohide", if on { "true" } else { "false" }),
             MenuCmd::Language(hkl) => {
                 lang::switch_to(self.lang_target, hkl);

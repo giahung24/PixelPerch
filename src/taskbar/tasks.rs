@@ -51,9 +51,9 @@ pub fn counts_as_task(f: &WinFacts) -> bool {
 }
 
 /// Whether a main window left the taskbar while its app goes on: hidden, or
-/// asked to be left off. One on another virtual desktop is only cloaked.
-pub fn went_away(f: &WinFacts) -> bool {
-    !f.visible || f.deleted
+/// left off while minimised. One on another virtual desktop is only cloaked.
+pub fn went_away(f: &WinFacts, minimised: bool) -> bool {
+    !f.visible || (f.deleted && minimised)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -474,8 +474,10 @@ mod tests {
     #[test]
     fn a_window_goes_away_hidden_or_left_off_but_not_to_another_desktop() {
         let open = WinFacts { visible: true, ..WinFacts::default() };
-        assert!(!went_away(&open) && !went_away(&WinFacts { cloaked: true, ..open.clone() }));
-        assert!(went_away(&WinFacts { deleted: true, ..open.clone() }) && went_away(&WinFacts { visible: false, ..open }));
+        assert!(!went_away(&open, true) && !went_away(&WinFacts { cloaked: true, ..open.clone() }, true));
+        let left_off = WinFacts { deleted: true, ..open.clone() };
+        assert!(went_away(&left_off, true) && !went_away(&left_off, false));
+        assert!(went_away(&WinFacts { visible: false, ..open }, false));
     }
 
     #[test]

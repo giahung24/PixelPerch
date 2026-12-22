@@ -16,7 +16,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     ChangeWindowMessageFilterEx, DeregisterShellHookWindow, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED, EnumWindows, FindWindowExW, GA_ROOT,
     GW_OWNER, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetForegroundWindow, GetPropW, GetWindow, GetWindowLongPtrW,
     GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, MSGFLT_ALLOW, OBJID_WINDOW, PostMessageW,
-    IsIconic, IsZoomed, RegisterShellHookWindow, RegisterWindowMessageW, SC_TASKLIST, SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SetForegroundWindow, ShowWindow,
+    IsIconic, IsZoomed, RegisterShellHookWindow, RegisterWindowMessageW, SC_TASKLIST, SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SW_SHOW, SetForegroundWindow, ShowWindow,
     GetWindowPlacement, GetWindowRect, WINDOWPLACEMENT, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos, SwitchToThisWindow, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_CLOSE, WM_SYSCOMMAND, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW,
 };
@@ -198,6 +198,18 @@ fn is_parked(hwnd: HWND) -> bool {
 
 fn parked_at(left: i32, top: i32) -> bool {
     left <= PARKED_AT && top <= PARKED_AT
+}
+
+/// Shows a window its app hid (in the tray), and brings it forward.
+pub fn show_again(h: isize) {
+    let hwnd = HWND(h as *mut _);
+    if !unsafe { IsWindowVisible(hwnd) }.as_bool() {
+        // As it was; `activate` then restores a minimised one.
+        unsafe {
+            let _ = ShowWindow(hwnd, SW_SHOW);
+        }
+    }
+    activate(h);
 }
 
 /// Brings a window forward, restoring it if minimised or left off-screen. The dock just took

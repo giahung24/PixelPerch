@@ -67,6 +67,8 @@ struct Shared {
     /// Counts the times a look at Windows' taskbar was asked for, and wakes
     /// the thread that takes it.
     looks: Mutex<u32>,
+    /// The windows that have had a button on the dock and still exist.
+    seen: Mutex<Vec<u32>>,
     bell: Condvar,
     /// Set by `stop`; any other `WM_CLOSE` is not ours to act on.
     stopping: AtomicBool,
@@ -112,6 +114,7 @@ impl TrayHost {
             store: Mutex::new(TrayStore::default()),
             rects: Mutex::new(Vec::new()),
             looks: Mutex::new(0),
+            seen: Mutex::new(Vec::new()),
             bell: Condvar::new(),
             stopping: AtomicBool::new(false),
             tx,
@@ -150,14 +153,16 @@ impl TrayHost {
     pub fn adopt_missing_later(&self) {
         let (shared, hwnd) = (self.shared.clone(), self.hwnd);
         let spawned = std::thread::Builder::new().name("tray-held".into()).spawn(move || {
-            let mut seen = *lock(&shared.looks);
+            let (mut seen, mut said) = (*lock(&shared.looks), Vec::new());
             for (i, wait) in ADOPT_AFTER.into_iter().enumerate() {
                 let end = Instant::now() + wait;
                 while let Some(left) = end.checked_duration_since(Instant::now()).filter(|l| !l.is_zero()) {
                     // Windows that come and go meanwhile are followed too,
                     // once the running apps had time to answer.
                     if wait_for_look(&shared, &mut seen, left) && i > 0 && !shared.stopping.load(Ordering::SeqCst) {
+                        stay_first(HWND(hwnd as *mut _));
                         follow_explorer(&shared, HWND(hwnd as *mut _));
+                        trace_guids(&mut said);
                     }
                     if shared.stopping.load(Ordering::SeqCst) {
                         return;
@@ -172,20 +177,19 @@ impl TrayHost {
                 // asked for ever.
                 ask_unheard(&shared, HWND(hwnd as *mut _));
             }
-            let (mut said, mut looks) = (Vec::new(), HashMap::new());
+            let mut looks = HashMap::new();
             while !shared.stopping.load(Ordering::SeqCst) {
                 let woken = wait_for_look(&shared, &mut seen, FOLLOW_EVERY);
                 if woken && !shared.stopping.load(Ordering::SeqCst) {
+                    stay_first(HWND(hwnd as *mut _));
                     follow_explorer(&shared, HWND(hwnd as *mut _));
+                    trace_guids(&mut said);
                 } else if !shared.stopping.load(Ordering::SeqCst) {
                     // Icons added while Windows' taskbar is in front of ours
                     // never reach us (this fork looks all along: the new
                     // Outlook adds its own each time it is minimised).
                     let hwnd = HWND(hwnd as *mut _);
-                    if !is_first(hwnd) {
-                        trace::line("Windows' taskbar was in front of ours");
-                        come_first(hwnd);
-                    }
+                    stay_first(hwnd);
                     follow_explorer(&shared, hwnd);
                     ask_quiet(&shared, hwnd, &mut looks);
                     trace_guids(&mut said);
@@ -198,8 +202,18 @@ impl TrayHost {
     }
 
     /// A window left the dock or came: its app's icon may be the only sign of
-    /// it now, so Windows' taskbar is looked at without waiting.
-    pub fn look_soon(&self) {
+    /// it now, so Windows' taskbar is looked at without waiting. `on_dock`
+    /// are those with a button now.
+    pub fn look_soon(&self, on_dock: &[isize]) {
+        {
+            let mut seen = lock(&self.shared.seen);
+            seen.retain(|h| is_window(*h));
+            on_dock.iter().map(|h| *h as u32).for_each(|h| {
+                if !seen.contains(&h) {
+                    seen.push(h);
+                }
+            });
+        }
         *lock(&self.shared.looks) += 1;
         self.shared.bell.notify_all();
     }
@@ -254,7 +268,7 @@ impl TrayHost {
 impl Drop for TrayHost {
     fn drop(&mut self) {
         self.shared.stopping.store(true, Ordering::SeqCst);
-        self.look_soon();
+        self.look_soon(&[]);
         unsafe {
             let _ = PostMessageW(Some(self.hwnd()), WM_CLOSE, WPARAM(0), LPARAM(0));
         }
@@ -280,6 +294,13 @@ fn wait_for_look(shared: &Shared, seen: &mut u32, most: Duration) -> bool {
 
 fn is_first(hwnd: HWND) -> bool {
     unsafe { FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()) }.ok() == Some(hwnd)
+}
+
+fn stay_first(hwnd: HWND) {
+    if !is_first(hwnd) {
+        trace::line("Windows' taskbar was in front of ours");
+        bring_to_front(hwnd);
+    }
 }
 
 fn come_first(hwnd: HWND) {
@@ -391,6 +412,7 @@ fn follow_explorer(shared: &Shared, hwnd: HWND) {
     let over = |id: TrayId, h: u32| held::came_back(id, h) || held::still_holds(explorer, id) == Some(false);
     let gone: Vec<TrayId> = adopted.into_iter().filter(|&(id, h)| over(id, h)).map(|(id, _)| id).collect();
     if !gone.is_empty() && lock(&shared.store).drop_adopted(&gone) {
+        gone.iter().for_each(|&id| trace::line(&format!("dropped {}: its window is back, or Windows' taskbar let go of it", trace::id_text(id))));
         log::debug(&format!("tray: {} icon(s) Windows' taskbar let go of", gone.len()));
         shared.tx.send(AppEvent::TrayChanged);
     }
@@ -409,7 +431,7 @@ fn adopt_missing(shared: &Shared) {
 fn adopt_from(shared: &Shared, explorer: HWND) -> usize {
     // Not under the lock: Explorer may be slow, and apps may be adding.
     let known: Vec<TrayId> = lock(&shared.store).icons().iter().map(|i| i.id).collect();
-    let found = held::missing_icons(&settings::read_settings(), explorer, &known);
+    let found = held::missing_icons(&settings::read_settings(), explorer, &known, &lock(&shared.seen).clone());
     let added = found.into_iter().filter(|i| lock(&shared.store).adopt(i.clone())).count();
     if added > 0 {
         log::debug(&format!("tray: {added} icon(s) taken from Windows' taskbar"));

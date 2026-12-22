@@ -273,24 +273,19 @@ impl Host {
             let anchor = self.bars[i].part_on_screen(on_dock.map_or(BarHit::Chevron, BarHit::Tray));
             self.silent_menu(i, icon, anchor);
         } else if click == TrayClick::Left {
-            // One whose window left the dock (the new Outlook): that window,
-            // or when it is hidden its program, which shows it again. Showing
-            // a window its app has hidden may leave the app thinking it isn't.
-            let own = windows::Win32::Foundation::HWND(super::tray::wide_handle(icon.hwnd) as *mut _);
-            let hidden = super::winwatch::is_main(own) && !super::winwatch::facts(own).visible;
-            if !hidden && super::winwatch::is_main(own) {
-                return super::winwatch::activate(own.0 as isize);
+            if let Some(h) = away_window(icon) {
+                super::tray::trace::line(&format!("clicked: showing window {:#x} again", icon.hwnd));
+                return super::winwatch::show_again(h);
             }
             // Its window, when it has one; else its program, once: another
             // start may be another window of it (Outlook).
             let same = |exe: &str| !exe.is_empty() && exe.eq_ignore_ascii_case(&icon.exe);
             let window = self.tasks.groups().iter().flat_map(|g| &g.windows).copied().find(|h| self.tasks.window(*h).is_some_and(|w| same(&w.exe)));
-            if let Some(h) = window.filter(|_| !hidden) {
+            if let Some(h) = window {
                 return super::winwatch::activate(h);
             }
             let (what, now) = (opens_with(icon), super::buttons::now_ms());
-            let wait = if hidden { SHOW_AGAIN_MS } else { START_AGAIN_MS };
-            if may_start(self.tray_view.started.as_ref(), &what, now, wait) {
+            if may_start(self.tray_view.started.as_ref(), &what, now) {
                 crate::controls::system::open(&what);
                 self.tray_view.started = Some((what, now));
             }
@@ -498,12 +493,19 @@ impl Host {
 
 /// How long an app gets to start before a click on its icon starts it again.
 const START_AGAIN_MS: u64 = 15_000;
-/// The same for one that runs with its window hidden and is only to show it.
-const SHOW_AGAIN_MS: u64 = 3_000;
 
 /// Whether a click may start `what` at `now`, after the last one started.
-fn may_start(last: Option<&(String, u64)>, what: &str, now: u64, wait: u64) -> bool {
-    last.is_none_or(|(was, at)| was != what || now.saturating_sub(*at) >= wait)
+fn may_start(last: Option<&(String, u64)>, what: &str, now: u64) -> bool {
+    last.is_none_or(|(was, at)| was != what || now.saturating_sub(*at) >= START_AGAIN_MS)
+}
+
+/// The main window an icon was taken for while it was away (the new Outlook's;
+/// see `held`). Starting such an app opened a second one beside it, and the
+/// first went on hidden with its icon.
+pub(super) fn away_window(icon: &Icon) -> Option<isize> {
+    let h = super::tray::wide_handle(icon.hwnd);
+    let main = matches!(icon.id, super::tray::store::TrayId::Guid(_)) && super::winwatch::is_main(windows::Win32::Foundation::HWND(h as *mut _));
+    main.then_some(h)
 }
 
 /// What opens the app of an icon that doesn't say where its clicks go: a
@@ -570,11 +572,9 @@ mod tests {
     #[test]
     fn many_clicks_on_a_silent_icon_start_its_app_once() {
         let last = ("mail.exe".to_string(), 1000);
-        assert!(may_start(None, "mail.exe", 1000, START_AGAIN_MS));
-        assert!(!may_start(Some(&last), "mail.exe", 1200, START_AGAIN_MS) && !may_start(Some(&last), "mail.exe", 15_999, START_AGAIN_MS));
-        assert!(may_start(Some(&last), "mail.exe", 16_000, START_AGAIN_MS) && may_start(Some(&last), "chat.exe", 1200, START_AGAIN_MS));
-        // Shown and minimised again: a few seconds are enough.
-        assert!(may_start(Some(&last), "mail.exe", 4000, SHOW_AGAIN_MS));
+        assert!(may_start(None, "mail.exe", 1000));
+        assert!(!may_start(Some(&last), "mail.exe", 1200) && !may_start(Some(&last), "mail.exe", 15_999));
+        assert!(may_start(Some(&last), "mail.exe", 16_000) && may_start(Some(&last), "chat.exe", 1200));
     }
 
     #[test]

@@ -73,18 +73,19 @@ pub fn click_message(lets_in: &mut dyn FnMut(u32) -> bool) -> Option<u32> {
     open.next().is_none().then_some(first)
 }
 
-/// Every icon Explorer holds that isn't among `known`. Runs on a thread of
+/// Every icon Explorer holds that isn't among `known`; `seen` are the windows
+/// that have had a button on the dock. Runs on a thread of
 /// its own (it waits for Explorer, and sets up COM for the pictures).
-pub fn missing_icons(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> Vec<Icon> {
+pub fn missing_icons(settings: &[IconSetting], explorer: HWND, known: &[TrayId], seen: &[u32]) -> Vec<Icon> {
     let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-    let icons = find_missing(settings, explorer, known);
+    let icons = find_missing(settings, explorer, known, seen);
     if com.is_ok() {
         unsafe { CoUninitialize() };
     }
     icons
 }
 
-fn find_missing(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> Vec<Icon> {
+fn find_missing(settings: &[IconSetting], explorer: HWND, known: &[TrayId], seen: &[u32]) -> Vec<Icon> {
     let windows = all_windows();
     let mut out: Vec<Icon> = Vec::new();
     for s in settings {
@@ -92,11 +93,11 @@ fn find_missing(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> V
             if !file_of(s).eq_ignore_ascii_case("explorer.exe")
                 && !known.contains(&id)
                 && !out.iter().any(|i| i.id == id)
-                && let Some(w) = candidates(s, &windows).into_iter().find(|w| is_away(w.hwnd))
+                && let Some(w) = stands_for(&candidates(s, &windows), seen, is_away)
                 && still_holds(explorer, id) == Some(true)
             {
                 trace::line(&format!("took {} from Windows' taskbar: its window {:#x} is away", w.image, w.hwnd));
-                out.push(held_icon(s, w, id, s.uid.unwrap_or(0)));
+                out.push(held_icon(s, &w, id, s.uid.unwrap_or(0)));
             }
             continue;
         }
@@ -119,14 +120,23 @@ fn find_missing(settings: &[IconSetting], explorer: HWND, known: &[TrayId]) -> V
 /// on the dock after Outlook had quit.
 fn is_away(hwnd: u32) -> bool {
     let h = HWND(wide_handle(hwnd) as *mut _);
-    winwatch::is_main(h) && went_away(&winwatch::facts(h))
+    winwatch::is_main(h) && went_away(&winwatch::facts(h), winwatch::is_minimised(h.0 as isize))
+}
+
+/// Which of a program's windows its icon stands for: one that had a button on
+/// the dock and is away. Only a program that never had one here (it was in
+/// the tray before the dock started) is judged by its other windows, as an
+/// app may keep hidden helpers that look like a main window.
+fn stands_for(windows: &[&Owner], seen: &[u32], away: impl Fn(u32) -> bool) -> Option<Owner> {
+    let known = windows.iter().any(|w| seen.contains(&w.hwnd));
+    windows.iter().find(|w| (!known || seen.contains(&w.hwnd)) && away(w.hwnd)).map(|w| (*w).clone())
 }
 
 /// Whether an icon taken for its window that was away has no more reason to
 /// be here: the window is back on the taskbar.
 pub fn came_back(id: TrayId, hwnd: u32) -> bool {
     let h = HWND(wide_handle(hwnd) as *mut _);
-    matches!(id, TrayId::Guid(_)) && winwatch::is_main(h) && !went_away(&winwatch::facts(h))
+    matches!(id, TrayId::Guid(_)) && winwatch::is_main(h) && !went_away(&winwatch::facts(h), winwatch::is_minimised(h.0 as isize))
 }
 
 /// For the log: the main windows of the programs with an icon known by GUID,
@@ -380,6 +390,18 @@ mod tests {
     }
 
     #[test]
+    fn an_icon_stands_for_the_window_that_left_the_dock_not_for_a_helper() {
+        let (helper, open, tray) = (owner(1, "olk.exe"), owner(2, "olk.exe"), owner(3, "olk.exe"));
+        let all = [&helper, &open, &tray];
+        let away = |h: u32| h != 2;
+        assert_eq!(stands_for(&all, &[2, 3], away).map(|w| w.hwnd), Some(3));
+        // Its only window is open: the helper is no reason for an icon.
+        assert_eq!(stands_for(&[&helper, &open], &[2], away), None);
+        // In the tray since before the dock started.
+        assert_eq!(stands_for(&[&tray], &[], away).map(|w| w.hwnd), Some(3));
+    }
+
+    #[test]
     fn an_icon_belongs_to_a_window_of_its_program() {
         let wins = [owner(1, "Fan.EXE"), owner(2, "otherfan.exe"), owner(3, "fan.exe"), owner(4, "")];
         let hwnds = |s: &IconSetting| candidates(s, &wins).iter().map(|w| w.hwnd).collect::<Vec<_>>();
@@ -429,7 +451,7 @@ mod tests {
     #[ignore]
     fn live_held_icons_are_found() {
         let explorer = crate::taskbar::explorer::explorer_main_tray().expect("taskbar");
-        let icons = missing_icons(&super::super::settings::read_settings(), explorer, &[]);
+        let icons = missing_icons(&super::super::settings::read_settings(), explorer, &[], &[]);
         let n = |f: &dyn Fn(&Icon) -> bool| icons.iter().filter(|i| f(i)).count();
         println!("held {}, with picture {}, with tip {}, clickable {}", icons.len(), n(&|i| i.icon.is_some()), n(&|i| !i.tip.is_empty()), n(&|i| i.callback != 0));
         assert!(!icons.is_empty());

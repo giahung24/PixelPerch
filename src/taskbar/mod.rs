@@ -760,6 +760,7 @@ impl Host {
                     let _ = PostMessageW(Some(HWND_BROADCAST), CREATED_MSG.with(|m| *m), WPARAM(0), LPARAM(0));
                 }
                 if let Some(t) = &self.tray {
+                    t.look_soon(&winwatch::task_handles());
                     t.adopt_missing_later();
                 }
             }
@@ -1381,8 +1382,8 @@ impl Host {
         // One that left the dock may have gone to the tray (the new Outlook).
         now.sort_unstable();
         if now != self.last_tasks {
+            self.tray.iter().for_each(|t| t.look_soon(&now));
             self.last_tasks = now;
-            self.tray.iter().for_each(|t| t.look_soon());
         }
         for w in come.into_iter().chain(gone) {
             self.on_window(w);
