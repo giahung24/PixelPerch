@@ -287,7 +287,10 @@ impl AiPanel {
                 Some(bmp) => p.scaled_image(&bmp, logo),
                 None => p.icon(GLYPH_APP, logo, 22.0 + lift, theme.subtext),
             },
-            Face::Site => p.icon(GLYPH_SITE, logo, 22.0 + lift, theme.text),
+            Face::Site(host) => match crate::ui::site_icons::get(host) {
+                Some(bmp) => p.scaled_image(&bmp, logo),
+                None => p.icon(GLYPH_SITE, logo, 22.0 + lift, theme.text),
+            },
         }
         let name = TextStyle { size: 11.0, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
         p.text(&item.name, RectF { y: y + logo_size + SPACE, h: LABEL_H, ..rect }, &name);
@@ -305,6 +308,9 @@ impl Panel for AiPanel {
         self.reset_motion();
         if self.tiles.iter().any(|item| matches!(item.face, Face::App(_))) {
             crate::ui::app_icons::start(ctx.tx.clone());
+        }
+        if self.tiles.iter().any(|item| matches!(item.face, Face::Site(_))) {
+            crate::ui::site_icons::start(ctx.tx.clone());
         }
     }
 

@@ -7,6 +7,7 @@ pub mod hover;
 pub mod scroll;
 pub mod painter;
 pub mod pier;
+pub mod site_icons;
 pub mod tabs;
 pub mod textbox;
 pub mod brand;

@@ -50,8 +50,9 @@ pub enum Face {
     Brand(Brand),
     /// The app's own icon, read from this.
     App(String),
-    /// A website the user added.
-    Site,
+    /// A website the user added, by its host: its own icon once read
+    /// (`ui::site_icons`), the globe until then.
+    Site(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -139,7 +140,10 @@ pub fn tiles(cfg: &AiCfg) -> Vec<Tile> {
                 key: app_order_key(&app.target),
                 name: app.name.chars().take(MAX_NAME).collect(),
                 target: app.target.clone(),
-                face: if is_site(&app.target) { Face::Site } else { Face::App(app.target.clone()) },
+                face: match site_host(&app.target).filter(|_| is_site(&app.target)) {
+                    Some(host) => Face::Site(host.to_ascii_lowercase()),
+                    None => Face::App(app.target.clone()),
+                },
             }),
             _ => None,
         })
@@ -277,7 +281,7 @@ mod tests {
         assert_eq!(t.len(), 14);
         assert!(!t.iter().any(|t| t.name == "Poe" || t.name == "Grok"));
         assert_eq!(t[12].face, Face::App(r"shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude".into()));
-        assert_eq!(t[13].face, Face::Site);
+        assert_eq!(t[13].face, Face::Site("www.phind.com".into()));
     }
 
     #[test]

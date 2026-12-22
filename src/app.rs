@@ -1683,6 +1683,12 @@ impl App {
             AppEvent::AppIcon { aumid, size, pixels } => {
                 crate::ui::app_icons::add(&self.dev, aumid, size, &pixels);
                 self.redraw();
+                self.dock_tabs_changed();
+            }
+            AppEvent::SiteIcon { host, size, pixels } => {
+                crate::ui::site_icons::add(&self.dev, host, size, &pixels);
+                self.redraw();
+                self.dock_tabs_changed();
             }
             AppEvent::Update(s) => self.on_update(s),
             AppEvent::Identity(ref how) => {

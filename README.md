@@ -161,6 +161,7 @@ Only this. Nothing about you or your files is sent.
 |---|---|---|
 | GitHub | every ten minutes, with "Look for updates" on | a request for the newest release |
 | Open-Meteo | once you typed a place in Settings, Weather | that place |
+| The websites you added to the AI tab | once each, the first time its tile shows | a request for the site's page and its icon |
 | Wallhaven, Picsum, Bing | in the Wallpapers tab, and once a day with "Daily" on | the section you look at |
 | Your calendar's service (Google Calendar, Outlook, Todoist) | every half hour, once you pasted its link in Settings, Calendar | a request for that calendar, by its link |
 
@@ -179,6 +180,7 @@ folder, `%LOCALAPPDATA%\Programs\PixelPier\data`.
 | Notes, tasks and reminders | `notes.json`, `todos.json`, `reminders.json` |
 | The links of the calendars you follow, always encrypted | `calendars.json` |
 | How long each app was in use, for at most 14 days | `screentime.json` |
+| The icons of the websites in the AI tab | `site-icons\` |
 | What Windows' taskbar looked like, to give it back | `taskbar-hidden.txt` |
 
 Copies from password managers are encrypted so only your Windows account can
