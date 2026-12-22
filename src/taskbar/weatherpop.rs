@@ -156,6 +156,9 @@ pub struct Shown<'a> {
     /// Each hour as the user's clock writes it ("15:00"), one for every
     /// hour of the report.
     pub hours: &'a [String],
+    /// The big picture is drawn here; else it moves on a layer of its own
+    /// over the popup (`render/sky_live.rs`).
+    pub still_sky: bool,
 }
 
 /// Draws the popup's contents.
@@ -165,7 +168,9 @@ pub fn paint(p: &mut Painter, parts: &Parts, s: &Shown, theme: &Theme) {
     let faint = |a: u8| Rgba(theme.text.0, theme.text.1, theme.text.2, a);
     p.text(&r.place, parts.place, &style(12.5, 600, theme.text));
     p.text(&degrees_unit(r.now, f), parts.now, &style(38.0, 600, theme.text));
-    sky::draw(p, parts.sky, r.sky, r.is_day);
+    if s.still_sky {
+        sky::draw(p, parts.sky, r.sky, r.is_day);
+    }
     p.text(&trf("{}, feels like {}", &[&tr(r.words), &degrees(r.feels, f)]), parts.words, &style(11.5, 400, theme.text));
     if let Some(today) = r.days.first() {
         p.text(&trf("Today {} to {}", &[&degrees(today.low, f), &degrees(today.high, f)]), parts.today, &style(11.5, 400, theme.subtext));

@@ -3,6 +3,7 @@
 //! button that opened it, takes focus, and closes (fading) as soon as it
 //! loses focus, or on Esc. The host owns it and draws its content.
 
+use std::cell::RefCell;
 use std::sync::Once;
 
 use windows::Foundation::Numerics::Vector2;
@@ -25,6 +26,7 @@ use crate::layout::{RectF, RectI};
 use crate::monitors::MonitorInfo;
 use crate::render::device::RenderDevice;
 use crate::render::island::IslandVisual;
+use crate::render::sky_live::{LiveSky, Showing};
 use crate::ui::painter::{Painter, TextCache, draw_on};
 
 pub const CLASS: PCWSTR = w!("PixelPerchFlyout");
@@ -321,6 +323,8 @@ pub struct Flyout {
     hover: (f32, f32, f32),
     /// Where it grows from and shrinks back to (px, from its corner).
     origin: Vector2,
+    /// The weather's moving picture, over the content (this fork).
+    live: RefCell<Option<LiveSky>>,
 }
 
 impl Flyout {
@@ -382,7 +386,7 @@ impl Flyout {
             Ok(visual)
         })();
         match built {
-            Ok(visual) => Ok(Flyout { hwnd, kind, visual, scale: s, size: size_dip, radius: RADIUS, hover: (HOVER_INSET, HOVER_INSET, HOVER_RADIUS), origin: Vector2 { x: ox, y: oy } }),
+            Ok(visual) => Ok(Flyout { hwnd, kind, visual, scale: s, size: size_dip, radius: RADIUS, hover: (HOVER_INSET, HOVER_INSET, HOVER_RADIUS), origin: Vector2 { x: ox, y: oy }, live: RefCell::new(None) }),
             Err(e) => {
                 unsafe {
                     let _ = DestroyWindow(hwnd);
@@ -400,6 +404,33 @@ impl Flyout {
         let s = self.scale;
         let size = Vector2 { x: (self.size.0 * s).round(), y: (self.size.1 * s).round() };
         self.visual.set_shape(size, Vector2 { x: 0.0, y: 0.0 }, radius * s, None, 0.0, false)
+    }
+
+    /// The weather's picture moving over the content (this fork), at the
+    /// place `showing` says; `None` takes it away. Whether it is there: when
+    /// not, the content draws the still picture.
+    pub fn set_live_sky(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme, showing: Option<Showing>) -> bool {
+        let mut live = self.live.borrow_mut();
+        if live.is_none() {
+            if showing.is_none() {
+                return false;
+            }
+            match self.visual.add_layer() {
+                Ok(layer) => *live = Some(LiveSky::new(layer)),
+                Err(e) => {
+                    crate::log::debug(&format!("taskbar: the moving sky failed: {e}"));
+                    return false;
+                }
+            }
+        }
+        let Some(sky) = live.as_mut() else { return false };
+        match sky.show(dev, self.visual.compositor(), text, theme, showing) {
+            Ok(()) => showing.is_some(),
+            Err(e) => {
+                crate::log::debug(&format!("taskbar: the moving sky failed: {e}"));
+                false
+            }
+        }
     }
 
     /// Paints the content (DIP coordinates from the flyout's corner).

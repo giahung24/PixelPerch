@@ -207,6 +207,10 @@ PixelPier is built on [PixelPerch](https://github.com/Rover1218/PixelPerch) by
 Rover1218, and keeps its code, its dock and much of its design. If you want the
 notch at the top as well, use PixelPerch.
 
+The weather popup's moving pictures follow the motion of
+[Meteocons](https://github.com/basmilius/meteocons) by Bas Milius (MIT); the
+pictures themselves are PixelPerch's.
+
 [MIT](LICENSE), as PixelPerch. The logos in `res/brands` belong to their owners
 and are only used to point to their services; see
 [res/brands/LICENSE.txt](res/brands/LICENSE.txt). PixelPier has nothing to do

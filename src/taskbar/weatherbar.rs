@@ -16,6 +16,7 @@ use super::flyout::{self, Flyout, FlyoutKind};
 use super::weatherpop::{self, Parts, Shown};
 use super::{Host, WM_MOUSELEAVE, point};
 use crate::config::Forecast;
+use crate::render::sky_live::Showing;
 use crate::log;
 use crate::widgets::weather::{self, Report};
 
@@ -109,7 +110,11 @@ impl Host {
     fn draw_weather(&self, f: &OpenFlyout) {
         let Some(s) = &f.weather else { return };
         let (parts, theme) = (s.parts(), &self.theme);
-        let shown = Shown { report: &s.report, fahrenheit: s.fahrenheit, view: s.view, first: s.first, hours: &s.hours };
+        // The big picture moves, as Meteocons' do, unless Windows' animation
+        // effects are off; the small ones in the row stand.
+        let moving = crate::ui::hover::animations_on().then(|| Showing { sky: s.report.sky, day: s.report.is_day, at: parts.sky, scale: f.flyout.scale() });
+        let still_sky = !f.flyout.set_live_sky(&self.dev, &self.text, theme, moving);
+        let shown = Shown { report: &s.report, fahrenheit: s.fahrenheit, view: s.view, first: s.first, hours: &s.hours, still_sky };
         if let Err(e) = f.flyout.draw(&self.dev, &self.text, theme, |p| weatherpop::paint(p, &parts, &shown, theme)) {
             log::debug(&format!("taskbar: drawing the weather popup failed: {e}"));
         }

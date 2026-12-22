@@ -2,6 +2,7 @@ pub mod device;
 pub mod image;
 pub mod island;
 pub mod shoulder;
+pub mod sky_live;
 
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows::core::w;

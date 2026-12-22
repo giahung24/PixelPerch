@@ -609,6 +609,18 @@ impl IslandVisual {
     pub fn content_surface(&self) -> &CompositionDrawingSurface {
         &self.surface
     }
+
+    /// A layer over the content, in the same frame (this fork: the weather
+    /// popup's moving sky).
+    pub fn add_layer(&self) -> Result<ContainerVisual> {
+        let layer = self.dev_compositor.CreateContainerVisual()?;
+        self.island.Children()?.InsertAtTop(&layer)?;
+        Ok(layer)
+    }
+
+    pub fn compositor(&self) -> &Compositor {
+        &self.dev_compositor
+    }
 }
 
 #[cfg(test)]
