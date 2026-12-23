@@ -210,6 +210,8 @@ enum Deferred {
     PeekClick(isize, u32, isize),
     /// A flyout asked to close (its raw HWND).
     Close(isize),
+    /// Windows took the held pointer from one of our windows (its raw HWND).
+    CaptureLost(isize),
     /// An app added, changed or removed a tray icon.
     Tray,
     /// Explorer made a taskbar (it restarted), or changed the work area.
@@ -435,6 +437,7 @@ fn run(job: Deferred) {
             }
         }
         Deferred::Close(w) => slot.iter_mut().for_each(|h| h.on_close(w)),
+        Deferred::CaptureLost(w) => slot.iter_mut().for_each(|h| h.on_capture_lost(w)),
         Deferred::Tray => slot.iter_mut().for_each(Host::on_tray_changed),
         Deferred::Explorer => slot.iter_mut().for_each(Host::check_explorer),
         Deferred::Weather(place, answer) => slot.iter_mut().for_each(|h| h.on_weather(&place, answer.clone())),
@@ -633,6 +636,11 @@ pub fn route(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
             QUEUE.with_borrow_mut(|q| q.push_back(Deferred::Close(hwnd.0 as isize)));
             return Some(LRESULT(0));
         }
+        // Else the drag would seem to go on for ever, and an icon dragged
+        // away leave its place empty. (Ours when a drag ends does nothing.)
+        if msg == WM_CAPTURECHANGED && lp.0 != hwnd.0 as isize {
+            QUEUE.with_borrow_mut(|q| q.push_back(Deferred::CaptureLost(hwnd.0 as isize)));
+        }
         return None;
     }
     enter(|slot| slot.as_mut().and_then(|h| h.on_message(hwnd, msg, wp, lp))).flatten()
@@ -779,12 +787,14 @@ impl Host {
     fn on_tray_changed(&mut self) {
         let was = self.mic_button();
         self.refresh_tray();
-        self.refresh_overflow();
         if self.mic_button() != was {
             // On every screen's dock.
-            return self.redraw_all();
+            self.redraw_all();
+        } else {
+            self.redraw_tray_bars();
         }
-        self.redraw_tray_bars();
+        // After the dock: "^" may have moved.
+        self.refresh_overflow();
     }
 
     fn add_bars(&mut self, mons: Vec<MonitorInfo>) {
@@ -1487,7 +1497,8 @@ impl Host {
                 track_leave(self.bars[i].hwnd, TME_LEAVE);
                 self.move_lens(i, Some(if self.side.is_vertical() { y } else { x }));
                 if wp.0 & MK_LBUTTON.0 as usize == 0 {
-                    self.press = None;
+                    // The button came up where nobody told us.
+                    self.end_press(false);
                 } else if self.on_drag(i, x, y) {
                     return Some(LRESULT(0));
                 }

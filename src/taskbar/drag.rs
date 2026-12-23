@@ -85,6 +85,20 @@ pub fn moved<T: Clone>(list: &[T], from: usize, to: usize) -> Vec<T> {
 }
 
 impl Host {
+    /// Whether something is being dragged on the dock or in the "^" flyout.
+    pub(super) fn is_dragging(&self) -> bool {
+        self.press.as_ref().is_some_and(|p| p.dragging) || self.flyout_press.is_some_and(|p| p.dragging)
+    }
+
+    /// Windows took the pointer from window `w` while the host was busy.
+    pub(super) fn on_capture_lost(&mut self, w: isize) {
+        if self.flyout.as_ref().is_some_and(|f| f.is_overflow() && f.flyout.hwnd.0 as isize == w) {
+            self.flyout_release(false);
+        } else if self.bars.iter().any(|b| b.hwnd.0 as isize == w) {
+            self.end_press(false);
+        }
+    }
+
     /// The button went down on the "^" flyout's icon `icon`, at `at` (px).
     pub(super) fn flyout_press(&mut self, icon: Option<usize>, at: (i32, i32)) {
         self.flyout_press = icon.map(|icon| FlyoutPress { icon, at, dragging: false, leaving: false });

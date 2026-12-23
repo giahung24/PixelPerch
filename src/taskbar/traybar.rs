@@ -64,17 +64,10 @@ pub(super) struct Crossing {
 }
 
 impl Crossing {
-    /// Whether it has a place among the icons it would join. One in the
-    /// flyout stays, empty, when the icon is back over the dock: a flyout
-    /// can't change its size, and a new one each time would flicker.
-    fn has_place(&self) -> bool {
-        self.over || !self.from_more
-    }
-
-    /// Whether place `k`, in the flyout (`in_more`) or on the dock, whose
-    /// icon there is `key`, is the empty one.
-    fn is_gap(&self, in_more: bool, k: usize, key: &str) -> bool {
-        if in_more == self.from_more { self.over && key == self.key } else { self.has_place() && !self.over && k == self.at }
+    /// Whether the place of icon `key`, in the flyout (`in_more`) or on the
+    /// dock, is the one it left.
+    fn is_gap(&self, in_more: bool, key: &str) -> bool {
+        self.over && in_more == self.from_more && key == self.key
     }
 }
 
@@ -84,7 +77,7 @@ fn with_crossing<T: Clone>(c: &Crossing, shown: &mut Vec<T>, more: &mut Vec<T>, 
     let (from, to) = if c.from_more { (more, shown) } else { (shown, more) };
     let icon = from.iter().find(|i| key(i) == c.key)?.clone();
     let at = c.at.min(to.len());
-    if c.has_place() {
+    if c.over {
         to.insert(at, icon);
     }
     Some(at)
@@ -251,6 +244,14 @@ impl Host {
         }
     }
 
+    /// How large the "^" flyout with `n` icons is over dock `i`: in one row
+    /// while there is room from "^" to the dock's end.
+    fn overflow_size(&self, i: usize, anchor: RectI, n: usize, grid: Grid) -> (f32, f32) {
+        let m = &self.bars[i].monitor;
+        let room = if self.side.is_vertical() { 0.0 } else { (m.rect.right - anchor.left) as f32 / m.scale + flyout::PAD - super::pieces::END_MARGIN };
+        grid.size(n, grid.row(n, room))
+    }
+
     /// The "^" flyout's cells over dock `i`: a pill as thick as the status
     /// piece, also while that is in the flat dock; the original's grid over
     /// a dock in one piece or down a side.
@@ -370,7 +371,7 @@ impl Host {
         }
         let scale = self.bars[i].monitor.scale;
         let shown = self.tray_view.shown.clone();
-        let cells = shown.iter().enumerate().map(|(k, ic)| if self.is_gap(false, k, ic) { None } else { self.tray_bitmap(ic, scale) }).collect();
+        let cells = shown.iter().map(|ic| if self.is_gap(false, ic) { None } else { self.tray_bitmap(ic, scale) }).collect();
         let open = self.flyout.as_ref().is_some_and(|f| f.flyout.kind == FlyoutKind::TrayOverflow && f.bar == i);
         (cells, (!self.tray_view.more.is_empty()).then_some(open))
     }
@@ -489,12 +490,8 @@ impl Host {
         let Some(anchor) = self.bars[i].part_on_screen(BarHit::Chevron) else { return };
         self.tip.hide();
         let icons = self.tray_view.more.clone();
-        let b = &self.bars[i];
         let grid = self.overflow_grid(i);
-        // In one row while there is room from "^" to the dock's end.
-        let m = &b.monitor;
-        let room = if self.side.is_vertical() { 0.0 } else { (m.rect.right - anchor.left) as f32 / m.scale + flyout::PAD - super::pieces::END_MARGIN };
-        let size = grid.size(icons.len(), grid.row(icons.len(), room));
+        let size = self.overflow_size(i, anchor, icons.len(), grid);
         match Flyout::open(&self.dev, &self.theme, kind, anchor, &self.bars[i].monitor, self.side, size) {
             Ok(mut f) => {
                 if let (Some(r), Some(hover)) = (grid.radius(), grid.hover())
@@ -519,14 +516,14 @@ impl Host {
         }
     }
 
-    /// Whether icon `ic`'s place `k` is the one a dragged icon left empty.
-    fn is_gap(&self, in_more: bool, k: usize, ic: &Icon) -> bool {
-        self.tray_view.crossing.as_ref().is_some_and(|c| c.is_gap(in_more, k, &order_key(ic)))
+    /// Whether `ic` is an icon dragged away, whose place is empty.
+    fn is_gap(&self, in_more: bool, ic: &Icon) -> bool {
+        self.tray_view.crossing.as_ref().is_some_and(|c| c.is_gap(in_more, &order_key(ic)))
     }
 
     fn draw_overflow(&mut self, f: &OpenFlyout) {
         let scale = f.flyout.scale();
-        let pictures: Vec<Option<ID2D1Bitmap1>> = f.tray.iter().enumerate().map(|(k, ic)| if self.is_gap(true, k, ic) { None } else { self.tray_bitmap(ic, scale) }).collect();
+        let pictures: Vec<Option<ID2D1Bitmap1>> = f.tray.iter().map(|ic| if self.is_gap(true, ic) { None } else { self.tray_bitmap(ic, scale) }).collect();
         let cells = f.tray_cells();
         let res = f.flyout.draw(&self.dev, &self.text, &self.theme, |p| {
             for (c, bmp) in cells.iter().zip(&pictures) {
@@ -540,35 +537,35 @@ impl Host {
         }
     }
 
-    /// Keeps an open "^" flyout in step with the icons.
+    /// Keeps an open "^" flyout in step with the icons: they are drawn again,
+    /// and when some came or went it takes its new size where it is, so a
+    /// drag goes on.
     pub(super) fn refresh_overflow(&mut self) {
-        let Some(f) = self.flyout.as_ref().filter(|f| f.flyout.kind == FlyoutKind::TrayOverflow) else { return };
-        // The same icons, in any order: drawn again in place (a drag in it
-        // goes on).
-        let ids = |v: &[Icon]| v.iter().map(|i| i.id).collect::<HashSet<_>>();
-        if self.tray_view.more.is_empty() {
-            self.close_flyout();
-        } else if f.tray.len() == self.tray_view.more.len() && ids(&f.tray) == ids(&self.tray_view.more) {
-            let mut open = self.flyout.take();
-            if let Some(o) = open.as_mut() {
-                o.tray = self.tray_view.more.clone();
-                self.draw_overflow(o);
-            }
-            self.flyout = open;
-        } else {
-            // Icons came or went: the flyout takes its new size.
-            let bar = f.bar;
-            // A drag out of it ends with its window.
-            if self.tray_view.crossing.take_if(|c| c.from_more).is_some() {
-                self.flyout_press = None;
-                self.hover = None;
-                self.refresh_tray();
-                self.redraw_tray_bars();
-            }
-            self.close_flyout();
-            self.last_close = None;
-            self.toggle_overflow(bar);
+        if !self.flyout.as_ref().is_some_and(OpenFlyout::is_overflow) {
+            return;
         }
+        if self.tray_view.more.is_empty() {
+            return self.close_flyout();
+        }
+        let Some(mut o) = self.flyout.take() else { return };
+        o.tray = self.tray_view.more.clone();
+        if let Some(b) = self.bars.get(o.bar) {
+            // During a drag "^" may move as the dock makes room: the flyout
+            // follows once it is over.
+            if self.tray_view.crossing.is_none() {
+                o.anchor = b.part_on_screen(BarHit::Chevron).unwrap_or(o.anchor);
+            }
+            let size = self.overflow_size(o.bar, o.anchor, o.tray.len(), o.grid);
+            if size != o.flyout.size {
+                o.hover = None;
+                o.flyout.show_hover(None, &self.theme);
+            }
+            if let Err(e) = o.flyout.reshape(&self.dev, o.anchor, &b.monitor, self.side, size) {
+                log::debug(&format!("taskbar tray flyout resize failed: {e}"));
+            }
+        }
+        self.draw_overflow(&o);
+        self.flyout = Some(o);
     }
 
     /// The open flyout lost the focus, or Esc was pressed: it closes. The "^"
@@ -771,19 +768,19 @@ mod tests {
         let (mut dock, mut more) = lists();
         assert_eq!(with_crossing(&c, &mut dock, &mut more, key), Some(1));
         assert_eq!((dock, more), (vec!["a", "b"], vec!["c", "a", "d"]));
-        assert!(c.is_gap(false, 0, "a") && !c.is_gap(false, 1, "b") && !c.is_gap(true, 1, "a"));
-        // Back over the dock: its place in the flyout is the empty one.
+        assert!(c.is_gap(false, "a") && !c.is_gap(false, "b") && !c.is_gap(true, "a"));
+        // Back over the dock all is as it was.
         c.over = false;
         let (mut dock, mut more) = lists();
         with_crossing(&c, &mut dock, &mut more, key);
-        assert_eq!(more, ["c", "a", "d"]);
-        assert!(!c.is_gap(false, 0, "a") && c.is_gap(true, 1, "a"));
+        assert_eq!((dock, more), lists());
+        assert!(!c.is_gap(false, "a"));
         // The other way the dock grows and shrinks with it.
         let mut c = Crossing { key: "d".into(), from_more: true, at: 9, over: true, opened: false };
         let (mut dock, mut more) = lists();
         assert_eq!(with_crossing(&c, &mut dock, &mut more, key), Some(2));
         assert_eq!((dock, more), (vec!["a", "b", "d"], vec!["c", "d"]));
-        assert!(c.is_gap(true, 1, "d") && !c.is_gap(false, 2, "d"));
+        assert!(c.is_gap(true, "d") && !c.is_gap(false, "d"));
         c.over = false;
         let (mut dock, mut more) = lists();
         with_crossing(&c, &mut dock, &mut more, key);

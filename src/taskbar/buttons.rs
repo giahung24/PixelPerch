@@ -1138,7 +1138,12 @@ impl Host {
     }
 
     /// The fade is over: the closed flyouts' windows go.
+    /// Not during a drag: with the window that had the focus goes the
+    /// pointer that is held, and the timer comes again.
     pub(super) fn drop_faded(&mut self) {
+        if self.is_dragging() {
+            return;
+        }
         self.fading.clear();
         if let Some(b) = self.bars.first() {
             unsafe {
@@ -1188,7 +1193,8 @@ impl Host {
                 self.flyout_release(false);
             }
             WM_MOUSEMOVE => {
-                self.flyout_press = None;
+                // The button came up where nobody told us.
+                self.flyout_release(false);
                 let f = self.flyout.as_mut()?;
                 let (px, py) = point(lp);
                 let (x, y) = f.flyout.to_dip(px, py);

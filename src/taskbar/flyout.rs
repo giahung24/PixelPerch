@@ -13,7 +13,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::VK_ESCAPE;
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_DBLCLKS, CreateWindowExW, DefWindowProcW, DestroyWindow, HWND_TOPMOST, IDC_ARROW, LoadCursorW, PostMessageW, RegisterClassExW,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowPos, WA_INACTIVE, WINDOW_EX_STYLE, WM_ACTIVATE, WM_CLOSE,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowPos, WA_INACTIVE, WINDOW_EX_STYLE, WM_ACTIVATE, WM_CLOSE,
     WM_KEYDOWN, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 use windows::core::{BOOL, PCWSTR, Result, w};
@@ -327,30 +327,36 @@ pub struct Flyout {
     live: RefCell<Option<LiveSky>>,
 }
 
+/// Where a flyout `size` large (px) that opens from `anchor` goes.
+fn place(kind: &FlyoutKind, anchor: RectI, (w, h): (i32, i32), mon: &MonitorInfo, side: Side) -> RectI {
+    let s = mon.scale;
+    let gap = (GAP * s).round() as i32;
+    // The toolbox's tabs open over their button, like an app's menu.
+    if matches!(kind, FlyoutKind::Menu(MenuOf::Task(_)) | FlyoutKind::Tabs) {
+        geometry::beside(anchor, w, h, mon.rect, gap, side)
+    } else if *kind == FlyoutKind::TrayOverflow {
+        // In this fork "^" is the first thing on its piece: the hidden
+        // icons open from it towards the dock's end (see `pieces`).
+        let px = |d: f32| (d * s).round() as i32;
+        pieces::from_start(anchor, w, h, mon.rect, gap, side, px(PAD), px(pieces::END_MARGIN))
+    } else if matches!(kind, FlyoutKind::Calendar | FlyoutKind::Quick | FlyoutKind::Notes) {
+        // Over the end of the piece with the status items (`anchor`).
+        pieces::over_end(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
+    } else if matches!(kind, FlyoutKind::Music | FlyoutKind::Weather) {
+        // Over the start of the left piece (`anchor`).
+        pieces::over_start(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
+    } else {
+        geometry::flyout_rect(anchor, w, h, mon.rect, gap, side)
+    }
+}
+
 impl Flyout {
     /// A hidden flyout beside `anchor` (screen px). `show` puts it up.
     pub fn open(dev: &RenderDevice, theme: &Theme, kind: FlyoutKind, anchor: RectI, mon: &MonitorInfo, side: Side, size_dip: (f32, f32)) -> Result<Flyout> {
         register_class();
         let s = mon.scale;
         let (w, h) = ((size_dip.0 * s).round() as i32, (size_dip.1 * s).round() as i32);
-        let gap = (GAP * s).round() as i32;
-        // The toolbox's tabs open over their button, like an app's menu.
-        let r = if matches!(kind, FlyoutKind::Menu(MenuOf::Task(_)) | FlyoutKind::Tabs) {
-            geometry::beside(anchor, w, h, mon.rect, gap, side)
-        } else if kind == FlyoutKind::TrayOverflow {
-            // In this fork "^" is the first thing on its piece: the hidden
-            // icons open from it towards the dock's end (see `pieces`).
-            let px = |d: f32| (d * s).round() as i32;
-            pieces::from_start(anchor, w, h, mon.rect, gap, side, px(PAD), px(pieces::END_MARGIN))
-        } else if matches!(kind, FlyoutKind::Calendar | FlyoutKind::Quick | FlyoutKind::Notes) {
-            // Over the end of the piece with the status items (`anchor`).
-            pieces::over_end(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
-        } else if matches!(kind, FlyoutKind::Music | FlyoutKind::Weather) {
-            // Over the start of the left piece (`anchor`).
-            pieces::over_start(anchor, w, h, mon.rect, gap, side, (pieces::END_MARGIN * s).round() as i32)
-        } else {
-            geometry::flyout_rect(anchor, w, h, mon.rect, gap, side)
-        };
+        let r = place(&kind, anchor, (w, h), mon, side);
         let (ox, oy) = pop_origin(r, anchor);
         // The notes never take the focus from what the user is typing in.
         let quiet = if kind == FlyoutKind::Notes { WS_EX_NOACTIVATE } else { WINDOW_EX_STYLE(0) };
@@ -456,6 +462,24 @@ impl Flyout {
             let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE);
             let _ = SetForegroundWindow(self.hwnd);
         }
+    }
+
+    /// Gives it another size (DIP), and its place beside `anchor` again. The
+    /// window stays: a new one in its place would end a drag that is on, as
+    /// Windows takes the pointer away when the old one goes.
+    pub fn reshape(&mut self, dev: &RenderDevice, anchor: RectI, mon: &MonitorInfo, side: Side, size: (f32, f32)) -> Result<()> {
+        let px = |d: f32| (d * self.scale).round() as i32;
+        let (w, h) = (px(size.0), px(size.1));
+        let r = place(&self.kind, anchor, (w, h), mon, side);
+        let (ox, oy) = pop_origin(r, anchor);
+        self.origin = Vector2 { x: ox, y: oy };
+        unsafe { SetWindowPos(self.hwnd, None, r.left, r.top, w, h, SWP_NOACTIVATE | SWP_NOZORDER)? };
+        if size != self.size {
+            self.size = size;
+            self.visual.resize_content(dev, w as f32, h as f32)?;
+            self.visual.set_shape(Vector2 { x: w as f32, y: h as f32 }, Vector2 { x: 0.0, y: 0.0 }, self.radius * self.scale, None, 0.0, false)?;
+        }
+        Ok(())
     }
 
     /// Takes the focus, so a click elsewhere closes it.
