@@ -817,6 +817,4 @@ Type at least 3 letters	请至少输入 3 个字符
 Press Enter to show no weather	按 Enter 不显示天气
 The server refused the link ({}): is the calendar still public, and allowed on this network?	服务器拒绝了该链接 ({})：日历是否仍公开，且此网络是否允许访问？
 updated {}	更新于 {}
-Release to keep it on the dock	松开以保留在程序坞上
-Release to put it with the hidden icons	松开以放入隐藏的图标中
 No internet	无 Internet

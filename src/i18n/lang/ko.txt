@@ -817,6 +817,4 @@ Type at least 3 letters	3글자 이상 입력하세요
 Press Enter to show no weather	Enter를 누르면 날씨를 표시하지 않습니다
 The server refused the link ({}): is the calendar still public, and allowed on this network?	서버가 링크를 거부했습니다({}). 캘린더가 아직 공개 상태이고 이 네트워크에서 허용되나요?
 updated {}	업데이트: {}
-Release to keep it on the dock	놓으면 독에 표시됩니다
-Release to put it with the hidden icons	놓으면 숨겨진 아이콘으로 이동합니다
 No internet	인터넷 없음

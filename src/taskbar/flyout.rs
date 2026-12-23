@@ -458,7 +458,14 @@ impl Flyout {
         }
     }
 
-    /// Shows it without taking the focus (the dock's notes).
+    /// Takes the focus, so a click elsewhere closes it.
+    pub fn focus(&self) {
+        unsafe {
+            let _ = SetForegroundWindow(self.hwnd);
+        }
+    }
+
+    /// Shows it without taking the focus (the dock's notes, a drag).
     pub fn show_quiet(&self) {
         if let Err(e) = self.visual.pop(self.origin, true) {
             crate::log::debug(&format!("taskbar flyout animation failed: {e}"));

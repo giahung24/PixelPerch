@@ -1,7 +1,8 @@
 //! Dragging app buttons, and tray icons, along the dock to put them in
 //! another order. The others make way as the pointer passes them. A tray
 //! icon let go on "^", or well off the dock, goes under "^"; one of those
-//! let go on the dock stays there (this fork). Pinned
+//! let go on the dock stays there (this fork); it shows in its new place
+//! while it is held (`traybar::Crossing`). Pinned
 //! apps and tray icons keep their new order for good; the rest, until they
 //! close.
 
@@ -12,7 +13,6 @@ use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM
 use super::Host;
 use super::bar::BarHit;
 use super::tray::{order_key, windows_sign};
-use crate::i18n::tr;
 use crate::layout::{RectF, RectI};
 
 /// A button held down, and dragged once the pointer has moved enough.
@@ -105,12 +105,18 @@ impl Host {
             }
             self.tip.hide();
         }
-        let leaving = self.dock_under_flyout().filter(|(_, r)| !is_off(*r, cursor(), 0));
-        if leaving.is_some() != p.leaving {
-            p.leaving = leaving.is_some();
-            match leaving {
-                Some((i, r)) => self.drop_tip(i, tr("Release to keep it on the dock"), r),
-                None => self.tip.hide(),
+        let dock = self.dock_under_flyout();
+        let was = std::mem::replace(&mut p.leaving, dock.is_some_and(|(_, r)| !is_off(r, cursor(), 0)));
+        if let Some((i, _)) = dock {
+            if p.leaving {
+                if let Some(key) = self.tray_view.more.get(p.icon).map(order_key) {
+                    self.cross_over(i, &key, true);
+                }
+                self.flyout_press = Some(p);
+                return true;
+            }
+            if was {
+                self.cross_back(i);
             }
         }
         if let Some(to) = over.filter(|to| *to != p.icon) {
@@ -130,11 +136,8 @@ impl Host {
             let _ = ReleaseCapture();
         }
         self.save_tray_order();
-        if p.leaving {
-            self.tip.hide();
-            if let Some(key) = self.tray_view.more.get(p.icon).map(order_key).filter(|_| dropped) {
-                self.keep_tray_icon(&key, true);
-            }
+        if let Some((i, _)) = self.dock_under_flyout() {
+            self.end_crossing(i, dropped && p.leaving);
         }
         true
     }
@@ -152,7 +155,7 @@ impl Host {
     fn leaves_dock(&self, i: usize, key: &str, x: i32, y: i32) -> bool {
         let sign = self.tray_view.shown.iter().any(|ic| order_key(ic) == key && windows_sign(ic.id).is_some());
         let far = (OFF_DOCK * self.bars[i].monitor.scale) as i32;
-        !sign && (self.bars[i].hit(x, y) == Some(BarHit::Chevron) || is_off(self.bars[i].frame(), cursor(), far))
+        !sign && (self.bars[i].hit(x, y) == Some(BarHit::Chevron) || self.over_overflow() || is_off(self.bars[i].frame(), cursor(), far))
     }
 
     pub(super) fn save_tray_order(&self) {
@@ -195,15 +198,10 @@ impl Host {
             let leaving = self.leaves_dock(i, &key, x, y);
             let was = self.press.as_mut().is_some_and(|p| std::mem::replace(&mut p.leaving, leaving));
             if leaving {
-                let at = self.tray_view.shown.iter().position(|ic| order_key(ic) == key).map(BarHit::Tray);
-                let anchor = self.bars[i].part_on_screen(BarHit::Chevron).or_else(|| self.bars[i].part_on_screen(at?));
-                if let Some(anchor) = anchor.filter(|_| !was) {
-                    self.drop_tip(i, tr("Release to put it with the hidden icons"), anchor);
-                }
-                return;
+                return self.cross_over(i, &key, false);
             }
             if was {
-                self.tip.hide();
+                self.cross_back(i);
             }
             return self.drag_tray_to(i, &key, pos, vertical);
         }
@@ -250,12 +248,7 @@ impl Host {
         }
         if p.tray {
             self.save_tray_order();
-            if p.leaving {
-                self.tip.hide();
-                if dropped {
-                    self.keep_tray_icon(&p.key, false);
-                }
-            }
+            self.end_crossing(p.bar, dropped && p.leaving);
             return true;
         }
         if self.tasks.groups().iter().any(|g| g.key == p.key && g.pin.is_some())

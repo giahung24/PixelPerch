@@ -817,6 +817,4 @@ Type at least 3 letters	3文字以上入力してください
 Press Enter to show no weather	Enter キーで天気を非表示にします
 The server refused the link ({}): is the calendar still public, and allowed on this network?	サーバーがリンクを拒否しました ({})。カレンダーは公開中で、このネットワークで許可されていますか?
 updated {}	更新: {}
-Release to keep it on the dock	離すとドックに表示します
-Release to put it with the hidden icons	離すと隠れているアイコンに移します
 No internet	インターネットなし

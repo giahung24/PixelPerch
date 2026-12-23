@@ -42,6 +42,52 @@ pub(super) struct TrayView {
     started: Option<(String, u64)>,
     /// The left button's next release ends a double click already sent.
     swallow_up: bool,
+    /// An icon on its way from the dock to the "^" flyout, or back.
+    pub crossing: Option<Crossing>,
+}
+
+/// A tray icon dragged from the dock to the "^" flyout or the other way.
+/// Where it would go it is shown already, the others making way; where it
+/// came from its place stays empty, so nothing moves under the pointer.
+#[derive(Clone)]
+pub(super) struct Crossing {
+    /// Its order key.
+    pub key: String,
+    /// It came from the flyout.
+    pub from_more: bool,
+    /// Its place among the icons it would join.
+    pub at: usize,
+    /// Let go now, it goes there.
+    pub over: bool,
+    /// The flyout was opened for it.
+    opened: bool,
+}
+
+impl Crossing {
+    /// Whether it has a place among the icons it would join. One in the
+    /// flyout stays, empty, when the icon is back over the dock: a flyout
+    /// can't change its size, and a new one each time would flicker.
+    fn has_place(&self) -> bool {
+        self.over || !self.from_more
+    }
+
+    /// Whether place `k`, in the flyout (`in_more`) or on the dock, whose
+    /// icon there is `key`, is the empty one.
+    fn is_gap(&self, in_more: bool, k: usize, key: &str) -> bool {
+        if in_more == self.from_more { self.over && key == self.key } else { self.has_place() && !self.over && k == self.at }
+    }
+}
+
+/// Puts the crossing icon among those it would join. `None` when it is gone
+/// from where it came (its app quit).
+fn with_crossing<T: Clone>(c: &Crossing, shown: &mut Vec<T>, more: &mut Vec<T>, key: impl Fn(&T) -> String) -> Option<usize> {
+    let (from, to) = if c.from_more { (more, shown) } else { (shown, more) };
+    let icon = from.iter().find(|i| key(i) == c.key)?.clone();
+    let at = c.at.min(to.len());
+    if c.has_place() {
+        to.insert(at, icon);
+    }
+    Some(at)
 }
 
 fn guid_of(id: TrayId) -> Option<u128> {
@@ -68,7 +114,11 @@ impl Host {
     /// dragged to where icon `to` is.
     pub(super) fn move_tray_icon(&mut self, in_more: bool, from: usize, to: usize) {
         let keys = |v: &[Icon]| v.iter().map(order_key).collect::<Vec<String>>();
-        let (dock, more) = (keys(&self.tray_view.shown), keys(&self.tray_view.more));
+        let (mut dock, mut more) = (keys(&self.tray_view.shown), keys(&self.tray_view.more));
+        // One that has a place in the other too is counted in its own alone.
+        if let Some(c) = &self.tray_view.crossing {
+            if in_more { &mut dock } else { &mut more }.retain(|k| *k != c.key);
+        }
         let len = if in_more { more.len() } else { dock.len() };
         if from == to || from >= len || to >= len {
             return;
@@ -92,10 +142,124 @@ impl Host {
         self.refresh_overflow();
     }
 
-    /// Says beside `anchor`, on dock `i`, what letting go of a dragged icon does.
-    pub(super) fn drop_tip(&mut self, i: usize, words: &str, anchor: RectI) {
-        let mon = self.bars[i].monitor.clone();
-        self.tip.show(&self.dev, &self.text, &self.theme, words, anchor, &mon, self.side);
+    /// The dragged icon `key`, from dock `i` or (`from_more`) from the "^"
+    /// flyout over it, is where letting go moves it to the other: it is shown
+    /// there, under the pointer.
+    pub(super) fn cross_over(&mut self, i: usize, key: &str, from_more: bool) {
+        let before = self.tray_view.crossing.as_ref().map(|c| (c.at, c.over));
+        let at = self.crossing_place(i, from_more).or(before.map(|b| b.0)).unwrap_or(0);
+        if before == Some((at, true)) {
+            return;
+        }
+        let open = self.flyout.as_ref().is_some_and(OpenFlyout::is_overflow);
+        let opened = self.tray_view.crossing.as_ref().map_or(!from_more && !open, |c| c.opened);
+        self.tray_view.crossing = Some(Crossing { key: key.into(), from_more, at, over: true, opened });
+        self.tip.hide();
+        self.refresh_tray();
+        self.redraw_tray_bars();
+        if open {
+            self.refresh_overflow();
+        } else if !from_more {
+            self.last_close = None;
+            self.toggle_overflow(i);
+        }
+        self.light_crossing(i);
+    }
+
+    /// It is back where it came from.
+    pub(super) fn cross_back(&mut self, i: usize) {
+        let Some(c) = self.tray_view.crossing.as_mut().filter(|c| c.over) else { return };
+        c.over = false;
+        self.refresh_tray();
+        self.redraw_tray_bars();
+        self.refresh_overflow();
+        self.light_crossing(i);
+    }
+
+    /// It was let go, or the drag was broken off (not `dropped`). A place it
+    /// was over is kept.
+    pub(super) fn end_crossing(&mut self, i: usize, dropped: bool) {
+        let Some(c) = self.tray_view.crossing.clone() else { return };
+        let taken = dropped && c.over;
+        if taken {
+            // The place it came from is no longer its own.
+            let keys = |v: &[Icon], from: bool| v.iter().map(order_key).filter(|k| !from || *k != c.key).collect::<Vec<String>>();
+            let (dock, more) = (keys(&self.tray_view.shown, !c.from_more), keys(&self.tray_view.more, c.from_more));
+            self.cfg.tray_order = super::drag::tray_order_after(&dock, &more, &self.cfg.tray_order, false, 0, 0);
+            self.save_tray_order();
+        }
+        self.tray_view.crossing = None;
+        self.hover = None;
+        if i < self.bars.len() {
+            self.bars[i].show_hover(None, &self.theme);
+        }
+        if c.opened && !taken {
+            self.close_flyout();
+        }
+        if taken {
+            self.keep_tray_icon(&c.key, c.from_more);
+        } else {
+            self.refresh_tray();
+            self.redraw_tray_bars();
+            self.refresh_overflow();
+        }
+        // Shown quietly during the drag, the flyout takes the focus now, so
+        // a click elsewhere closes it.
+        if let Some(f) = self.flyout.as_ref().filter(|f| f.is_overflow() && !c.from_more) {
+            f.flyout.focus();
+        }
+    }
+
+    /// The place under the pointer among the icons it would join, if it is
+    /// over one.
+    fn crossing_place(&self, i: usize, from_more: bool) -> Option<usize> {
+        let (x, y) = cursor();
+        if from_more {
+            let b = self.bars.get(i)?;
+            let s = b.monitor.scale;
+            let vertical = self.side.is_vertical();
+            let pos = if vertical { y - b.rect.top } else { x - b.rect.left } as f32 / s;
+            return super::drag::slot_at(&b.parts.tray, pos, vertical);
+        }
+        let f = self.flyout.as_ref().filter(|f| f.is_overflow())?;
+        let r = rect_of(f.flyout.hwnd)?;
+        let (x, y) = f.flyout.to_dip(x - r.left, y - r.top);
+        flyout::menu_hit(&f.tray_cells(), x, y)
+    }
+
+    /// Whether the pointer is over the open "^" flyout.
+    pub(super) fn over_overflow(&self) -> bool {
+        let Some(r) = self.flyout.as_ref().filter(|f| f.is_overflow()).and_then(|f| rect_of(f.flyout.hwnd)) else { return false };
+        let (x, y) = cursor();
+        (r.left..r.right).contains(&x) && (r.top..r.bottom).contains(&y)
+    }
+
+    /// Lights up its new place, as a button under the pointer.
+    fn light_crossing(&mut self, i: usize) {
+        let Some(c) = self.tray_view.crossing.clone() else { return };
+        // Where it would go, or where it is while it is among its own.
+        let own = |v: &[Icon]| v.iter().position(|ic| order_key(ic) == c.key);
+        let on_dock = if c.from_more { c.over.then_some(c.at) } else { own(&self.tray_view.shown).filter(|_| !c.over) }.map(BarHit::Tray);
+        let in_more = if c.from_more { own(&self.tray_view.more).filter(|_| !c.over) } else { c.over.then_some(c.at) };
+        if let Some(b) = self.bars.get_mut(i) {
+            self.hover = on_dock.map(|p| (b.hwnd.0 as isize, p));
+            b.show_hover(on_dock, &self.theme);
+        }
+        if let Some(f) = self.flyout.as_mut().filter(|f| f.is_overflow()) {
+            let cell = in_more.and_then(|k| f.tray_cells().get(k).copied());
+            f.flyout.show_hover(cell, &self.theme);
+        }
+    }
+
+    /// The "^" flyout's cells over dock `i`: a pill as thick as the status
+    /// piece, also while that is in the flat dock; the original's grid over
+    /// a dock in one piece or down a side.
+    fn overflow_grid(&self, i: usize) -> Grid {
+        let status = self.pieces_of(i).into_iter().find(|&k| self.bars[k].piece == super::pieces::Piece::Status);
+        match status.filter(|_| !self.side.is_vertical()) {
+            Some(k) => Grid::pill(self.bars[k].drawn_thick()),
+            None => Grid::SQUARE,
+        }
     }
 
     /// Windows' choice of icons may have changed (the person was just in
@@ -146,6 +310,12 @@ impl Host {
             self.tray_view.shown.retain(|i| !is_mic_sign(i.id));
         }
         let view = &mut self.tray_view;
+        if let Some(mut c) = view.crossing.take()
+            && let Some(at) = with_crossing(&c, &mut view.shown, &mut view.more, order_key)
+        {
+            c.at = at;
+            view.crossing = Some(c);
+        }
         // Pictures of icons that changed or went are forgotten.
         let live: HashSet<(TrayId, isize)> = all.iter().filter_map(|i| Some((i.id, i.icon.as_ref()?.handle().0 as isize))).collect();
         view.bitmaps.retain(|(id, h, _), _| live.contains(&(*id, *h)));
@@ -200,7 +370,7 @@ impl Host {
         }
         let scale = self.bars[i].monitor.scale;
         let shown = self.tray_view.shown.clone();
-        let cells = shown.iter().map(|ic| self.tray_bitmap(ic, scale)).collect();
+        let cells = shown.iter().enumerate().map(|(k, ic)| if self.is_gap(false, k, ic) { None } else { self.tray_bitmap(ic, scale) }).collect();
         let open = self.flyout.as_ref().is_some_and(|f| f.flyout.kind == FlyoutKind::TrayOverflow && f.bar == i);
         (cells, (!self.tray_view.more.is_empty()).then_some(open))
     }
@@ -319,11 +489,8 @@ impl Host {
         let Some(anchor) = self.bars[i].part_on_screen(BarHit::Chevron) else { return };
         self.tip.hide();
         let icons = self.tray_view.more.clone();
-        // Over a status piece they are a pill as thick as it; else the
-        // original's grid.
         let b = &self.bars[i];
-        let pill = b.piece == super::pieces::Piece::Status && !self.side.is_vertical();
-        let grid = if pill { Grid::pill(b.drawn_thick()) } else { Grid::SQUARE };
+        let grid = self.overflow_grid(i);
         // In one row while there is room from "^" to the dock's end.
         let m = &b.monitor;
         let room = if self.side.is_vertical() { 0.0 } else { (m.rect.right - anchor.left) as f32 / m.scale + flyout::PAD - super::pieces::END_MARGIN };
@@ -337,7 +504,13 @@ impl Host {
                 }
                 let open = OpenFlyout::tray(f, i, anchor, icons, grid);
                 self.draw_overflow(&open);
-                open.flyout.show();
+                // During a drag the focus, and the button held down, stay where
+                // they are.
+                if self.tray_view.crossing.is_some() {
+                    open.flyout.show_quiet();
+                } else {
+                    open.flyout.show();
+                }
                 self.replace_flyout(open);
                 self.redraw(i);
                 self.publish_tray_rects_for(Some(i));
@@ -346,9 +519,14 @@ impl Host {
         }
     }
 
+    /// Whether icon `ic`'s place `k` is the one a dragged icon left empty.
+    fn is_gap(&self, in_more: bool, k: usize, ic: &Icon) -> bool {
+        self.tray_view.crossing.as_ref().is_some_and(|c| c.is_gap(in_more, k, &order_key(ic)))
+    }
+
     fn draw_overflow(&mut self, f: &OpenFlyout) {
         let scale = f.flyout.scale();
-        let pictures: Vec<Option<ID2D1Bitmap1>> = f.tray.iter().map(|ic| self.tray_bitmap(ic, scale)).collect();
+        let pictures: Vec<Option<ID2D1Bitmap1>> = f.tray.iter().enumerate().map(|(k, ic)| if self.is_gap(true, k, ic) { None } else { self.tray_bitmap(ic, scale) }).collect();
         let cells = f.tray_cells();
         let res = f.flyout.draw(&self.dev, &self.text, &self.theme, |p| {
             for (c, bmp) in cells.iter().zip(&pictures) {
@@ -380,6 +558,13 @@ impl Host {
         } else {
             // Icons came or went: the flyout takes its new size.
             let bar = f.bar;
+            // A drag out of it ends with its window.
+            if self.tray_view.crossing.take_if(|c| c.from_more).is_some() {
+                self.flyout_press = None;
+                self.hover = None;
+                self.refresh_tray();
+                self.redraw_tray_bars();
+            }
             self.close_flyout();
             self.last_close = None;
             self.toggle_overflow(bar);
@@ -577,6 +762,36 @@ fn hides_windows_mic(dock_mic: bool, own_button: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_dragged_icon_shows_in_its_new_place_and_leaves_its_old_one_empty() {
+        let lists = || (vec!["a", "b"], vec!["c", "d"]);
+        let key = |s: &&str| s.to_string();
+        let mut c = Crossing { key: "a".into(), from_more: false, at: 1, over: true, opened: false };
+        let (mut dock, mut more) = lists();
+        assert_eq!(with_crossing(&c, &mut dock, &mut more, key), Some(1));
+        assert_eq!((dock, more), (vec!["a", "b"], vec!["c", "a", "d"]));
+        assert!(c.is_gap(false, 0, "a") && !c.is_gap(false, 1, "b") && !c.is_gap(true, 1, "a"));
+        // Back over the dock: its place in the flyout is the empty one.
+        c.over = false;
+        let (mut dock, mut more) = lists();
+        with_crossing(&c, &mut dock, &mut more, key);
+        assert_eq!(more, ["c", "a", "d"]);
+        assert!(!c.is_gap(false, 0, "a") && c.is_gap(true, 1, "a"));
+        // The other way the dock grows and shrinks with it.
+        let mut c = Crossing { key: "d".into(), from_more: true, at: 9, over: true, opened: false };
+        let (mut dock, mut more) = lists();
+        assert_eq!(with_crossing(&c, &mut dock, &mut more, key), Some(2));
+        assert_eq!((dock, more), (vec!["a", "b", "d"], vec!["c", "d"]));
+        assert!(c.is_gap(true, 1, "d") && !c.is_gap(false, 2, "d"));
+        c.over = false;
+        let (mut dock, mut more) = lists();
+        with_crossing(&c, &mut dock, &mut more, key);
+        assert_eq!(dock, ["a", "b"]);
+        // Its app quit meanwhile.
+        c.key = "gone".into();
+        assert_eq!(with_crossing(&c, &mut dock, &mut more, key), None);
+    }
 
     #[test]
     fn many_clicks_on_a_silent_icon_start_its_app_once() {
