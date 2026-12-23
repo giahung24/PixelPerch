@@ -24,6 +24,10 @@ this file says what the fork changes and what is decided. Keep it true.
 - `README.md` is PixelPier's own, with its pictures in `docs/fork/` (real
   screenshots the owner chose to publish). On a merge from the original,
   keep ours.
+- Everything is type-checked as Windows code before it is pushed, and the
+  tests that call no Windows function are run. What only Windows can show has
+  to be tried on the PC: list such commits in a temporary `UNBUILT.md` (what,
+  files, what to watch for), and delete it once they have been tried.
 - While trying a build, `[taskbar] preview = true` draws the dock over
   Windows' taskbar without hiding it.
 
@@ -61,7 +65,7 @@ place on a click, never silently.
 | What | Here | Where |
 |---|---|---|
 | The notch | off unless `[island] enabled = true` | `config/mod.rs`, `App::new`, `reload_config` |
-| A moving sky in the weather popup | every picture in it moves (the big one, and each in the row of hours or days; the one on the dock stands) as Meteocons' animated icons do, with their timings: the sun's rays turn (once in 6 s), the moon rocks, clouds rise and fall, rain and snow fall one drop after another, lightning flashes, fog drifts. Each part of the picture (`sky::parts`) is drawn once on a layer of its own and moved by Windows (`render/sky_live.rs`): nothing per frame, as with the equaliser bars. Each picture's parts sit in one holder: when the wheel turns the hours, a picture that is the same is only moved, one that changed is made again. Still when Windows' animation effects are off, or if a layer fails | `widgets/sky.rs`, `render/sky_live.rs`, `Flyout::set_live_sky`, `taskbar/weatherbar.rs` |
+| A moving sky in the weather popup | every picture in it moves with Meteocons' timings; the one on the dock stands. Each part (`sky::parts`) is drawn once on a layer of its own and moved by Windows: nothing per frame. Still when Windows' animation effects are off | `widgets/sky.rs`, `render/sky_live.rs`, `Flyout::set_live_sky`, `taskbar/weatherbar.rs` |
 | Websites' icons in the AI tab | a site the user added shows its own icon: its page names it (the biggest, SVG passed over) or `/favicon.ico`; asked of the site once, on a thread of its own, kept in `data\site-icons`; the globe until then or when there is none. A row in the README's "What goes online" | `ui/site_icons.rs`, `ai/` (`Face::Site(host)`), `AppEvent::SiteIcon` |
 | An empty dock on a second screen | the apps' piece of a screen with no app open (and no Start or Search there) goes, as an empty side piece does, and grows back from its middle when an app opens there (`pieces::is_bare`, `Bar::set_empty`). Not with `hide = "always"`: its strip calls the screen's pieces back | `taskbar/pieces.rs`, `taskbar/mod.rs` (`redraw`), `taskbar/bar.rs` |
 | The icon | a sea-blue glass tile with the dock's three pieces along its bottom (`scripts/make-icon.py` writes `res/pixelperch.ico`); the setup and Settings draw it small (`ui/pier.rs`). The signed package's logos in `package/content` keep the original's | `scripts/make-icon.py`, `ui/pier.rs` |
@@ -88,7 +92,7 @@ place on a click, never silently.
 | The weather's town | Settings, Weather: from the third letter on, once the typing rests for 250 ms, Open-Meteo is asked for towns, and the six best show under the box as "town, country" (with the region where two read the same). Only one of them can be taken, by a click or the arrows and Enter; leaving the box keeps the old one, Enter on an empty box shows no weather. `[widgets] place_at` keeps which town it is, so the weather is asked by position; a name written into `place` by hand is looked up as before | `settings/places.rs` (`Finder`), `settings/window.rs` (`draw_towns`, `save_town`), `widgets/weather.rs` (`find`, `Found`), `WidgetsCfg::asked` |
 | Followed calendars | the events last read are kept, sealed, in `data\calendar-events.json` and shown at the start: a company network may block iCloud, and the app starts there. Settings says when each was read. Still asked every 30 minutes, also after a failure (decided 2026-12-22: trying sooner would fail all day long there) | `calendar/feeds.rs` (`take_kept`, `keep_events`), `kept::write_sealed`, `settings/calendars.rs` (`state_of`) |
 | Moving tray icons between the dock and "^" | drag one onto "^", or 24 DIP off the dock, to hide it; drag one from the open flyout onto the status piece to keep it there. A tip says what letting go does. Kept in `[taskbar] tray_shown` and `tray_hidden`, before Windows' own setting, which is not changed; "microphone in use" and "location in use" always stay in sight | `taskbar/drag.rs`, `taskbar/traybar.rs` (`keep_tray_icon`), `taskbar/tray/mod.rs` (`dragged`, `dragged_to`) |
-| Tray icons that never reached us | besides those the original takes from Windows' taskbar: one its app changes though we never saw it added. One Windows knows only by its GUID (the new Outlook) is never taken on a guess: 0.0.9 did, and it stayed after Outlook had quit; its app is asked, four times after the start, to add it again, and a program started later twice (5 to 10 s and a minute after it is seen): the new Outlook was then seen not to answer, while Explorer had its icon. So such an icon is taken from Explorer only while a main window of its app is away (hidden, or minimised and left off the taskbar), one that had a button on the dock if there is any, and goes when that window is back or gone. A click shows that very window: starting Outlook opened a second one, and the first stayed hidden with its icon. Windows keeps only a 16 px picture of it, so on a dense screen its app's own icon is drawn instead. It is looked at half a second after the windows on the dock changed. Icons of windows that are gone are dropped every 5 s, as Explorer's hidden bar keeps them. A click on an icon that doesn't say where clicks go brings its app's window forward, else starts it, at most once in 15 s | `tray/store.rs` (`take_changed`), `tray/held.rs` (`unheard`, `quiet`, `due`, `stands_for`, `came_back`), `tray/host.rs` (`on_icon`, `ask_unheard`, `ask_quiet`, `follow_explorer`, `look_soon`), `traybar.rs` (`click_silent`, `away_window`), `winwatch.rs` (`show_again`) |
+| Tray icons that never reached us | besides those the original takes from Windows' taskbar: one its app changes though we never saw it added, and one Windows knows by GUID alone (the new Outlook). See "Tray icons by GUID" | `tray/store.rs` (`take_changed`), `tray/held.rs`, `tray/host.rs`, `traybar.rs` (`click_silent`) |
 | The tray's log | `[taskbar] tray_log = true` writes each icon message (program, id, flags, answers; never a tip) and what Windows' taskbar holds by GUID to `data\tray-log.txt`, 512 KB at most; off by default. And our tray window is put back in front every 5 s when Windows' own came before it | `taskbar/tray/trace.rs`, `tray/host.rs` (`trace_guids`, `is_first`) |
 | Unread badges | an app whose window flashes has a red dot on its icon until the window is opened (`badges::mark`), which needs no administrator; its number instead where notifications can be read (the setup's optional step). `[taskbar] badges = false` takes both away and stops reading Windows' notifications (`app::panel_ids`). Settings, Items says under the switch which of it works on this PC | `taskbar/badges.rs`, `taskbar/bar.rs` (`task`), `notifications/listener.rs` (`reading`), `settings/model.rs` (`badge_words`) |
 | Notes on the dock | what the island's popups said: a reminder that is due and the note before an event stay on a glass card over the status piece until their cross is pressed; a timer that ran out, what the Tools tab has done and errors go after `[taskbar] note_seconds` (8; 5 to 30 in Settings, Behaviour, and one step further always). While the pointer is on the card no time passes for any of its notes, as one going would move the others under it (`Notes::hold`). The card never takes the focus, and is away while a fullscreen app has the main screen | `taskbar/notepop.rs`, `taskbar/notebar.rs`, `FlyoutKind::Notes`, `PopupKind::on_dock`, `taskbar::note` |
@@ -105,15 +109,15 @@ the dock's and the tray icon's menus have no "Show notch" line then
 (`dock_lines`, `tray::menu_items`), and starting the app a second time only
 opens Settings (`App::set_paused`). Its tabs open in the dock's popup.
 
-**The status group** (row 10a). The network, the speaker and the battery
+**The status group.** The network, the speaker and the battery
 stand 24 apart along an edge, other icons 30 (`layout::GROUP_W`, with
 `GROUP_END` before and after the three), and the speaker's waves that aren't
 on are drawn faint, as Windows' own (`WAVES_OFF`). Offline, the network's
 sign is Windows' barred globe (`GLYPH_OFFLINE`), not a faint Wi-Fi; Wi-Fi or a
 cable without internet has a "!" (`net.rs`, `shown`), and virtual adapters
-(WSL's, always "connected") don't count. They are one group: under the pointer the cells of the three that touch light
-up as one (`bar::group_cell`; one that `status_order` moved away lights up
-alone), and a click on any opens what `[taskbar] battery` says, the dock's
+(WSL's, always "connected") don't count. They are one group: under the
+pointer the cells of the three that touch light up as one (`bar::group_cell`;
+one that `status_order` moved away lights up alone), and a click on any opens what `[taskbar] battery` says, the dock's
 quick settings unless told. Each keeps its own tip: the network's says its
 speed each second while the pointer rests on it (a click showed that
 before), the speaker's its level, the battery's how full it is, as the
@@ -168,7 +172,7 @@ taskbar away unasked. One line turns the dock on:
 enabled = true
 ```
 
-**The dock keeps clear of the pills** (step 4a). It is in the middle, so
+**The dock keeps clear of the pills.** It is in the middle, so
 it is no longer than leaves at both ends what the longer pill takes: that
 pill's length, its 16 from the corner and 12 before the dock
 (`Bar::reach`, `Host::make_room` after a pill was drawn or hidden,
@@ -179,17 +183,6 @@ counts as long as it last was, so the dock comes back as it left.
 Its switch is "Three pieces" on Settings' Size & position page.
 
 ## The design that is decided
-
-The look follows one reference: three glass pieces along the bottom edge.
-
-- **Left:** the weather and a small music player. Decided 2026-12-20:
-  the place is a town's name typed once in Settings; for a place in France
-  the forecast is Météo-France's own models (AROME, ARPEGE) through
-  Open-Meteo's `/v1/meteofrance`, elsewhere Open-Meteo's usual one; and
-  with no music playing the piece is only as long as the weather.
-- **Middle:** the apps, as the dock has them now, with the Recycle Bin last.
-- **Right:** the tray's "^", tray icons, the keyboard language, the sound,
-  the time and date, quick settings, notifications.
 
 **Two shapes, never hidden.** The dock doesn't auto-hide.
 
@@ -230,19 +223,11 @@ is automatic, the default). `pieces::bar_thick` and `bar_icon` work it out,
 If the bar's icon would be under two thirds of the floating one, the bar
 grows. A size set by hand is never thicker than the dock either. The strip
 kept from windows is the bar's (`Bar::flat_strip`), so it changes only when
-one of these settings does. Not done of this: the strip still changes while
-a slider is being dragged, not once it is let go.
-
-**Tabs that stay:** Music, Calendar, Clipboard, Tools. Music and Calendar
-become panels that open from the dock (the player from the left piece, the
-calendar from the clock, with the lunar date). Clipboard and Tools need the
-keyboard and may open in the old island, placed above the dock, until they
-are moved too. The other tabs are off.
+one of these settings does.
 
 **Above all: light and quick.** Glass is Windows' own blur with a light tint,
-nothing that reads the screen. No polling, panels made once and shown or
-hidden, and Windows' own panels for the hidden tray icons, quick settings and
-notifications.
+nothing that reads the screen. Nothing works while nothing changes, and what
+a popup needs runs only while it is open.
 
 ## Corners and glass
 
@@ -253,7 +238,7 @@ height. The reference design fits it. `glass::around` works it out.
 
 | What | Radius (DIP) | From |
 |---|---|---|
-| The status piece, and the left one to come | half its height | a pill |
+| The side pieces | half its height | a pill |
 | The floating dock | 18 at the default size | the icons' highlight (8, more with larger icons) + its 10 from the dock's end |
 | Flyouts: menus, the hidden icons | 20 | the row highlight (12) + 8 from the edge |
 | Window previews | 20 | a card (14) + 6 |
@@ -351,9 +336,7 @@ original then gave none. Where the buttons are is noted at every draw for
 that (`note_buttons`, `min_rect_noted`). The answer is four 16-bit numbers
 at the start of the RECT (`min_rect_words`), not the RECT the header
 shows: the original wrote a RECT, which Windows read as a line along the
-screen's top edge, so the window flew up there or only faded. Other
-taskbars (ManagedShell, RetroBar, ReactOS) write it the same way. Not yet
-tried on the owner's PC.
+screen's top edge, so the window flew up there or only faded.
 
 ## The left piece
 
@@ -390,8 +373,8 @@ tells by its length alone).
   `skip = []` shows everything ("Media to pass over" on Settings' Music
   page).
 - With neither, the piece hides.
-- A click on the weather or on the title opens its popup (step 5d, under
-  "Milestones"), over the start of the piece (`pieces::over_start`).
+- A click on the weather or on the title opens its popup (see "The
+  popups"), over the start of the piece (`pieces::over_start`).
 - On a dock in one piece, or down a side, there is no lead.
 
 The highlight under the pointer is the same on both pills and in the pill
@@ -402,7 +385,7 @@ of hidden icons: `PILL_PAD` from the edge, corners by `glass::soft`.
 `[taskbar] icons` goes to 250% (50 DIP). How large they really get still
 depends on the dock's thickness (`icon_scale`):
 
-- with icons that grow under the pointer (`zoom`, on by default) there must
+- with icons that grow under the pointer (`zoom`, off here) there must
   be room for the grown icon: 40 DIP in a dock drawn 64 thick;
 - with `zoom = false` they have that room for themselves: 48 DIP in the
   same dock, the design's size. The dock is drawn 10 thicker than `height`,
@@ -412,202 +395,103 @@ Past 150% the buttons no longer grow with their icons: the highlights stay
 12 apart (`button_len`), as in the design. Larger icons are fetched at
 exactly their size (`dock_icon_px`); the sizes apps ship stop at 64.
 
-## Look and feel, for a later pass
+## The popups
 
-Noted while trying builds; none of it is done.
+They are flyouts in the dock's glass, opened from the pieces. The bell in the
+calendar popup still opens Windows' notifications.
 
-- **Corners are arcs**, not Apple's continuous curve.
-- **Popups have no shadow**: flyouts, tips and previews.
-- **48 DIP icons that also grow under the pointer** need a smaller growth
+**Quick settings** (`quickpop.rs`, `quickbar.rs`). Six tiles, the brightness
+and the volume.
+
+- The switches are the Quick Controls tab's own (`controls::service`). Its
+  thread lives only while the popup is open.
+- It opens at the click with what it showed the last time (`LAST`), faint the
+  very first time. An answer from before a press is skipped
+  (`Service::is_old`), or the tile would flick back.
+- A tile whose state is `None` is not on this PC: faint, and a press does
+  nothing. The arrow on Wi-Fi and Bluetooth opens Windows' own list.
+- The output devices open under the volume. A flyout can't change its size, so
+  a new one takes its place and is given the state and the running service
+  (`put_quick`). Switching uses `controls::audio::set_default_output`, which
+  Windows has no public way for: where it fails nothing happens, and the list
+  says what plays in truth.
+- `battery = "windows"` in a config.toml keeps Windows' panel.
+
+**Music** (`musicpop.rs`, `musicbar.rs`). The player is told once, when the
+seek line is let go. Only while something plays does a timer look, four times
+a second, whether another second shows.
+
+**Weather** (`weatherpop.rs`, `weatherbar.rs`). Météo-France says four days at
+most, so for France the usual forecast carries the row on to five
+(`weather::days_after`) and says the rain. Should one of the two not answer,
+the other alone is shown.
+
+**The toolbox** (`app/docktabs.rs`, `taskbar/tabsbar.rs`) shows the island's
+own tabs, the same objects.
+
+- **The app owns it**, not the dock's host: a second Clipboard tab would keep
+  a history of its own and write over the first. The host only asks
+  (`AppEvent::DockTabs`).
+- Its window is a dock flyout, so its messages come to `taskbar::route`,
+  which hands them to `app::docktabs::route`, and that sends them to the app's
+  window as `WM_APP_TABS`. So the app is never borrowed twice; while it is
+  busy they are dropped, and a close is tried again after 100 ms.
+- A tab gets the popup's window as `Ctx::hwnd`. A tab is open in one place at
+  a time: the popup and the island close each other.
+- Left out: the scrollbar and the gliding wheel, touch swipes, files dropped
+  on it, and Esc inside a tab (it closes the popup).
+- With `[clipboard] paste_on_click` the popup closes, the app before gets the
+  keyboard back, and 80 ms later Ctrl+V goes to it if it is still in front.
+- `[taskbar] tabs` and `status_order`'s `tabs` are still read and do nothing.
+
+## Which tabs are made without a notch
+
+`app::panel_ids`. Search and the Shelf never are, nor their key and drop
+target. Music always is, unseen, for its service, and Calendar too, for the
+reminders. Notifications works unseen for the badges, while it is in `panels`
+and `[taskbar] badges` is on. The toolbox shows the rest of what is switched
+on in Settings, and its button goes when nothing is.
+
+## Settings
+
+The original's pages stay as they are (`all_pages`, with their tests);
+`dock_pages` takes its rows from them (`Pool`), so a row says what the
+original's says unless reworded. The notch's code and keys stay; its rows are
+left out (`notch_only`), as are the Notifications page, the Search key, synced
+lyrics, "Only icons on the buttons" and the quick settings button.
+
+Words are typed into a box (`Control::Text`): Enter or a press elsewhere
+saves, Esc puts the words back. A list is written with commas between
+(`typed_value`).
+
+## Tray icons by GUID
+
+Learned with the new Outlook (`olk.exe`), which shows its icon only while it
+is minimised, and whose messages often never reach our tray window:
+
+- Its app is asked to add the icon again after the dock's start and after its
+  own (`ask_unheard`, `ask_quiet`). Outlook was seen not to answer.
+- So the icon is taken from Explorer, but only while a main window of its app
+  is away: hidden, or minimised and left off the taskbar (`is_away`), and one
+  that had a button on the dock if there is any (`stands_for`). It goes when
+  that window is back or gone (`came_back`). Never take one on a guess: in
+  0.0.9 it stayed after Outlook had quit.
+- A click shows that very window (`away_window`, `winwatch::show_again`).
+  Starting the program opened a second Outlook, and the first stayed hidden
+  with its icon.
+- Windows keeps only a 16 px picture of it, so its app's own icon is drawn.
+- Other icons that don't say where clicks go bring their app's window forward,
+  else start it, at most once in 15 s.
+- When an icon is missing, `tray_log = true` tells what reached us.
+
+## Known gaps
+
+- Popups, tips and previews have no shadow, and corners are arcs, not Apple's
+  continuous curve.
+- The strip kept from windows still changes while the size's slider is
+  dragged, not once it is let go.
+- Icons of 48 DIP that also grow under the pointer would need a smaller growth
   than the original's 35%.
-
-## Milestones
-
-The order the owner set on 2026-12-20; he follows it in a document of his
-own ("Dock Windows: kế hoạch và tiến độ"), which is updated whenever a step
-is done.
-
-- Done and tried: builds on GitHub with the notch and the look for updates
-  off; the status items in a piece of their own; the glass and the corners.
-- **1. The look:** a shadow, motion between the two shapes, larger icons.
-  *(built, tests green; not yet tried on the PC)*
-- **2. The left piece:** weather and the small player. It opens nothing
-  until step 5. *(tried: fine.)*
-- **3. The bar's own height setting**, following the dock's height and icon
-  size. *(built; to be tried)*
-- **4. Tidying:** apps make room before the pills (4a) and the fork's
-  defaults are the owner's settings (4c); the switch for the pieces is in
-  Settings (4b). *(tried: fine.)*
-- **5. Popups of our own**, in the dock's glass instead of Windows' panels:
-  first one that can be clicked, dragged and scrolled, with the sound
-  (level, output device; since row 10b inside the quick settings). Then the calendar
-  from the clock, with the lunar date; quick settings; the player. The
-  bell keeps opening Windows' notifications.
-
-  **The sound popup** (5a) is gone (row 10a): the speaker became part of
-  the status group, and its list of output devices moved into the
-  quick-settings popup. Left of it: the slider every popup draws
-  (`soundpop::paint_slider`, `level_at`), the list (`soundpop::list`) and
-  the devices kept between openings (`soundbar.rs`).
-
-  **The quick-settings popup** (5c) is opened by the status group (the
-  network, the speaker, the battery: see "The status group" below) and by
-  the quick settings button when `[taskbar] battery` is `"dock"`
-  (`Host::toggle_quick`, `Host::on_quick`). Six tiles, three to
-  a row: Wi-Fi, Bluetooth, airplane mode, energy saver, night light,
-  project; under them the brightness and the volume.
-  - The switches are the Quick Controls tab's own (`controls::service`).
-    Its thread is started when the popup opens and ends when it closes
-    (the `Service` is dropped with the popup's state), so nothing runs
-    while the popup is shut. It answers with `AppEvent::Controls`, which
-    the dock takes too now (`Deferred::Controls`).
-  - It opens at the click, as the sound popup must, with what it showed
-    the last time (`LAST` in `quickbar.rs`), and faint the very first
-    time, until the service has looked.
-  - A press on a tile shows the other state at once; an answer from before
-    that press is skipped (`Service::is_old`), or the tile would flick
-    back. A tile whose state is `None` is not on this PC: faint, and a
-    press does nothing.
-  - Wi-Fi and Bluetooth have an arrow at their end: it opens Windows' own
-    list (`ms-availablenetworks:`, `ms-settings:bluetooth`); the rest of
-    the tile switches. Under a tile stand the network or the device it is
-    connected to. "Project" presses Win+P. There is no way to Windows'
-    Settings on it (a gear was, until row 10b).
-  - **The output devices** (10b): an arrow after the volume lists them
-    under it, with "More sound settings" as the last row, and shuts them
-    again. The popup is another height then, and a flyout can't change its
-    size, so a new one takes its place and is given the state, the running
-    service with it (`put_quick`). The list opens with the devices last
-    listed and has them listed again in the background (`ask_outputs`, a
-    thread; `AppEvent::AudioOutputs`); it is also read at the dock's start
-    and when the speaker becomes another one, as Windows doesn't tell when
-    a device is only plugged in. At most six, the one in use always among
-    them (`soundpop::shown`). Switching uses what the Quick Controls tab
-    uses (`controls::audio::set_default_output`), which Windows has no
-    public way for: on a build without it nothing happens, and the list
-    says what plays in truth.
-  - The brightness is one screen's: a press on the sun goes on to the
-    next (`ControlAction::SwitchScreen`), and which one it is stands after
-    the slider when there are several. Over a slider's row the wheel moves
-    that slider. A held slider keeps the hand's level (`kept_in_hand`).
-  - An owner's `config.toml` that says `battery = "windows"` keeps
-    Windows' panel: the new default only holds where the key is not
-    written.
-
-  **The music popup** (5d) is opened by the
-  title on the left piece (`Host::toggle_music`, `Host::on_music`). What
-  the music service last said is kept whole for it (`LAST_MEDIA`): the
-  piece itself needs only a line of it.
-  - The seek line is dragged and the player told once, when it is let go;
-    the line stays there until the player says where it is, or a second
-    and a half at most (`sought`). A track without a length (a live
-    stream) has a faint line and no times.
-  - While something plays, a timer on the popup's window (four times a
-    second) draws again when another second shows; paused or closed,
-    there is none.
-  - When nothing is left to show it closes.
-
-  **The weather popup** (5d, the same) is opened by the weather on the
-  left piece and only shows: the place, now, what it feels like, today's
-  low and high, and a column for each day ahead.
-  - Météo-France's forecast says four days at most (Open-Meteo: "Up to 4
-    days of forecast are possible"). For a place in France the usual
-    forecast is asked too, and its days after Météo-France's last carry
-    the row on to five days ahead (`weather::days_after`); the first four
-    stay Météo-France's. Should one of the two not answer, the other
-    alone is shown. The row has as many columns as there are days.
-- **6. Clipboard and Tools** from the dock (6a), and reminders typed in
-  the calendar popup (6b). *(tried: fine.)*
-
-  **The tabs popup** (6a) shows the island's own tabs, the same objects
-  the notch shows, with the island's row of tabs at its top. The toolbox
-  opens it: a button after Search (`BarHit::Tabs`), there while the popup
-  has a tab to show, with the popup centred over it (`geometry::beside`).
-  It was a small status item before the clock at first, where it read as
-  one more status icon; `status_order` may still name `tabs`, which now
-  changes nothing. Which tabs: see step 7.
-  - **The app owns it**, not the dock's host: it owns the tabs, and a
-    second Clipboard tab would keep a history of its own beside the
-    island's and write over it. The host only asks (`AppEvent::DockTabs`
-    with the piece, its screen and side).
-  - The window is a dock flyout (`FlyoutKind::Tabs`: glass, place over the
-    status piece, pop, the focus, closing on Esc or a click elsewhere), so
-    its messages come to `taskbar::route`. That hands this window's to
-    `app::docktabs::route` first, which sends them to the app's own window
-    as `WM_APP_TABS` (the message itself waits in a cell there). So the app
-    is never borrowed twice; while it is busy (a drag out of a card) they
-    are dropped, and a close is tried again after 100 ms.
-  - A tab in the popup is given the popup's window as `Ctx::hwnd`: a field
-    then takes the keyboard there. Opening the popup closes the open
-    island, and the island opening closes the popup: a tab is open in one
-    place at a time. It opens on the tab it showed last.
-  - Clicks, drags of sliders, a press that moves taking a card out
-    (`drag_out`), selecting text (`on_press`), the wheel, typing and keys,
-    and `tick_ms` work as on the island, and so does dragging a tab of
-    the row to another place: the order is written to `panels`
-    (`docktabs::moved_to`, `end_dock_tab_drag`). Left out: the scrollbar
-    and the gliding wheel (a turn moves the list at once), touch swipes,
-    files dropped on it, and Esc inside a tab (it closes the popup).
-  - A card clicked with `[clipboard] paste_on_click`: the popup closes, the
-    app that had the keyboard gets it back, and 80 ms later Ctrl+V goes to
-    it, if it is still in front (`App::paste_copied`).
-- **7. Settings**: the original's pages stay as they are (`all_pages`,
-  with their own tests); `dock_pages` takes its rows from them (`Pool`),
-  so a row here says what the original's says unless reworded. The notch's
-  code stays, and so do its keys in config.toml.
-  - **Pages by what a setting is about** (row 14; there is no "Dock" page
-    any more): General (the dock on or off, startup, the tray icon, the
-    language), Appearance (theme, glass, the Start logo, zoom, speed), Size
-    & position (shape, length, three pieces, side, sizes, the tabs popup's
-    size, the choices for several screens), Items (every switch for what
-    stands on the dock, Show desktop and the badges among them), Behaviour
-    (auto-hide, windows under the dock, the wheel, what the status group
-    opens, previews with Space), Weather (place, unit, and whether the
-    popup opens on hours or days), Music, Calendar, Tabs, Clipboard, AI,
-    Data & about.
-  - **Left out**: every row and page of the notch alone (`notch_only`,
-    Behaviour and Popups of the original); the Notifications page; the look
-    for updates and its button, at first (`Control::About` showed the version and the
-    project's pages; the look and the switch are back with the fork's own releases); the Search key, synced lyrics, "Only icons on the
-    buttons", the quick settings button, and "Island" among what the
-    status group opens (a config.toml that still says it gets the dock's
-    own popup, `BatteryOpens::without_notch`). Appearance has no island
-    preview (`ISLAND_PREVIEW`).
-  - **The tabs** (row 14d): the Tabs page offers the tabs of the dock's
-    popup, and the popup shows every one switched on (`docktabs::shown`);
-    `[taskbar] tabs` is still read but no longer used. Without a notch
-    (`app::panel_ids`): Search and the Shelf are never made (their key and
-    drop target with them); the Music tab is always made, unseen, for its
-    service, and the Calendar tab always, unseen too (it waits for the
-    reminders; the calendar itself is the clock's popup); the
-    Notifications tab works unseen for the badges while it is in
-    `panels` and `[taskbar] badges` is on. The tabs button is on the dock while a tab that shows is
-    switched on (`app::dock_has_tabs`). The island's key is
-    not registered, and the audio watch runs for the dock's speaker too.
-  - **Words are typed** into a box (`Control::Text`), the first in Settings:
-    a press on it takes the keyboard there, Enter or a press elsewhere (or
-    leaving the window) saves, Esc puts the words back. A list is written
-    with commas between (`typed_value`). Nothing is written when nothing
-    changed.
-
-Looked at again: **a window minimised from its dock button** flew to the
-top of the screen or only faded, also after `HSHELL_GETMINRECT` was
-answered while the host is busy. The answer itself was in the wrong form
-(a RECT instead of four 16-bit numbers); see "A window that minimises"
-above. Waits for a build to be tried.
-
-## Not proven yet
-
-- **Step 1 compiles and its tests pass, but it has never run on a PC.** The
-  tests only cover what is worked out, not windows. It leans on things
-  nothing else here uses: a nine-grid brush, a layered window the pointer
-  goes through that is as wide as the screen, a window region that follows
-  the dock in a window that never moves, an animation on a property set.
-  Try it on both screens.
-- If the pointer ever stops reaching what is beside the floating dock,
-  `shadow = 0` takes the shadow's window away, and `autohide = true` (or
-  `width = "fit"`) gives the dock its small window back.
-- Whether the exe from GitHub runs on the PC it is meant for: it is unsigned,
-  and Windows or a policy on the PC may refuse it.
-- Notifications. Reading them needs the original's signed package and an
-  administrator's Yes once; without it everything else works.
+- The exe is unsigned, so Windows or a company's policy may refuse it.
+- Reading notifications needs the original's signed package and an
+  administrator's Yes once. All else works without.
