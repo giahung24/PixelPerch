@@ -230,7 +230,10 @@ pub fn update(dir: &Path) -> Result<(), String> {
 fn start(dir: &Path) -> Result<(), String> {
     let exe = dir.join(EXE);
     let mut run = if unsafe { IsUserAnAdmin() }.as_bool() {
-        let mut shell = Command::new("explorer.exe");
+        // By its full path: a bare name is looked for beside the setup first,
+        // in the downloads folder, and would run there as an administrator.
+        let explorer = crate::controls::system::in_windows_folder("explorer.exe").ok_or_else(|| tr("Windows' folder wasn't found").to_string())?;
+        let mut shell = Command::new(explorer);
         shell.arg(&exe);
         shell
     } else {

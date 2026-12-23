@@ -12,7 +12,7 @@ use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, SW_SHOWNORMAL, WM_CLOSE,
 };
-use windows::core::{BOOL, w};
+use windows::core::{BOOL, HSTRING, w};
 
 use super::calc::ProcId;
 
@@ -145,8 +145,10 @@ pub fn proc_id(pid: u32) -> Option<ProcId> {
     ok.then(|| ProcId { pid, create_time: filetime(created) })
 }
 
+/// Windows' own, by its full path, never one of that name beside us.
 pub fn open_task_manager() {
-    unsafe { ShellExecuteW(None, w!("open"), w!("taskmgr.exe"), None, None, SW_SHOWNORMAL) };
+    let Some(exe) = crate::controls::system::system32("taskmgr.exe") else { return };
+    unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(exe), None, None, SW_SHOWNORMAL) };
 }
 
 #[cfg(test)]

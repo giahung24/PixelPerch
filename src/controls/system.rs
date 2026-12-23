@@ -10,7 +10,7 @@ use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, WPARAM};
 use windows::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, GetSystemPowerStatus, POWERBROADCAST_SETTING, PowerSettingRegisterNotification, SYSTEM_POWER_STATUS,
 };
-use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
+use windows::Win32::System::SystemInformation::{GetSystemDirectoryW, GetSystemWindowsDirectoryW};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY,
@@ -159,6 +159,13 @@ pub fn system32(name: &str) -> Option<String> {
     let mut buf = [0u16; 260];
     let n = unsafe { GetSystemDirectoryW(Some(&mut buf)) } as usize;
     (n > 0 && n < buf.len()).then(|| format!("{}\\{name}",String::from_utf16_lossy(&buf[..n])))
+}
+
+/// `name` in the Windows folder itself (explorer.exe), as a full path too.
+pub fn in_windows_folder(name: &str) -> Option<String> {
+    let mut buf = [0u16; 260];
+    let n = unsafe { GetSystemWindowsDirectoryW(Some(&mut buf)) } as usize;
+    (n > 0 && n < buf.len()).then(|| format!("{}\\{name}", String::from_utf16_lossy(&buf[..n])))
 }
 
 pub fn set_live_captions(on: bool, procs: &mut ProcReader) {

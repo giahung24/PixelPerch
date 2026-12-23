@@ -64,7 +64,6 @@ const GLYPH_PLAY: char = '\u{E768}';
 const GLYPH_REFRESH: char = '\u{E72C}';
 /// The pulse the island's own Task Manager tab wears too.
 const GLYPH_TASK_MANAGER: char = '\u{E9D9}';
-const TASK_MANAGER_EXE: &str = "taskmgr.exe";
 
 /// A line of an app's right-click menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -161,7 +160,7 @@ impl DockLine {
     fn cmd(self) -> MenuCmd {
         match self {
             DockLine::Update => MenuCmd::Run(TrayCommand::Update),
-            DockLine::TaskManager => MenuCmd::Start(TASK_MANAGER_EXE.into()),
+            DockLine::TaskManager => MenuCmd::TaskManager,
             DockLine::Settings => MenuCmd::Run(TrayCommand::OpenSettings),
             DockLine::Pause(_) => MenuCmd::Run(TrayCommand::TogglePause),
             DockLine::Autohide(on) => MenuCmd::SetAutohide(on),
@@ -291,6 +290,8 @@ pub(super) enum MenuCmd {
     SetAutohide(bool),
     /// Start this program (one already running then shows itself).
     Start(String),
+    /// Windows' Task Manager.
+    TaskManager,
     /// Show this window, which its app hid in the tray.
     Show(isize),
     /// Type with this keyboard layout.
@@ -935,6 +936,7 @@ impl Host {
             }
             MenuCmd::Run(c) => self.tx.send(AppEvent::Run(c)),
             MenuCmd::Start(exe) => crate::controls::system::open(&exe),
+            MenuCmd::TaskManager => crate::taskmgr::endtask::open_task_manager(),
             MenuCmd::Show(h) => winwatch::show_again(h),
             MenuCmd::SetAutohide(on) => self.save("autohide", if on { "true" } else { "false" }),
             MenuCmd::Language(hkl) => {
@@ -1450,7 +1452,7 @@ mod tests {
         let lines = dock_lines(Some(false), true, true, false);
         assert_eq!(lines[0], DockLine::TaskManager);
         assert_eq!(DockLine::TaskManager.label(), "Task Manager");
-        assert!(matches!(DockLine::TaskManager.cmd(), MenuCmd::Start(ref e) if e == "taskmgr.exe"));
+        assert!(matches!(DockLine::TaskManager.cmd(), MenuCmd::TaskManager));
         // A ready update still comes first.
         assert_eq!(dock_lines(Some(false), true, true, true)[..2], [DockLine::Update, DockLine::TaskManager]);
     }
