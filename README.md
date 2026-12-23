@@ -54,8 +54,8 @@ You need Windows 11, and no administrator.
 2. Windows may say "Windows protected your PC", because the file isn't signed
    with a paid certificate. Click **More info**, then **Run anyway**.
 3. Choose a folder if you want another one, and click **Install**. It
-   installs for your account only. If Windows then asks for an administrator,
-   that is for reading notifications, which the dock doesn't need: say **No**.
+   installs for your account only. Leave the switch for unread counts off
+   unless you want them: only that asks for an administrator.
 
 PixelPier starts at once, and again each time you sign in.
 
@@ -183,8 +183,9 @@ folder, `%LOCALAPPDATA%\Programs\PixelPier\data`.
 | The icons of the websites in the AI tab | `site-icons\` |
 | What Windows' taskbar looked like, to give it back | `taskbar-hidden.txt` |
 
-Copies from password managers are encrypted so only your Windows account can
-read them, or left out, as you choose in Settings.
+The text in these files is encrypted, so only your Windows account on this PC
+can read it; pictures and `config.toml` are ordinary files. Copies from
+password managers are left out, unless Settings says to keep them.
 
 ## Build it yourself
 

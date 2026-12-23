@@ -24,15 +24,17 @@ maker receives nothing about you. What the app keeps stays in its own folder.
 All of it is in the `data` folder next to the app, and so are your settings,
 with the town you chose for the weather.
 
-**What is encrypted** for your Windows account: the links and events of the
-calendars you follow, and copies from password managers, which are kept unless
-you switch off "Keep password copies" in **Settings, Clipboard**. The rest of
-the clipboard history, notes, tasks, reminders, screen time, pictures and
-settings are ordinary files.
+**What is encrypted** for your Windows account: the text of the clipboard
+history, notes, tasks, reminders, screen time, and the links and events of the
+calendars you follow. No other account and no other PC can read them. Pictures
+(copied ones, screenshots, wallpapers) and settings are ordinary files.
+
+Copies from password managers are left out, unless you switch on "Keep
+password copies" in **Settings, Clipboard**.
 
 **If the folder is synchronised** (OneDrive, Dropbox), so are these files, and
-whoever runs that service or your work account may be able to read the ones
-that aren't encrypted. The setup's own choice,
+whoever runs that service or your work account may be able to read the
+pictures and settings. The setup's own choice,
 `%LOCALAPPDATA%\Programs\PixelPier`, is not synchronised.
 
 ## What goes online

@@ -33,7 +33,7 @@ is out, the report can be made public, with credit to you if you'd like.
   and only when you say so. The key's public half is `res/update-key.txt`.
 - The setup itself has no paid certificate, so Windows warns about it. Take it
   only from the releases page above.
-- PixelPier needs no administrator. The setup's optional step for unread
-  counts does: it adds the original project's certificate to this PC.
+- PixelPier needs no administrator. The setup's step for unread counts,
+  off unless you choose it, does: it adds the original project's certificate to this PC.
 - What PixelPier keeps stays on your PC. What does go online, and when, is in
   [PRIVACY.md](PRIVACY.md).
