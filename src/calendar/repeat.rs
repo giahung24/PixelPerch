@@ -1,6 +1,8 @@
 //! The days a repeating event falls on: RRULE of RFC 5545, for events that
 //! repeat daily or less often.
 
+use std::cell::Cell;
+
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, Weekday};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -168,8 +170,10 @@ impl Rule {
     }
 
     /// The times from `from` to `to` the rule gives to an event first on
-    /// `first`, at most `most`. `utc` tells one of them in UTC.
-    pub fn times(self, first: NaiveDateTime, from: NaiveDateTime, to: NaiveDateTime, most: usize, utc: &dyn Fn(NaiveDateTime) -> Option<NaiveDateTime>) -> Vec<NaiveDateTime> {
+    /// `first`, at most `most`. `utc` tells one of them in UTC. `left_days`
+    /// is how many days may still be looked at, for all rules of a calendar
+    /// together: counted ones start at the first, which may be long ago.
+    pub fn times(self, first: NaiveDateTime, from: NaiveDateTime, to: NaiveDateTime, most: usize, left_days: &Cell<u32>, utc: &dyn Fn(NaiveDateTime) -> Option<NaiveDateTime>) -> Vec<NaiveDateTime> {
         let r = self.filled(first.date());
         let mut left = r.count;
         let mut out = Vec::new();
@@ -186,6 +190,9 @@ impl Rule {
             if start > to.date() {
                 break;
             }
+            let days = u32::try_from((end - start).num_days()).unwrap_or(u32::MAX);
+            let Some(rest) = left_days.get().checked_sub(days) else { break };
+            left_days.set(rest);
             // The first week begins with the event: BYSETPOS counts from there.
             let start = if r.every == Every::Week { start.max(first.date()) } else { start };
             let days: Vec<NaiveDate> = start.iter_days().take_while(|d| *d < end).filter(|d| r.takes(*d)).collect();
@@ -235,7 +242,17 @@ mod tests {
     }
 
     fn ours(rule: &str, first: NaiveDateTime, from: NaiveDateTime, to: NaiveDateTime) -> Vec<NaiveDateTime> {
-        Rule::of(rule).unwrap_or_else(|| panic!("{rule}")).times(first, from, to, 1000, &Some)
+        Rule::of(rule).unwrap_or_else(|| panic!("{rule}")).times(first, from, to, 1000, &Cell::new(u32::MAX), &Some)
+    }
+
+    #[test]
+    fn a_calendar_made_to_keep_us_busy_is_given_up() {
+        let rule = "FREQ=DAILY;COUNT=999999";
+        let left = Cell::new(100);
+        let got = Rule::of(rule).unwrap().times(at(1900, 1, 1), at(2026, 1, 1), at(2026, 2, 1), 1000, &left, &Some);
+        assert!(got.is_empty() && left.get() == 0);
+        // With days enough it is counted from its first, long ago or not.
+        assert_eq!(ours(rule, at(1900, 1, 1), at(2026, 1, 1), at(2026, 1, 3)).len(), 3);
     }
 
     #[test]

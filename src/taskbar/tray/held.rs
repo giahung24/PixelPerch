@@ -20,11 +20,11 @@ use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateIconFromResourceEx, FindWindowExW, GetShellWindow, GetWindowThreadProcessId, HICON, HWND_MESSAGE, IMAGE_ICON, LR_DEFAULTCOLOR, LR_DEFAULTSIZE, LoadImageW,
     PostMessageW, RegisterWindowMessageW,
-    SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_COPYDATA, WM_MOUSEMOVE, WM_USER,
+    SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_COPYDATA, WM_APP, WM_MOUSEMOVE, WM_USER,
 };
 
 use super::click::VERSION_3;
-use super::host::{DATA_ICON_RECT, FIRST_REGISTERED, Icon, OwnedIcon, QUERY_SIZE};
+use super::host::{DATA_ICON_RECT, Icon, OwnedIcon, QUERY_SIZE};
 use super::parse::{TrayId, icon_query};
 use super::settings::{IconSetting, read_look};
 use super::{trace, wide_handle};
@@ -65,10 +65,15 @@ fn file_of(s: &IconSetting) -> &str {
     s.exe.rsplit(['\\', '/']).next().unwrap_or_default()
 }
 
+/// Where apps choose that message from: just after WM_USER or WM_APP. Trying
+/// every number up to 0xC000 sent an administrator's app some 48,000, which
+/// security software may take for an attack.
+const CLICK_MESSAGES: [std::ops::Range<u32>; 2] = [WM_USER..0xC00, WM_APP..0x8400];
+
 /// The message an icon's app takes its clicks as, given which messages
 /// Windows lets through to it: the icon's own is the only one opened.
 pub fn click_message(lets_in: &mut dyn FnMut(u32) -> bool) -> Option<u32> {
-    let mut open = (WM_USER..FIRST_REGISTERED).filter(|&m| lets_in(m));
+    let mut open = CLICK_MESSAGES.into_iter().flatten().filter(|&m| lets_in(m));
     let first = open.next()?;
     open.next().is_none().then_some(first)
 }
@@ -437,7 +442,10 @@ mod tests {
     #[test]
     fn the_one_message_let_in_is_the_icons() {
         assert_eq!(click_message(&mut |m| m == 0xB00), Some(0xB00));
-        assert_eq!(click_message(&mut |_| false), None);
+        assert_eq!(click_message(&mut |m| m == 0x8065), Some(0x8065));
+        let mut tried = 0;
+        assert_eq!(click_message(&mut |_| { tried += 1; false }), None);
+        assert!(tried < 4000);
         // An app that takes anything: none can be told apart, and it isn't
         // flooded with guesses.
         let mut sent = 0;

@@ -9,7 +9,7 @@ use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow, SW_SHOWNORMAL};
 use windows::core::{GUID, HSTRING, PCWSTR, w};
 
-use super::jumplist::{expand_env, resolve_indirect_string};
+use super::jumplist::{expand_env, on_this_pc, resolve_indirect_string};
 
 const APP_MODEL: GUID = GUID::from_u128(0x9f4c2855_9f79_4b39_a8d0_e1d42de1d5f3);
 const PKEY_RELAUNCH_COMMAND: PROPERTYKEY = PROPERTYKEY { fmtid: APP_MODEL, pid: 2 };
@@ -30,6 +30,7 @@ pub fn of_window(hwnd: isize) -> Option<(Launch, Option<String>)> {
         let store: IPropertyStore = SHGetPropertyStoreForWindow(HWND(hwnd as *mut _)).ok()?;
         let cmd = store.GetValue(&PKEY_RELAUNCH_COMMAND).ok()?.to_string();
         let (file, args) = split_command(&cmd)?;
+        let file = program(&file)?;
         let name = store.GetValue(&PKEY_RELAUNCH_NAME).ok().map(|v| resolve_indirect_string(&v.to_string())).filter(|s| !s.is_empty());
         Some((Launch { file, args }, name))
     }
@@ -55,6 +56,16 @@ fn icon_resource(res: &str) -> Option<(String, i32)> {
     };
     let path = expand_env(path.trim().trim_matches('"'));
     (!path.is_empty()).then_some((path, index))
+}
+
+/// The program a window names, when it is one on this PC by its full path:
+/// any window can name anything, and a click would run it. Without one the
+/// app is started as any other.
+fn program(file: &str) -> Option<String> {
+    let file = expand_env(file);
+    let b = file.as_bytes();
+    let whole = b.len() > 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\';
+    (whole && !file.contains("..") && file.to_ascii_lowercase().ends_with(".exe") && on_this_pc(&file)).then_some(file)
 }
 
 /// A command line's program and the rest.
@@ -91,6 +102,15 @@ mod tests {
         assert_eq!(icon_resource(r#""C:\A, B\app.exe",-101"#), Some((r"C:\A, B\app.exe".into(), -101)));
         assert_eq!(icon_resource(r"C:\A, B\x.ico"), Some((r"C:\A, B\x.ico".into(), 0)));
         assert_eq!(icon_resource(""), None);
+    }
+
+    #[test]
+    fn only_a_program_on_this_pc_is_run_for_a_window() {
+        for bad in ["powershell.exe", r"\\server\share\x.exe", r"C:\x.bat", r"C:\a\..\x.exe", "ms-settings:", r"C:x.exe", ""] {
+            assert_eq!(program(bad), None, "{bad}");
+        }
+        let edge = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge_proxy.exe";
+        assert_eq!(program(edge).as_deref(), Some(edge));
     }
 
     #[test]

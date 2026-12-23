@@ -3,6 +3,7 @@
 //! by `repeat`. Times come out in local minutes since 1970, as
 //! reminders count them (see `remind::now`).
 
+use std::cell::Cell;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -13,6 +14,9 @@ use super::zone::Named;
 
 /// The most times one repeating event is laid out.
 const MOST_TIMES: usize = 1000;
+/// Days looked at for all repeating events of a calendar together: enough for
+/// thousands of them, about a second's work.
+const MOST_DAYS: u32 = 20_000_000;
 /// The most events read from one file, and kept from it.
 const MOST_EVENTS: usize = 20_000;
 /// Years outside these are taken for "never" or a mistake, and left out.
@@ -46,10 +50,11 @@ pub fn read(text: &str, from: i64, to: i64, local: &dyn Fn(DateTime<Utc>) -> Nai
     // Times of repeating events moved elsewhere, by event.
     let moved: HashSet<(String, i64)> =
         raws.iter().filter(|r| !r.uid.is_empty()).filter_map(|r| Some((r.uid.clone(), r.recurrence_id?.local(local)?))).collect();
+    let left_days = Cell::new(MOST_DAYS);
     let mut out: Vec<Event> = raws
         .iter()
         .filter(|r| !r.cancelled)
-        .flat_map(|r| r.times(from, to, local).into_iter().filter(|e| r.recurrence_id.is_some() || !moved.contains(&(r.uid.clone(), e.start))))
+        .flat_map(|r| r.times(from, to, &left_days, local).into_iter().filter(|e| r.recurrence_id.is_some() || !moved.contains(&(r.uid.clone(), e.start))))
         .filter(|e| e.start < to && e.end.max(e.start + 1) > from)
         .take(MOST_EVENTS)
         .collect();
@@ -238,13 +243,13 @@ impl Raw {
     }
 
     /// Its times that may touch `from..to`.
-    fn times(&self, from: i64, to: i64, local: &dyn Fn(DateTime<Utc>) -> NaiveDateTime) -> Vec<Event> {
+    fn times(&self, from: i64, to: i64, left_days: &Cell<u32>, local: &dyn Fn(DateTime<Utc>) -> NaiveDateTime) -> Vec<Event> {
         let length = self.length(local);
         let event = |w: When| {
             let start = w.local(local)?;
             Some(Event { title: self.title.clone(), start, end: start.saturating_add(length), all_day: w.date })
         };
-        let starts = self.rule.as_deref().filter(|_| self.recurrence_id.is_none()).and_then(|r| self.repeats(r, from - length, to));
+        let starts = self.rule.as_deref().filter(|_| self.recurrence_id.is_none()).and_then(|r| self.repeats(r, from - length, to, left_days));
         match starts {
             Some(list) => list.into_iter().filter_map(event).collect(),
             // Once (or a rule `repeat` can't follow).
@@ -253,7 +258,7 @@ impl Raw {
     }
 
     /// The times a repeating event starts between `from` and `to`.
-    fn repeats(&self, rule: &str, from: i64, to: i64) -> Option<Vec<When>> {
+    fn repeats(&self, rule: &str, from: i64, to: i64, left_days: &Cell<u32>) -> Option<Vec<When>> {
         let rule = Rule::of(rule)?;
         let zone = self.start.zone;
         let skipped: HashSet<NaiveDateTime> = self.skipped.iter().filter_map(|s| s.on_clocks_of(zone)).collect();
@@ -263,7 +268,7 @@ impl Raw {
         };
         // Wide of the window: local time is at most a day from UTC.
         let edge = |m: i64| Some(Utc.timestamp_opt(m * 60, 0).single()?.naive_utc());
-        let times = rule.times(self.start.at, edge(from - DAY_MIN)?, edge(to + DAY_MIN)?, MOST_TIMES, &in_utc);
+        let times = rule.times(self.start.at, edge(from - DAY_MIN)?, edge(to + DAY_MIN)?, MOST_TIMES, left_days, &in_utc);
         Some(times.into_iter().filter(|at| !skipped.contains(at)).map(|at| When { at, zone, date: self.start.date }).collect())
     }
 }

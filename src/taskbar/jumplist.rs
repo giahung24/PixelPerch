@@ -1043,7 +1043,7 @@ fn stays_inside(rel: &str) -> bool {
 
 /// Whether `path` is on one of this PC's own drives. One on the network can
 /// take seconds to answer, and the dock would stand still meanwhile.
-fn on_this_pc(path: &str) -> bool {
+pub(super) fn on_this_pc(path: &str) -> bool {
     let mut c = path.chars();
     let (Some(d), Some(':')) = (c.next().filter(char::is_ascii_alphabetic), c.next()) else {
         return !path.starts_with(['\\', '/']);
@@ -1112,6 +1112,9 @@ fn resolve_uwp_logo(uri: &str, aumid: &str) -> Option<String> {
         return None;
     }
     let family = aumid.split('!').next()?;
+    if !stays_inside(family) || family.contains(['\\', '/']) {
+        return None;
+    }
     let base = if trimmed.to_ascii_lowercase().starts_with("ms-appdata:") {
         let local = std::env::var("LOCALAPPDATA").ok()?;
         resolve_ms_appdata(trimmed, &local, family)?
@@ -1122,6 +1125,10 @@ fn resolve_uwp_logo(uri: &str, aumid: &str) -> Option<String> {
     } else {
         PathBuf::from(expand_env(trimmed))
     };
+    // Asking for a file on the network would also sign in to that server.
+    if !on_this_pc(&base.to_string_lossy()) {
+        return None;
+    }
     scaled_asset_candidates(&base)
         .into_iter()
         .find(|p| p.is_file())

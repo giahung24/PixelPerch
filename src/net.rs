@@ -5,7 +5,7 @@
 use windows::Foundation::Uri;
 use windows::Storage::Streams::{DataReader, InputStreamOptions};
 use windows::Web::Http::Filters::{HttpBaseProtocolFilter, HttpCacheReadBehavior, HttpCacheWriteBehavior, HttpCookieUsageBehavior};
-use windows::Web::Http::{HttpClient, HttpCompletionOption, HttpResponseMessage};
+use windows::Web::Http::{HttpClient, HttpCompletionOption};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::core::{HSTRING, Result};
 
@@ -14,6 +14,8 @@ use crate::log;
 const USER_AGENT: &str = "PixelPerch";
 /// Larger answers are refused.
 const MAX_BYTES: u32 = 40 * 1024 * 1024;
+/// The same for JSON, which is far smaller.
+const MAX_JSON: u32 = 8 * 1024 * 1024;
 
 pub struct Net(HttpClient);
 
@@ -33,16 +35,11 @@ impl Net {
         Ok(Net(client))
     }
 
-    /// The answer, when the server gave one ("not found" and the like: `None`).
-    fn get(&self, url: &str) -> Result<Option<HttpResponseMessage>> {
-        let resp = self.0.GetAsync(&Uri::CreateUri(&HSTRING::from(url))?)?.join()?;
-        Ok(resp.IsSuccessStatusCode()?.then_some(resp))
-    }
-
+    /// The JSON a server answered with; `None` when it gave none.
     pub fn json(&self, url: &str) -> Result<Option<serde_json::Value>> {
-        let Some(resp) = self.get(url)? else { return Ok(None) };
-        let body = resp.Content()?.ReadAsStringAsync()?.join()?;
-        Ok(serde_json::from_str(&body.to_string_lossy()).ok())
+        let Some(bytes) = self.bytes_up_to(url, MAX_JSON)? else { return Ok(None) };
+        // Some servers put a byte order mark in front.
+        Ok(serde_json::from_slice(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes)).ok())
     }
 
     pub fn bytes(&self, url: &str) -> Result<Option<Vec<u8>>> {
