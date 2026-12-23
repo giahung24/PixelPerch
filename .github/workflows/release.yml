@@ -12,6 +12,10 @@
 # scripts/make-keys.ps1 writes it). It is never in the repository, and its
 # public half is res/update-key.txt: sign-update.ps1 refuses another key.
 # Only this workflow may write to the repository, and only releases.
+#
+# As it holds the key it takes nothing it needn't: no cache another run could
+# have filled, the one action by its commit, the crates exactly as Cargo.lock
+# names them, and names from outside as variables, never pasted into a script.
 name: release
 
 on:
@@ -33,22 +37,29 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: The version
         id: version
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           $toml = Get-Content Cargo.toml -Raw
-          if ("${{ github.ref_type }}" -eq 'tag') {
-            $v = "${{ github.ref_name }}".TrimStart('v')
+          if ($env:REF_TYPE -eq 'tag') {
+            $v = $env:REF_NAME.TrimStart('v')
+            if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "A version is X.Y.Z, not $v" }
             # The app compares this with what a release offers.
             $toml = [regex]::Replace($toml, '(?m)^version = "[^"]+"', "version = `"$v`"", 1)
             [IO.File]::WriteAllText("$PWD\Cargo.toml", $toml)
+            # Cargo.lock names it too, and the build takes that as it is.
+            cargo update --workspace
+            if ($LASTEXITCODE) { throw 'Cargo.lock was not updated' }
           } else {
             $v = [regex]::Match($toml, '(?m)^version = "([^"]+)"').Groups[1].Value
           }
@@ -61,17 +72,15 @@ jobs:
 
       - name: The newest stable Rust
         run: rustup update stable --no-self-update
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: release
 
       - name: Build
-        run: cargo build --release
+        run: cargo build --release --locked
 
       - name: Sign
         shell: pwsh
         env:
           UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           if (-not $env:UPDATE_KEY) { throw 'The repository secret UPDATE_KEY is missing' }
           New-Item -ItemType Directory -Force dist | Out-Null
@@ -81,7 +90,7 @@ jobs:
           New-Item -ItemType Directory -Force $keys | Out-Null
           [IO.File]::WriteAllText((Join-Path $keys 'update-key.txt'), $env:UPDATE_KEY.Trim())
           try {
-            powershell -ExecutionPolicy Bypass -File scripts\sign-update.ps1 -File dist\PixelPier-Setup.exe -Version ${{ steps.version.outputs.version }} -Out dist\update.json -Keys $keys
+            powershell -ExecutionPolicy Bypass -File scripts\sign-update.ps1 -File dist\PixelPier-Setup.exe -Version $env:VERSION -Out dist\update.json -Keys $keys
             if ($LASTEXITCODE) { throw 'Signing failed' }
           } finally {
             Remove-Item -Recurse -Force $keys
@@ -92,10 +101,12 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
-          $tag = "v${{ steps.version.outputs.version }}"
-          $notes = if ("${{ github.ref_type }}" -eq 'tag') { git tag -l --format='%(contents)' $tag } else { Get-Content .github\release-notes.md -Raw -ErrorAction SilentlyContinue }
+          $tag = "v$env:VERSION"
+          $notes = if ($env:REF_TYPE -eq 'tag') { git tag -l --format='%(contents)' $tag } else { Get-Content .github\release-notes.md -Raw -ErrorAction SilentlyContinue }
           if (-not "$notes".Trim()) { $notes = "PixelPier $tag" }
           [IO.File]::WriteAllText("$env:RUNNER_TEMP\notes.md", "$notes")
           # The tag is made here, on the commit that was built.
-          gh release create $tag dist\PixelPier-Setup.exe dist\update.json --target ${{ github.sha }} --title "PixelPier $tag" --notes-file "$env:RUNNER_TEMP\notes.md" --latest
+          gh release create $tag dist\PixelPier-Setup.exe dist\update.json --target $env:GITHUB_SHA --title "PixelPier $tag" --notes-file "$env:RUNNER_TEMP\notes.md" --latest
