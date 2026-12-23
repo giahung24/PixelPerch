@@ -68,7 +68,9 @@ impl Page {
         if build() < WINDOWS_11 {
             return Page::Trouble(tr("PixelPier needs Windows 11.").into());
         }
-        Page::Install { dir: install::default_dir(), notifications: true }
+        // Off unless asked for (this fork): it takes an administrator, and the
+        // original project's certificate, for the unread counts alone.
+        Page::Install { dir: install::default_dir(), notifications: false }
     }
 
     pub fn remove(dir: PathBuf) -> Page {
