@@ -1,7 +1,6 @@
-Tray icons that show where they are going.
+Fixes dragging a tray icon from the dock into "^".
 
-- An icon dragged between the dock and "^" is shown in its new place while you hold it, the others making way, and its old place stays empty until you let go. The words that covered the icons are gone.
-- Dragging an icon off the dock opens "^" when it was closed, so you can choose its place there.
-- The hidden icons are the same size over the flat dock as over the separate pieces.
+- In 0.0.13 an icon dragged into the open "^" stuck where it first landed, and left an empty place on the dock. It now follows the pointer until you let go.
+- "^" grows and shrinks where it is when icons come or go, instead of closing and opening again.
 
 With an earlier version installed, PixelPier offers this one by itself within ten minutes.
