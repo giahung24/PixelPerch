@@ -1,7 +1,8 @@
 # Waiting to be tried
 
 A temporary list, for tracing a bug back to its commit. Delete it once all of
-it has been tried on the PC.
+it has been tried on the PC. All of it is in the build of run 51288105034, not
+released yet.
 
 | Commit | Row | What | Watch for |
 |---|---|---|---|
