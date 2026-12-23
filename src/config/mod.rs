@@ -466,6 +466,7 @@ pub struct ClipboardCfg {
     pub enabled: bool,
     pub max_items: usize,
     /// Also keep copies from password managers (masked, encrypted on disk).
+    /// Off unless asked for (this fork): they ask not to be kept.
     pub capture_private: bool,
     /// Clicking a card also pastes it into the app you were typing in.
     pub paste_on_click: bool,
@@ -475,7 +476,7 @@ pub struct ClipboardCfg {
 
 impl Default for ClipboardCfg {
     fn default() -> Self {
-        Self { enabled: true, max_items: 200, capture_private: !crate::store::STORE, paste_on_click: true, skip_apps: Vec::new() }
+        Self { enabled: true, max_items: 200, capture_private: false, paste_on_click: true, skip_apps: Vec::new() }
     }
 }
 

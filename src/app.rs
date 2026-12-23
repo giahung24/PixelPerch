@@ -526,6 +526,8 @@ impl App {
         crate::calendar::feeds::set_notes(cfg.calendar.notes);
         crate::music::session::set_player(&cfg.music.player);
         crate::music::session::set_skip(&cfg.music.skip);
+        // Before a tab reads its file.
+        crate::kept::seal_old(&config::data_dir());
         let panels = arrange_panels(&panel_ids(&cfg), Vec::new(), &tx);
         config::watch::spawn(config::data_dir(), tx.clone());
         // Switched off in the config: it starts as after "Pause notch".

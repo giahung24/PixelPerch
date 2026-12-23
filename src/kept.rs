@@ -8,23 +8,40 @@ use serde::de::DeserializeOwned;
 
 use crate::clipboard::secret::protect;
 use crate::log;
-use crate::store::STORE;
 
 /// In front of a file that only this Windows account can read.
 const SEALED: &[u8] = b"sealed:";
 
-/// Writes `file` whole or not at all. The Store asks for encryption, so its
-/// copy seals everything for this Windows account.
+/// Writes `file` whole or not at all, sealed for this Windows account in
+/// every copy (this fork; the original only in the Store's): the data folder
+/// may lie in one that is synchronised, such as a company's OneDrive.
 pub fn write(file: &Path, bytes: Vec<u8>) -> io::Result<()> {
-    if STORE { write_sealed(file, &bytes) } else { put(file, &bytes) }
+    write_sealed(file, &bytes)
 }
 
-/// The same, for this Windows account's eyes only in every copy.
+/// The text files in the data folder that hold what people write, copy or do.
+const TEXTS: [&str; 8] =
+    ["clipboard/history.json", "notes.json", "todos.json", "reminders.json", "screentime.json", "calendars.json", "shelf.json", "search.json"];
+
+/// Seals the files an earlier version left readable, once, before any tab
+/// reads them (also those of tabs that are switched off).
+pub fn seal_old(data: &Path) {
+    for file in TEXTS.iter().map(|f| data.join(f)) {
+        let Ok(bytes) = std::fs::read(&file) else { continue };
+        if !bytes.starts_with(SEALED)
+            && let Err(e) = write_sealed(&file, &bytes)
+        {
+            log::debug(&format!("{} stays readable: {e}", file.display()));
+        }
+    }
+}
+
 pub fn write_sealed(file: &Path, bytes: &[u8]) -> io::Result<()> {
     put(file, &sealed(bytes).ok_or_else(|| io::Error::other("not encrypted"))?)
 }
 
-fn put(file: &Path, bytes: &[u8]) -> io::Result<()> {
+/// For what tells nothing about anybody (a website's icon): not sealed.
+pub fn put(file: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut new = file.as_os_str().to_owned();
     new.push(".tmp");
     std::fs::write(&new, bytes)?;
@@ -84,6 +101,24 @@ mod tests {
         assert!(!String::from_utf8_lossy(&std::fs::read(&file).unwrap()).contains("secret"));
         assert_eq!(load::<Vec<String>>(&file), ["secret"]);
         std::fs::remove_file(&file).unwrap();
+    }
+
+    #[test]
+    fn files_from_an_earlier_version_are_sealed_and_read_as_before() {
+        let data = std::env::temp_dir().join(format!("pixelperch-seal-old-{}", std::process::id()));
+        std::fs::create_dir_all(data.join("clipboard")).unwrap();
+        for f in ["notes.json", "clipboard/history.json"] {
+            std::fs::write(data.join(f), r#"["secret"]"#).unwrap();
+        }
+        for _ in 0..2 {
+            seal_old(&data);
+            for f in ["notes.json", "clipboard/history.json"] {
+                assert!(std::fs::read(data.join(f)).unwrap().starts_with(SEALED));
+                assert_eq!(load::<Vec<String>>(&data.join(f)), ["secret"]);
+            }
+        }
+        assert!(!data.join("todos.json").exists(), "none is made");
+        std::fs::remove_dir_all(&data).unwrap();
     }
 
     #[test]

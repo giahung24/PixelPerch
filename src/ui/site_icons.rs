@@ -88,7 +88,7 @@ fn icon_of(host: &str) -> Option<((u32, u32), Vec<u8>)> {
         if let Some(folder) = file.parent() {
             let _ = std::fs::create_dir_all(folder);
         }
-        if let Err(e) = crate::kept::write(&file, bytes) {
+        if let Err(e) = crate::kept::put(&file, &bytes) {
             log::debug(&format!("site icon not kept: {e}"));
         }
         return Some(((w, h), pixels));
