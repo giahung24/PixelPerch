@@ -1,6 +1,6 @@
-Fixes dragging a tray icon from the dock into "^".
+See which apps have several windows, and turn the dock on again from the tray.
 
-- In 0.0.13 an icon dragged into the open "^" stuck where it first landed, and left an empty place on the dock. It now follows the pointer until you let go.
-- "^" grows and shrinks where it is when icons come or go, instead of closing and opening again.
+- The mark under an app's icon has a dot more for a second window, and two for three or more.
+- While Windows' taskbar is shown, the menu of PixelPier's tray icon has "Use PixelPier's taskbar" to bring the dock back.
 
 With an earlier version installed, PixelPier offers this one by itself within ten minutes.
