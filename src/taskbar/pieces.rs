@@ -391,7 +391,7 @@ mod tests {
             chevron: Some(false),
             desktop: true,
             desktop_line: true,
-            tasks: vec![TaskCell { icon: None, large: None, running: true, active: false, flashing: false, badge: None }],
+            tasks: vec![TaskCell { icon: None, large: None, windows: 1, active: false, flashing: false, badge: None }],
         }
     }
 

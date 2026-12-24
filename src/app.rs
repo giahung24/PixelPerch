@@ -2085,14 +2085,20 @@ impl App {
             },
             TrayCommand::Quit => self.quit(),
             TrayCommand::Update => self.install_update(),
-            TrayCommand::ShowWindowsTaskbar => match crate::settings::edit::save_key("taskbar", "enabled", "false") {
-                // Act at once; the config watcher's reload then finds nothing to change.
-                Ok(cfg) => taskbar::sync(&cfg, &self.dev, &self.tx),
-                Err(e) => {
-                    log::debug(&format!("taskbar off failed: {e}"));
-                    self.push_popup(PopupKind::Error(e));
-                }
-            },
+            TrayCommand::ShowWindowsTaskbar => self.switch_dock(false),
+            TrayCommand::UseOurTaskbar => self.switch_dock(true),
+        }
+    }
+
+    /// Our taskbar in place of Windows', or Windows' again.
+    fn switch_dock(&mut self, on: bool) {
+        match crate::settings::edit::save_key("taskbar", "enabled", if on { "true" } else { "false" }) {
+            // Act at once; the config watcher's reload then finds nothing to change.
+            Ok(cfg) => taskbar::sync(&cfg, &self.dev, &self.tx),
+            Err(e) => {
+                log::debug(&format!("taskbar switch failed: {e}"));
+                self.push_popup(PopupKind::Error(e));
+            }
         }
     }
 

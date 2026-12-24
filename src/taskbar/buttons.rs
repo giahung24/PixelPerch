@@ -451,7 +451,7 @@ impl Host {
                 icon,
                 large,
                 badge: if self.cfg.badges { badges::mark(self.badges.count(&self.app_ids(g)), g.flashing) } else { None },
-                running: !g.windows.is_empty(),
+                windows: g.windows.len(),
                 active: active.is_some_and(|a| g.windows.contains(&a)),
                 flashing: g.flashing,
             });

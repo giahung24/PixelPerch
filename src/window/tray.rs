@@ -20,6 +20,8 @@ pub enum TrayCommand {
     Quit,
     /// Turn our taskbar off and give Windows' back.
     ShowWindowsTaskbar,
+    /// Turn ours on again (this fork).
+    UseOurTaskbar,
     /// Put the fetched update in place.
     Update,
 }
@@ -30,20 +32,20 @@ const ID_RESTART: u32 = 3;
 const ID_QUIT: u32 = 4;
 const ID_SHOW_TASKBAR: u32 = 5;
 const ID_UPDATE: u32 = 6;
+const ID_USE_OURS: u32 = 7;
 /// A separator line in `menu_items`.
 const SEPARATOR: u32 = 0;
 
 /// The menu's entries, top to bottom: (command id, label); id 0 is a
-/// separator. "Show Windows taskbar" appears only while our bar replaces it,
-/// "Install update" only when there is one.
+/// separator. "Show Windows taskbar" stands there while our bar replaces it,
+/// and the way back to ours while it doesn't; "Install update" only when
+/// there is one.
 pub fn menu_items(paused: Option<bool>, taskbar: bool, update: bool) -> Vec<(u32, &'static str)> {
     let mut items = if update { vec![(ID_UPDATE, tr("Install update")), (SEPARATOR, "")] } else { Vec::new() };
     items.push((ID_SETTINGS, tr("Settings")));
     // `paused` is none without a notch (this fork): nothing to pause or show.
     items.extend(paused.map(|p| (ID_PAUSE, if p { tr("Show notch") } else { tr("Pause notch") })));
-    if taskbar {
-        items.push((ID_SHOW_TASKBAR, tr("Show Windows taskbar")));
-    }
+    items.push(if taskbar { (ID_SHOW_TASKBAR, tr("Show Windows taskbar")) } else { (ID_USE_OURS, tr("Use PixelPier's taskbar")) });
     items.extend([(SEPARATOR, ""), (ID_RESTART, tr("Restart")), (ID_QUIT, tr("Quit"))]);
     items
 }
@@ -144,6 +146,7 @@ impl Tray {
                 ID_RESTART => Some(TrayCommand::Restart),
                 ID_QUIT => Some(TrayCommand::Quit),
                 ID_SHOW_TASKBAR => Some(TrayCommand::ShowWindowsTaskbar),
+                ID_USE_OURS => Some(TrayCommand::UseOurTaskbar),
                 ID_UPDATE => Some(TrayCommand::Update),
                 _ => None,
             }
@@ -196,9 +199,10 @@ mod tests {
     }
 
     #[test]
-    fn app_menu_offers_show_windows_taskbar_only_with_the_bar_on() {
-        assert!(menu_items(Some(false), true, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
-        assert!(!menu_items(Some(false), false, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
+    fn the_menu_offers_the_taskbar_that_isnt_shown() {
+        let offers = |bar, words: &str| menu_items(None, bar, false).iter().any(|(_, s)| *s == words);
+        assert!(offers(true, "Show Windows taskbar") && !offers(true, "Use PixelPier's taskbar"));
+        assert!(offers(false, "Use PixelPier's taskbar") && !offers(false, "Show Windows taskbar"));
         assert!(menu_items(Some(true), false, false).iter().any(|(_, s)| *s == "Show notch"));
         // Without a notch the menu says nothing of one.
         assert!(!menu_items(None, false, false).iter().any(|(_, s)| s.contains("notch")));

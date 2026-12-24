@@ -107,6 +107,10 @@ const CHEVRON: f32 = 12.0;
 const PILL_THICK: f32 = 3.0;
 const PILL_RUNNING: f32 = 6.0;
 const PILL_ACTIVE: f32 = 16.0;
+/// After it a dot for each further window, up to this many (this fork):
+/// more can't be told apart at a glance.
+const MORE_DOTS: usize = 2;
+const DOT_GAP: f32 = 3.0;
 /// Behind the app in front, and behind one asking for attention.
 const ACTIVE_ALPHA: u8 = 0x1E;
 const FLASH_ALPHA: u8 = 0x60;
@@ -306,7 +310,8 @@ pub struct TaskCell {
     /// Unread notifications, as its badge says it; empty: a dot (see
     /// `badges::mark`).
     pub badge: Option<String>,
-    pub running: bool,
+    /// How many windows it has open (here, with each screen's apart).
+    pub windows: usize,
     /// One of its windows is in front.
     pub active: bool,
     /// One of its windows asks for attention.
@@ -1654,10 +1659,13 @@ fn task(p: &mut Painter, cell: RectF, t: &TaskCell, accent: Rgba, look: &Look) {
         p.round_rect(r, BADGE_H / 2.0, BADGE_COLOR);
         p.text(n, r, &st);
     }
-    if t.running {
+    if t.windows > 0 {
         let c = if t.active { accent } else { theme.subtext };
-        let pill = pill_rect(cell, side, t.active, zoom);
+        let (pill, dots) = running_mark(pill_rect(cell, side, t.active, zoom), side, t.windows);
         p.round_rect(pill, PILL_THICK / 2.0, c);
+        for d in dots {
+            p.round_rect(d, PILL_THICK / 2.0, theme.subtext);
+        }
     }
 }
 
@@ -1798,6 +1806,19 @@ fn pill_rect(cell: RectF, side: Side, active: bool, zoom: f32) -> RectF {
         let y = if side == Side::Top { cell.y + inset } else { cell.y + cell.h - inset - PILL_THICK };
         RectF { x: cell.x + (cell.w - len) / 2.0, y, w: len, h: PILL_THICK }
     }
+}
+
+/// The mark of an app with `windows` open: the running pill alone for one,
+/// and dots after it for more. Together they stand where `pill` alone would.
+fn running_mark(pill: RectF, side: Side, windows: usize) -> (RectF, Vec<RectF>) {
+    let n = windows.saturating_sub(1).min(MORE_DOTS);
+    let step = PILL_THICK + DOT_GAP;
+    let vertical = side.is_vertical();
+    let along = |r: RectF, by: f32| if vertical { RectF { y: r.y + by, ..r } } else { RectF { x: r.x + by, ..r } };
+    let pill = along(pill, -(n as f32 * step) / 2.0);
+    let len = if vertical { pill.h } else { pill.w };
+    let dot = RectF { w: PILL_THICK, h: PILL_THICK, ..pill };
+    (pill, (0..n).map(|k| along(dot, len + DOT_GAP + k as f32 * step)).collect())
 }
 
 /// The Start squares' colours: top left, top right, bottom left, bottom right.
@@ -2112,7 +2133,7 @@ mod tests {
             battery: Some((80, true)), net: Some(Net::Wired), net_rates: Some((1.0, 2.0)),
             sound: Some(Sound::of(0.5, false)), quick: true, tabs: true, tray: vec![None], chevron: Some(false),
             desktop: true, desktop_line: true,
-            tasks: vec![TaskCell { icon: None, large: None, running: true, active: false, flashing: false, badge: None }],
+            tasks: vec![TaskCell { icon: None, large: None, windows: 1, active: false, flashing: false, badge: None }],
         };
         let main = make().with_tray(true);
         let second = make().with_tray(false);
@@ -2261,6 +2282,23 @@ mod tests {
     }
 
     #[test]
+    fn an_app_with_several_windows_has_dots_after_its_pill() {
+        let pill = RectF { x: 115.0, y: 35.5, w: 6.0, h: 3.0 };
+        assert_eq!(running_mark(pill, Side::Bottom, 1), (pill, vec![]));
+        let (two, dots) = running_mark(pill, Side::Bottom, 2);
+        assert_eq!((two.x, dots.len()), (112.0, 1));
+        assert_eq!(dots[0], RectF { x: 121.0, y: 35.5, w: 3.0, h: 3.0 });
+        // Three and thirty look the same, and the mark stays centred.
+        let (many, dots) = running_mark(pill, Side::Bottom, 30);
+        assert_eq!(running_mark(pill, Side::Bottom, 3), (many, dots.clone()));
+        assert_eq!(dots.len(), 2);
+        assert_eq!(many.x - 100.0, 136.0 - (dots[1].x + dots[1].w));
+        // Down a side it runs down.
+        let (_, dots) = running_mark(RectF { x: 1.5, y: 110.0, w: 3.0, h: 16.0 }, Side::Left, 2);
+        assert_eq!(dots[0], RectF { x: 1.5, y: 126.0, w: 3.0, h: 3.0 });
+    }
+
+    #[test]
     fn a_cell_maps_to_screen_pixels_from_the_window_corner() {
         let win = RectI { left: 10, top: 447, right: 70, bottom: 633 };
         let cell = RectF { x: 0.0, y: 50.0, w: 48.0, h: 44.0 };
@@ -2290,11 +2328,11 @@ mod tests {
     /// The dock with made-up apps, at the bottom of `h` DIP.
     fn picture(name: &str, h: f32, lens: impl Fn(f32) -> Lens) {
         use crate::ui::painter::shot;
-        let app = |p: &mut Painter, glyph, c, (running, active), badge: Option<&str>| TaskCell {
+        let app = |p: &mut Painter, glyph, c, (windows, active), badge: Option<&str>| TaskCell {
             icon: Some(shot::app_icon(p, 40, glyph, c)),
             large: Some(shot::app_icon(p, 80, glyph, c)),
             badge: badge.map(Into::into),
-            running,
+            windows,
             active,
             flashing: false,
         };
@@ -2308,14 +2346,14 @@ mod tests {
         let parts = layout_dock(thick, 1200.0, false, contents, BUTTON_W).moved(0.0, h - thick);
         shot::clear(name, w as u32, h as u32, |p| {
             let tasks = vec![
-                app(p, '\u{E8B7}', Rgba(0xEA, 0xB3, 0x08, 0xFF), (true, false), None),
-                app(p, '\u{E774}', Rgba(0x3B, 0x82, 0xF6, 0xFF), (true, true), None),
-                app(p, '\u{E715}', Rgba(0x0E, 0xA5, 0xA5, 0xFF), (true, false), Some("3")),
-                app(p, '\u{E8D6}', Rgba(0xF9, 0x73, 0x55, 0xFF), (true, false), None),
-                app(p, '\u{E91B}', Rgba(0xA8, 0x55, 0xF7, 0xFF), (false, false), None),
-                app(p, '\u{E70B}', Rgba(0x64, 0x74, 0x8B, 0xFF), (false, false), None),
-                app(p, '\u{E756}', Rgba(0x22, 0x2A, 0x3A, 0xFF), (true, false), None),
-                app(p, '\u{E7FC}', Rgba(0x22, 0xC5, 0x5E, 0xFF), (false, false), None),
+                app(p, '\u{E8B7}', Rgba(0xEA, 0xB3, 0x08, 0xFF), (3, false), None),
+                app(p, '\u{E774}', Rgba(0x3B, 0x82, 0xF6, 0xFF), (2, true), None),
+                app(p, '\u{E715}', Rgba(0x0E, 0xA5, 0xA5, 0xFF), (1, false), Some("3")),
+                app(p, '\u{E8D6}', Rgba(0xF9, 0x73, 0x55, 0xFF), (2, false), None),
+                app(p, '\u{E91B}', Rgba(0xA8, 0x55, 0xF7, 0xFF), (0, false), None),
+                app(p, '\u{E70B}', Rgba(0x64, 0x74, 0x8B, 0xFF), (0, false), None),
+                app(p, '\u{E756}', Rgba(0x22, 0x2A, 0x3A, 0xFF), (1, false), None),
+                app(p, '\u{E7FC}', Rgba(0x22, 0xC5, 0x5E, 0xFF), (0, false), None),
             ];
             let theme = Theme::default();
             let scene = BarScene {
